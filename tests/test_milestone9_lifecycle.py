@@ -1,14 +1,24 @@
 from __future__ import annotations
 
 import json
+import csv
 from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 
 from scripts.milestone9.config import Milestone9Config, default_config
 from scripts.milestone9.logging import ExperimentLayout
-from scripts.milestone9.run_paired import run_episode, run_paired_experiment
+from envs.obs_builder import CAND, CAND_FEATURES, EGO, MASK, OBS_DIM, ROUTE, build_observation
+from scripts.milestone9.run_paired import (
+    _episode_ended,
+    _candidate_slot_actor_ids,
+    _extract_observation_summary,
+    collect_initial_scenario,
+    run_episode,
+    run_paired_experiment,
+)
 
 
 class FakeLocation:
@@ -110,7 +120,7 @@ class FakeEnv:
             "cav_0": FakeActor(101, "vehicle.tesla.model3", x=1.0, y=2.0),
             "cav_1": FakeActor(102, "vehicle.tesla.model3", x=3.0, y=2.0),
         }
-        self.goal = {"cav_0": FakeTransform(x=10, y=2), "cav_1": FakeTransform(x=12, y=2)}
+        self.goal = {"cav_0": FakeLocation(10, 2), "cav_1": FakeLocation(12, 2)}
         self.route = {
             "cav_0": [FakeLocation(1, 2, 0), FakeLocation(10, 2, 0)],
             "cav_1": [FakeLocation(3, 2, 0), FakeLocation(12, 2, 0)],
@@ -164,7 +174,13 @@ class FakeEnv:
                     "collision": False,
                     "off_road": False,
                     "stuck": False,
-                    "selection": {"selected_ids": [1], "pool_size": 1, "selected_count": 1, "missing_slots": 1},
+                    "selection": {
+                        "selected_ids": [1],
+                        "selected_scores": [2.5],
+                        "pool_size": 1,
+                        "selected_count": 1,
+                        "missing_slots": 1,
+                    },
                     "v2x_received": {"count": 1, "sender_ids": [1], "ages": [0]},
                 }
                 for aid in self.agents
@@ -178,13 +194,264 @@ class FakeEnv:
 
 
 class FakeController:
-    def act(self, obs, mask=None):
+    def act(self, obs, action_mask=None):
         return 0
+
+
+def _team_frame(*, new_goals=None, team_terminated=False, team_truncated=False,
+                success=False, collision=False, off_road=False, stuck=False,
+                arrival_steps=None):
+    return {"new_goals": new_goals or {}, "team_terminated": team_terminated,
+        "team_truncated": team_truncated, "success": success,
+        "collision": collision, "off_road": off_road, "stuck": stuck,
+        "arrival_steps": arrival_steps or {}}
+
+
+class SequencedTeamBoundaryEnv(FakeEnv):
+    """Fake CARLA API exposing per-agent completion before a shared boundary."""
+
+    def __init__(self, frames, *, max_steps=300, **kwargs):
+        super().__init__(**kwargs)
+        self.agents = ["cav_0", "cav_1", "cav_2", "cav_3"]
+        self.max_steps = max_steps
+        self.frames = list(frames)
+        self.close_calls = 0
+        self.reached = {agent: False for agent in self.agents}
+        for index, agent in enumerate(self.agents[2:], start=2):
+            self.vehicles[agent] = FakeActor(100 + index, "vehicle.tesla.model3", x=index, y=2)
+            self.goal[agent] = FakeLocation(10 + index, 2)
+            self.route[agent] = [FakeLocation(index, 2), FakeLocation(10 + index, 2)]
+
+    def reset(self, seed=None):
+        obs = {aid: np.zeros(56, dtype=np.float32) for aid in self.agents}
+        per_agent = {aid: {"route_applied": True} for aid in self.agents}
+        return obs, {"seed": seed, "town": "Town03", "spawn_mode": "cluster",
+            "spawn_cluster_max_distance": 45.0, "route_applied": True, "per_agent": per_agent}
+
+    def step(self, actions):
+        frame = self.frames[self._step_count]
+        self._step_count += 1
+        self.reached.update(frame.get("new_goals", {}))
+        terminated = {aid: bool(self.reached[aid] or frame.get("team_terminated", False))
+                      for aid in self.agents}
+        truncated = {aid: bool(frame.get("team_truncated", False)) for aid in self.agents}
+        info = {"steps": self._step_count, "team_reward": 1.0,
+            "success": bool(frame.get("success", False)),
+            "collision": bool(frame.get("collision", False)),
+            "off_road": bool(frame.get("off_road", False)),
+            "stuck": bool(frame.get("stuck", False)),
+            "per_agent": {aid: {"goal_reached": self.reached[aid],
+                "arrival_step": frame.get("arrival_steps", {}).get(aid),
+                "route_applied": True} for aid in self.agents}}
+        return ({aid: np.zeros(56, dtype=np.float32) for aid in self.agents},
+                {aid: 0.0 for aid in self.agents}, terminated, truncated, info)
+
+    def close(self):
+        self.close_calls += 1
+        super().close()
+
+
+def test_observation_summary_uses_the_contract_candidate_slice_and_preserves_all_slots():
+    """Regression for the historical [12:48] logging slice (actual is [14:50])."""
+    ego = {
+        "actor_id": 100, "x": 0.0, "y": 0.0, "vx": 1.0, "vy": -2.0, "yaw": 0.0,
+        "speed": 3.0, "longitudinal_accel": 0.0, "heading_error": 0.0,
+        "lateral_offset": 0.0, "lane_width": 3.5, "lane_index": 0.0,
+        "lane_count": 1.0, "distance_to_goal": 20.0, "progress_fraction": 0.2,
+    }
+    route = {
+        "next_waypoint_x": 10.0, "next_waypoint_y": 0.0, "speed_limit": 15.0,
+        "at_intersection": False, "traffic_light_state": "none", "distance_to_next": 10.0,
+    }
+    selected = [
+        {"actor_id": 101, "x": 10.0, "y": 5.0, "vx": 4.0, "vy": 1.0, "yaw": 0.5, "valid": True},
+        {"actor_id": 102, "x": -5.0, "y": 0.0, "vx": 1.0, "vy": -2.0, "yaw": -0.25, "valid": True},
+    ]
+    obs = build_observation(ego, route, selected, np.ones(MASK, dtype=bool))
+    summary = _extract_observation_summary(obs)
+    expected = obs[EGO + ROUTE:EGO + ROUTE + CAND].reshape(6, CAND_FEATURES)
+
+    assert obs.shape == (OBS_DIM,) == (56,)
+    assert np.isfinite(obs).all()
+    assert summary["available"] is True
+    assert summary["finite"] is True
+    assert summary["obs_dim"] == OBS_DIM
+    assert (summary["candidate_block_start"], summary["candidate_block_stop"]) == (14, 50)
+    np.testing.assert_allclose(np.asarray(summary["candidate_block"], dtype=np.float32), expected)
+    assert summary["valid_candidate_count_obs"] == 2
+    # The builder preserves the selected records but emits slots in its frozen
+    # distance/actor-id order, so actor 102 (5 m away) is slot zero.
+    positions = summary["selected_relative_positions_m"]
+    assert len(positions) == 2
+    assert positions[0] == pytest.approx(
+        {"rel_x_m": -5.0, "rel_y_m": 0.0, "rel_vx_mps": 0.0, "rel_vy_mps": 0.0}
+    )
+    assert positions[1] == pytest.approx(
+        {"rel_x_m": 10.0, "rel_y_m": 5.0, "rel_vx_mps": 3.0, "rel_vy_mps": 3.0}
+    )
+    assert np.array_equal(expected[2:], np.zeros((4, CAND_FEATURES), dtype=np.float32))
+
+
+def test_candidate_slot_identity_trace_matches_builder_order_and_padding():
+    ego_location = FakeLocation(0.0, 0.0)
+    selected = [
+        {"actor_id": 30, "x": 10.0, "y": 0.0, "valid": True},
+        {"actor_id": 20, "x": 5.0, "y": 0.0, "valid": True},
+    ]
+    slots = _candidate_slot_actor_ids(selected, ego_location)
+    assert slots == [20, 30, None, None, None, None]
+
+    # The logger carries the six IDs beside the same 36 values used by policy.
+    obs = build_observation(
+        {"x": 0.0, "y": 0.0, "vx": 0.0, "vy": 0.0, "yaw": 0.0},
+        {"next_waypoint_x": 1.0, "next_waypoint_y": 0.0, "speed_limit": 1.0},
+        selected,
+        np.ones(MASK, dtype=bool),
+    )
+    summary = _extract_observation_summary(obs, candidate_slot_actor_ids=slots)
+    assert summary["candidate_slot_actor_ids"] == slots
+    assert summary["valid_candidate_count_obs"] == 2
 
 
 def _patch_runtime(monkeypatch, env_factory):
     monkeypatch.setattr("scripts.milestone9.run_paired.create_env", env_factory)
     monkeypatch.setattr("scripts.milestone9.run_paired.build_controller", lambda cfg: FakeController())
+
+
+def test_runner_does_not_end_for_one_agent_goal_while_three_remain_active():
+    terminated = {"cav_0": True, "cav_1": False, "cav_2": False, "cav_3": False}
+    assert not _episode_ended(terminated, {aid: False for aid in terminated},
+        {"success": False, "off_road": True,
+         "per_agent": {"cav_0": {"goal_reached": True, "off_road": True}}})
+
+
+def test_run_episode_tracks_goals_at_different_steps_until_team_termination(monkeypatch):
+    env = SequencedTeamBoundaryEnv([
+        _team_frame(new_goals={"cav_0": True}, arrival_steps={"cav_0": 1}),
+        _team_frame(new_goals={"cav_1": True}, arrival_steps={"cav_0": 1, "cav_1": 2}),
+        _team_frame(new_goals={"cav_2": True, "cav_3": True}, team_terminated=True,
+            success=True, arrival_steps={"cav_0": 1, "cav_1": 2, "cav_2": 3, "cav_3": 3}),
+    ])
+    _patch_runtime(monkeypatch, lambda *args, **kwargs: env)
+    result = run_episode(default_config(), experiment_id="termination_sequence", scenario_seed=17,
+        episode_index=0, strategy="nearest_k", controller=FakeController())
+    assert result["step_log_count"] == 12
+    assert result["arrival_steps"] == {"cav_0": 1, "cav_1": 2, "cav_2": 3, "cav_3": 3}
+    assert result["termination"]["team_terminated"] is True
+    assert result["termination"]["success"] is True
+    assert result["per_agent_final"]["cav_0"]["goal_reached"] is True
+    assert result["lifecycle"]["cleanup_status"] == "success"
+    assert env.close_calls == 1
+
+
+def test_run_episode_ends_on_shared_team_termination_and_cleans_up(monkeypatch):
+    env = SequencedTeamBoundaryEnv([
+        _team_frame(team_terminated=True, collision=True),
+        _team_frame(),
+    ])
+    _patch_runtime(monkeypatch, lambda *args, **kwargs: env)
+    result = run_episode(default_config(), experiment_id="termination_collision", scenario_seed=18,
+        episode_index=0, strategy="nearest_k", controller=FakeController())
+    assert result["termination"]["steps"] == 1
+    assert result["termination"]["team_terminated"] is True
+    assert result["termination"]["collision"] is True
+    assert result["lifecycle"]["cleanup_status"] == "success"
+    assert env.close_calls == 1
+
+
+def test_run_episode_ends_on_shared_truncation_and_cleans_up(monkeypatch):
+    env = SequencedTeamBoundaryEnv([
+        _team_frame(new_goals={"cav_0": True}, arrival_steps={"cav_0": 1}),
+        _team_frame(team_truncated=True),
+    ], max_steps=2)
+    _patch_runtime(monkeypatch, lambda *args, **kwargs: env)
+    result = run_episode(default_config(), experiment_id="termination_timeout", scenario_seed=19,
+        episode_index=0, strategy="nearest_k", controller=FakeController())
+    assert result["termination"]["steps"] == 2
+    assert result["termination"]["team_truncated"] is True
+    assert result["termination"]["timeout"] is True
+    assert result["per_agent_final"]["cav_0"]["goal_reached"] is True
+    assert result["lifecycle"]["cleanup_status"] == "success"
+    assert env.close_calls == 1
+
+
+def test_run_episode_cleans_up_after_step_exception_and_records_unverified_isolation(monkeypatch):
+    class CleanupReportEnv(SequencedTeamBoundaryEnv):
+        def step(self, actions):
+            raise RuntimeError("step failed")
+
+        def close(self):
+            self.close_calls += 1
+            return {"cleanup_status": "unverified", "isolation_verified": False,
+                    "errors": ["actor absence query failed"]}
+
+    env = CleanupReportEnv([_team_frame()])
+    _patch_runtime(monkeypatch, lambda *args, **kwargs: env)
+    result = run_episode(default_config(), experiment_id="termination_exception", scenario_seed=21,
+        episode_index=0, strategy="nearest_k", controller=FakeController())
+    assert result["execution_status"] == "failed"
+    assert "step failed" in result["failure_reason"]
+    assert result["lifecycle"]["cleanup_diagnostics"]["errors"] == ["actor absence query failed"]
+    assert result["lifecycle"]["live_carla_isolation_verified"] is False
+    assert env.close_calls == 1
+
+
+def test_run_episode_marks_missing_shared_boundary_as_failure_and_cleans_up(monkeypatch):
+    env = SequencedTeamBoundaryEnv([_team_frame()], max_steps=1)
+    _patch_runtime(monkeypatch, lambda *args, **kwargs: env)
+    result = run_episode(default_config(), experiment_id="termination_missing", scenario_seed=20,
+        episode_index=0, strategy="nearest_k", controller=FakeController())
+    assert result["execution_status"] == "failed"
+    assert "without a shared team termination or truncation" in result["failure_reason"]
+    assert result["termination"] == {"ended": False}
+    assert result["lifecycle"]["cleanup_status"] == "success"
+    assert env.close_calls == 1
+
+
+def test_initial_scenario_serializes_location_goals_without_orientation():
+    env = FakeEnv()
+    _, reset_info = env.reset(seed=7)
+    snapshot = collect_initial_scenario(env, reset_info)
+    assert snapshot["initial_state"]["cav_0"]["destination"] == {"x": 10.0, "y": 2.0, "z": 0.0}
+    assert snapshot["initial_state"]["cav_0"]["destination_orientation"] is None
+    assert snapshot["controlled_agents"]["cav_0"]["destination"] == {"x": 10.0, "y": 2.0, "z": 0.0}
+
+
+def test_initial_scenario_preserves_transform_goal_orientation():
+    env = FakeEnv()
+    env.goal["cav_0"] = FakeTransform(x=10, y=2, yaw=45)
+    _, reset_info = env.reset(seed=7)
+    snapshot = collect_initial_scenario(env, reset_info)
+    assert snapshot["initial_state"]["cav_0"]["destination_orientation"] == {
+        "pitch": 0.0, "yaw": 45.0, "roll": 0.0
+    }
+
+
+def test_run_episode_passes_environment_mask_as_action_mask(monkeypatch):
+    class RecordingController:
+        def __init__(self):
+            self.masks = []
+
+        def act(self, obs, action_mask=None):
+            self.masks.append(action_mask)
+            return 0
+
+    controller = RecordingController()
+    monkeypatch.setattr(
+        "scripts.milestone9.run_paired.create_env", lambda *args, **kwargs: FakeEnv()
+    )
+    result = run_episode(
+        default_config(),
+        experiment_id="in_memory_mask_contract",
+        scenario_seed=7,
+        episode_index=0,
+        strategy="nearest_k",
+        controller=controller,
+        layout=None,
+    )
+    assert result["execution_status"] == "success"
+    assert len(controller.masks) == 2
+    assert all(np.array_equal(mask, np.ones(6, dtype=bool)) for mask in controller.masks)
 
 
 def test_cleanup_failure_invalidates_episode_and_pair(tmp_path: Path, monkeypatch):
@@ -267,6 +534,10 @@ def test_successful_mocked_pair_completes_and_records_lifecycle(tmp_path: Path, 
     assert ep["initial_scenario"]["route_applied"] is True
     assert "world" in ep["initial_scenario"]
     assert "background_and_traffic_lights" in ep["initial_scenario"]
+    step_csv = next(layout.paths["episodes"].glob("*_steps.csv"))
+    with step_csv.open(newline="", encoding="utf-8") as handle:
+        row = next(csv.DictReader(handle))
+    assert json.loads(row["selected_scores"]) == [2.5]
 
 
 def test_persistence_failure_invalidates_episode(tmp_path: Path, monkeypatch):

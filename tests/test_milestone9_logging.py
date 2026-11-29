@@ -11,6 +11,7 @@ from scripts.milestone9.logging import (
     atomic_write_json,
     atomic_write_text,
     derive_ending_reason,
+    selection_summary_from_info,
     sha256_file,
 )
 
@@ -58,3 +59,32 @@ def test_derive_ending_reason_from_info():
     assert derive_ending_reason({"steps": 300, "success": False}, 300) == "timeout"
     assert derive_ending_reason({"ending_reason": "timeout"}, 300) == "timeout"
     assert derive_ending_reason({}, 300) is None
+
+
+def test_selection_summary_reads_environment_selected_scores():
+    info = {
+        "selection": {
+            "selected_ids": [101, 102],
+            "pool_size": 3,
+            "selected_count": 2,
+            "missing_slots": 0,
+            "strategy": "nearest_k",
+            "selected_scores": [4.0, 7.5],
+        }
+    }
+    summary = selection_summary_from_info(info)
+    assert summary["scores"] == [4.0, 7.5]
+    assert summary["selected_ids"] == [101, 102]
+    assert summary["pool_size"] == 3
+
+
+def test_selection_summary_preserves_empty_selected_scores():
+    summary = selection_summary_from_info(
+        {"selection": {"selected_ids": [None, None], "selected_scores": [None, None]}}
+    )
+    assert summary["scores"] == [None, None]
+    assert summary["selected_ids"] == [None, None]
+
+
+def test_selection_summary_keeps_legacy_score_field_compatible():
+    assert selection_summary_from_info({"selection": {"scores": [1.0]}})["scores"] == [1.0]

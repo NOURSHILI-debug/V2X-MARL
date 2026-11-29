@@ -259,13 +259,14 @@ def normalize_ids(ids: Any) -> List[Any]:
 
 def selection_summary_from_info(per_agent_info: Mapping[str, Any]) -> Dict[str, Any]:
     sel = (per_agent_info or {}).get("selection") or {}
+    scores = sel.get("selected_scores") if "selected_scores" in sel else sel.get("scores")
     return {
         "selected_ids": normalize_ids(sel.get("selected_ids")),
         "pool_size": sel.get("pool_size"),
         "selected_count": sel.get("selected_count"),
         "missing_slots": sel.get("missing_slots"),
         "strategy": sel.get("strategy"),
-        "scores": normalize_ids(sel.get("scores")) if "scores" in sel else None,
+        "scores": normalize_ids(scores) if scores is not None else None,
     }
 
 

@@ -1,0 +1,19 @@
+{
+  "algorithm": "qmix",
+  "town": "Town03",
+  "scenario": "clustered_4cav_v2x50_seeded_v1",
+  "training_seeds": [307, 317],
+  "validation_seeds": [357, 367],
+  "evaluation_towns": ["Town04", "Town05"],
+  "evaluation_seeds": [407, 417, 427, 437],
+  "n_agents": 4, "obs_dim": 56, "state_dim": 224, "n_actions": 6, "max_steps": 300,
+  "central_state": "ordered_concatenation_of_all_four_56d_local_observations",
+  "selection_mode": "nearest_k", "selection_k": 2, "candidate_source": "v2x",
+  "total_steps": 20000, "replay_capacity": 50000, "warmup": 1000, "batch_size": 64,
+  "learning_rate": 0.0003, "gamma": 0.99, "tau": 0.01, "hidden_dim": 128,
+  "mixing_dim": 32, "hypernet_dim": 64, "epsilon_end": 0.05, "epsilon_fraction": 0.8, "seed": 28102,
+  "checkpoint_selection_rule": "highest_mean_team_reward_on_complete_validation_episodes",
+  "max_episode_retries": 1, "exclude_after_retries": true,
+  "checkpoint_format": "existing_qmix_torch_checkpoint_plus_json_provenance",
+  "output_dir": "results/carla_marl/m217/qmix_20261129_v1"
+}

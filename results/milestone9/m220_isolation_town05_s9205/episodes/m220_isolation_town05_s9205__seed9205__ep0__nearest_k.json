@@ -1,0 +1,3013 @@
+{
+  "episode_id": "m220_isolation_town05_s9205__seed9205__ep0__nearest_k",
+  "pair_id": "m220_isolation_town05_s9205__seed9205__ep0",
+  "strategy": "nearest_k",
+  "selector_provenance": {
+    "strategy": "nearest_k",
+    "source": "configured_baseline"
+  },
+  "episode_index": 0,
+  "scenario_seed": 9205,
+  "selection_seed": 790458702,
+  "v2x_seed": 308393400,
+  "realized_seeds": {
+    "scenario_seed": 9205,
+    "selection_seed": 790458702,
+    "v2x_seed": 308393400,
+    "reset_seed": 9205
+  },
+  "execution_status": "failed",
+  "failure_reason": "Cleanup verification did not pass",
+  "config": {
+    "experiment_label": "milestone9_paired",
+    "strategies": [
+      "nearest_k",
+      "random_k"
+    ],
+    "episodes_per_seed": 1,
+    "environment": {
+      "town": "Town05",
+      "n_agents": 4,
+      "spawn_mode": "cluster",
+      "spawn_cluster_max_distance_m": 45.0,
+      "candidate_source": "v2x",
+      "candidate_radius_m": 50.0,
+      "selection_k": 2,
+      "selection_radius_m": 25.0,
+      "max_steps": 300,
+      "sim_hz": 20,
+      "decision_hz": 5,
+      "obs_dim": 56,
+      "n_actions": 6,
+      "max_candidates": 6
+    },
+    "v2x": {
+      "communication_range_m": 50.0,
+      "packet_loss": 0.0,
+      "delay_steps": 0,
+      "broadcasters": "cavs_and_background"
+    },
+    "controller": {
+      "module": "controllers.observation_heuristic",
+      "class_name": "ObservationHeuristicController",
+      "parameters": {}
+    },
+    "learned_selector": {
+      "checkpoint_path": null,
+      "checkpoint_sha256": null,
+      "provenance_path": null,
+      "provenance_sha256": null
+    },
+    "seeds": {
+      "scenario_seeds": [
+        7,
+        17,
+        27,
+        37,
+        47
+      ],
+      "selection_seed_base": 10000,
+      "v2x_seed_base": 20000,
+      "explicit_selection_seeds": {},
+      "explicit_v2x_seeds": {}
+    },
+    "host": "localhost",
+    "port": 2000,
+    "tm_port": 8000,
+    "carla_version": "0.9.16"
+  },
+  "controller": {
+    "module": "controllers.observation_heuristic",
+    "class": "ObservationHeuristicController",
+    "parameters": {}
+  },
+  "environment": {
+    "carla_version": "0.9.16",
+    "town": "Town05",
+    "n_agents": 4,
+    "episode_horizon": 300
+  },
+  "v2x_config": {
+    "communication_range_m": 50.0,
+    "packet_loss": 0.0,
+    "delay_steps": 0,
+    "broadcasters": "cavs_and_background"
+  },
+  "created_utc": "2026-11-29T18:48:57.710276+00:00",
+  "lifecycle": {
+    "isolation_protocol": "fresh_env_per_episode_create_reset_close",
+    "live_carla_isolation_verified": false,
+    "readiness_gate": "live_carla_verification_required",
+    "cleanup_attempted": true,
+    "cleanup_status": "unverified",
+    "cleanup_error": null,
+    "close_called": true,
+    "initial_actor_inventory": {
+      "status": "success",
+      "count": 114,
+      "actor_ids": [
+        1036,
+        1037,
+        1038,
+        1039,
+        1040,
+        1041,
+        1042,
+        1043,
+        1044,
+        1045,
+        1046,
+        1047,
+        1048,
+        1049,
+        1050,
+        1051,
+        1052,
+        1053,
+        1054,
+        1055,
+        1056,
+        1057,
+        1058,
+        1059,
+        1060,
+        1061,
+        1062,
+        1063,
+        1064,
+        1065,
+        1066,
+        1067,
+        1068,
+        1069,
+        1070,
+        1071,
+        1072,
+        1073,
+        1074,
+        1075,
+        1076,
+        1077,
+        1078,
+        1079,
+        1080,
+        1081,
+        1082,
+        1083,
+        1084,
+        1085,
+        1086,
+        1087,
+        1088,
+        1089,
+        1090,
+        1091,
+        1092,
+        1093,
+        1094,
+        1095,
+        1096,
+        1097,
+        1098,
+        1099,
+        1100,
+        1101,
+        1102,
+        1103,
+        1104,
+        1105,
+        1106,
+        1107,
+        1108,
+        1109,
+        1110,
+        1111,
+        1112,
+        1113,
+        1114,
+        1115,
+        1116,
+        1117,
+        1118,
+        1119,
+        1120,
+        1121,
+        1122,
+        1123,
+        1124,
+        1125,
+        1126,
+        1127,
+        1128,
+        1129,
+        1130,
+        1131,
+        1132,
+        1133,
+        1134,
+        1135,
+        1136,
+        1137,
+        1138,
+        1139,
+        1140,
+        1141,
+        1142,
+        1143,
+        1144,
+        1145,
+        1146,
+        1147,
+        1148,
+        1149
+      ],
+      "type_counts": {
+        "spectator": 1,
+        "traffic.speed_limit.30": 8,
+        "traffic.speed_limit.40": 2,
+        "traffic.speed_limit.60": 4,
+        "traffic.speed_limit.90": 6,
+        "traffic.stop": 33,
+        "traffic.traffic_light": 54,
+        "traffic.unknown": 6
+      }
+    },
+    "cleanup_diagnostics": {
+      "cleanup_status": "unverified",
+      "actor_cleanup": {
+        "owned_actors": [
+          {
+            "actor_id": 1150,
+            "kind": "controlled_vehicle"
+          },
+          {
+            "actor_id": 1151,
+            "kind": "controlled_vehicle"
+          },
+          {
+            "actor_id": 1152,
+            "kind": "controlled_vehicle"
+          },
+          {
+            "actor_id": 1153,
+            "kind": "controlled_vehicle"
+          },
+          {
+            "actor_id": 1154,
+            "kind": "collision_sensor"
+          },
+          {
+            "actor_id": 1155,
+            "kind": "collision_sensor"
+          },
+          {
+            "actor_id": 1156,
+            "kind": "collision_sensor"
+          },
+          {
+            "actor_id": 1157,
+            "kind": "collision_sensor"
+          }
+        ],
+        "batch_responses": [
+          {
+            "actor_id": 1150,
+            "response_actor_id": 1150,
+            "status": "accepted",
+            "error": null
+          },
+          {
+            "actor_id": 1151,
+            "response_actor_id": 1151,
+            "status": "accepted",
+            "error": null
+          },
+          {
+            "actor_id": 1152,
+            "response_actor_id": 1152,
+            "status": "accepted",
+            "error": null
+          },
+          {
+            "actor_id": 1153,
+            "response_actor_id": 1153,
+            "status": "accepted",
+            "error": null
+          },
+          {
+            "actor_id": 1154,
+            "response_actor_id": 0,
+            "status": "error",
+            "error": "unable to destroy actor: not found"
+          },
+          {
+            "actor_id": 1155,
+            "response_actor_id": 0,
+            "status": "error",
+            "error": "unable to destroy actor: not found"
+          },
+          {
+            "actor_id": 1156,
+            "response_actor_id": 0,
+            "status": "error",
+            "error": "unable to destroy actor: not found"
+          },
+          {
+            "actor_id": 1157,
+            "response_actor_id": 0,
+            "status": "error",
+            "error": "unable to destroy actor: not found"
+          }
+        ],
+        "already_absent_actor_ids": [],
+        "post_cleanup_actor_ids_present": [],
+        "inventory_before": {
+          "status": "success",
+          "count": 122,
+          "actor_ids": [
+            1036,
+            1037,
+            1038,
+            1039,
+            1040,
+            1041,
+            1042,
+            1043,
+            1044,
+            1045,
+            1046,
+            1047,
+            1048,
+            1049,
+            1050,
+            1051,
+            1052,
+            1053,
+            1054,
+            1055,
+            1056,
+            1057,
+            1058,
+            1059,
+            1060,
+            1061,
+            1062,
+            1063,
+            1064,
+            1065,
+            1066,
+            1067,
+            1068,
+            1069,
+            1070,
+            1071,
+            1072,
+            1073,
+            1074,
+            1075,
+            1076,
+            1077,
+            1078,
+            1079,
+            1080,
+            1081,
+            1082,
+            1083,
+            1084,
+            1085,
+            1086,
+            1087,
+            1088,
+            1089,
+            1090,
+            1091,
+            1092,
+            1093,
+            1094,
+            1095,
+            1096,
+            1097,
+            1098,
+            1099,
+            1100,
+            1101,
+            1102,
+            1103,
+            1104,
+            1105,
+            1106,
+            1107,
+            1108,
+            1109,
+            1110,
+            1111,
+            1112,
+            1113,
+            1114,
+            1115,
+            1116,
+            1117,
+            1118,
+            1119,
+            1120,
+            1121,
+            1122,
+            1123,
+            1124,
+            1125,
+            1126,
+            1127,
+            1128,
+            1129,
+            1130,
+            1131,
+            1132,
+            1133,
+            1134,
+            1135,
+            1136,
+            1137,
+            1138,
+            1139,
+            1140,
+            1141,
+            1142,
+            1143,
+            1144,
+            1145,
+            1146,
+            1147,
+            1148,
+            1149,
+            1150,
+            1151,
+            1152,
+            1153,
+            1154,
+            1155,
+            1156,
+            1157
+          ],
+          "type_counts": {
+            "sensor.other.collision": 4,
+            "spectator": 1,
+            "traffic.speed_limit.30": 8,
+            "traffic.speed_limit.40": 2,
+            "traffic.speed_limit.60": 4,
+            "traffic.speed_limit.90": 6,
+            "traffic.stop": 33,
+            "traffic.traffic_light": 54,
+            "traffic.unknown": 6,
+            "vehicle.tesla.model3": 4
+          }
+        },
+        "inventory_after": {
+          "status": "success",
+          "count": 114,
+          "actor_ids": [
+            1036,
+            1037,
+            1038,
+            1039,
+            1040,
+            1041,
+            1042,
+            1043,
+            1044,
+            1045,
+            1046,
+            1047,
+            1048,
+            1049,
+            1050,
+            1051,
+            1052,
+            1053,
+            1054,
+            1055,
+            1056,
+            1057,
+            1058,
+            1059,
+            1060,
+            1061,
+            1062,
+            1063,
+            1064,
+            1065,
+            1066,
+            1067,
+            1068,
+            1069,
+            1070,
+            1071,
+            1072,
+            1073,
+            1074,
+            1075,
+            1076,
+            1077,
+            1078,
+            1079,
+            1080,
+            1081,
+            1082,
+            1083,
+            1084,
+            1085,
+            1086,
+            1087,
+            1088,
+            1089,
+            1090,
+            1091,
+            1092,
+            1093,
+            1094,
+            1095,
+            1096,
+            1097,
+            1098,
+            1099,
+            1100,
+            1101,
+            1102,
+            1103,
+            1104,
+            1105,
+            1106,
+            1107,
+            1108,
+            1109,
+            1110,
+            1111,
+            1112,
+            1113,
+            1114,
+            1115,
+            1116,
+            1117,
+            1118,
+            1119,
+            1120,
+            1121,
+            1122,
+            1123,
+            1124,
+            1125,
+            1126,
+            1127,
+            1128,
+            1129,
+            1130,
+            1131,
+            1132,
+            1133,
+            1134,
+            1135,
+            1136,
+            1137,
+            1138,
+            1139,
+            1140,
+            1141,
+            1142,
+            1143,
+            1144,
+            1145,
+            1146,
+            1147,
+            1148,
+            1149
+          ],
+          "type_counts": {
+            "spectator": 1,
+            "traffic.speed_limit.30": 8,
+            "traffic.speed_limit.40": 2,
+            "traffic.speed_limit.60": 4,
+            "traffic.speed_limit.90": 6,
+            "traffic.stop": 33,
+            "traffic.traffic_light": 54,
+            "traffic.unknown": 6
+          }
+        },
+        "monitor": {
+          "status": "success",
+          "sensor_actor_ids": [
+            1154,
+            1155,
+            1156,
+            1157
+          ],
+          "destroy_diagnostics": {
+            "sensor_actor_ids": [
+              1154,
+              1155,
+              1156,
+              1157
+            ],
+            "stop_errors": [],
+            "destroy_results": [
+              {
+                "agent_id": "cav_0",
+                "actor_id": 1154,
+                "result": true
+              },
+              {
+                "agent_id": "cav_1",
+                "actor_id": 1155,
+                "result": true
+              },
+              {
+                "agent_id": "cav_2",
+                "actor_id": 1156,
+                "result": true
+              },
+              {
+                "agent_id": "cav_3",
+                "actor_id": 1157,
+                "result": true
+              }
+            ],
+            "destroy_errors": [],
+            "errors": []
+          },
+          "verified_absent": true
+        },
+        "errors": [
+          "destroy response for actor 1154: unable to destroy actor: not found",
+          "destroy response for actor 1155: unable to destroy actor: not found",
+          "destroy response for actor 1156: unable to destroy actor: not found",
+          "destroy response for actor 1157: unable to destroy actor: not found"
+        ],
+        "actor_absence_verified": true,
+        "status": "success"
+      },
+      "world_settings": {
+        "status": "success",
+        "before": {
+          "synchronous_mode": false,
+          "fixed_delta_seconds": null
+        },
+        "after": {
+          "synchronous_mode": false,
+          "fixed_delta_seconds": null
+        },
+        "verified": true
+      },
+      "traffic_manager": {
+        "before": null,
+        "after": "unavailable",
+        "status": "unverifiable_api_has_no_getter",
+        "verified": false
+      },
+      "errors": [
+        "Traffic Manager synchronous-mode restoration cannot be verified with the installed CARLA API"
+      ],
+      "isolation_verified": false,
+      "initial_actor_inventory": {
+        "status": "success",
+        "count": 114,
+        "actor_ids": [
+          1036,
+          1037,
+          1038,
+          1039,
+          1040,
+          1041,
+          1042,
+          1043,
+          1044,
+          1045,
+          1046,
+          1047,
+          1048,
+          1049,
+          1050,
+          1051,
+          1052,
+          1053,
+          1054,
+          1055,
+          1056,
+          1057,
+          1058,
+          1059,
+          1060,
+          1061,
+          1062,
+          1063,
+          1064,
+          1065,
+          1066,
+          1067,
+          1068,
+          1069,
+          1070,
+          1071,
+          1072,
+          1073,
+          1074,
+          1075,
+          1076,
+          1077,
+          1078,
+          1079,
+          1080,
+          1081,
+          1082,
+          1083,
+          1084,
+          1085,
+          1086,
+          1087,
+          1088,
+          1089,
+          1090,
+          1091,
+          1092,
+          1093,
+          1094,
+          1095,
+          1096,
+          1097,
+          1098,
+          1099,
+          1100,
+          1101,
+          1102,
+          1103,
+          1104,
+          1105,
+          1106,
+          1107,
+          1108,
+          1109,
+          1110,
+          1111,
+          1112,
+          1113,
+          1114,
+          1115,
+          1116,
+          1117,
+          1118,
+          1119,
+          1120,
+          1121,
+          1122,
+          1123,
+          1124,
+          1125,
+          1126,
+          1127,
+          1128,
+          1129,
+          1130,
+          1131,
+          1132,
+          1133,
+          1134,
+          1135,
+          1136,
+          1137,
+          1138,
+          1139,
+          1140,
+          1141,
+          1142,
+          1143,
+          1144,
+          1145,
+          1146,
+          1147,
+          1148,
+          1149
+        ],
+        "type_counts": {
+          "spectator": 1,
+          "traffic.speed_limit.30": 8,
+          "traffic.speed_limit.40": 2,
+          "traffic.speed_limit.60": 4,
+          "traffic.speed_limit.90": 6,
+          "traffic.stop": 33,
+          "traffic.traffic_light": 54,
+          "traffic.unknown": 6
+        }
+      }
+    }
+  },
+  "persistence": {
+    "status": "success",
+    "error": null,
+    "artifacts_present": true
+  },
+  "reset_info": {
+    "seed": 9205,
+    "town": "Town05",
+    "spawn_mode": "cluster",
+    "spawn_cluster_max_distance": 45.0,
+    "route_applied": true,
+    "per_agent": {
+      "cav_0": {
+        "route_applied": true,
+        "selection": {
+          "strategy": "nearest_k",
+          "k": 2,
+          "candidate_source": "v2x",
+          "pool_size": 0,
+          "selected_count": 0,
+          "missing_slots": 2,
+          "selected_ids": [
+            null,
+            null
+          ],
+          "selected_scores": [
+            null,
+            null
+          ]
+        }
+      },
+      "cav_1": {
+        "route_applied": true,
+        "selection": {
+          "strategy": "nearest_k",
+          "k": 2,
+          "candidate_source": "v2x",
+          "pool_size": 0,
+          "selected_count": 0,
+          "missing_slots": 2,
+          "selected_ids": [
+            null,
+            null
+          ],
+          "selected_scores": [
+            null,
+            null
+          ]
+        }
+      },
+      "cav_2": {
+        "route_applied": true,
+        "selection": {
+          "strategy": "nearest_k",
+          "k": 2,
+          "candidate_source": "v2x",
+          "pool_size": 0,
+          "selected_count": 0,
+          "missing_slots": 2,
+          "selected_ids": [
+            null,
+            null
+          ],
+          "selected_scores": [
+            null,
+            null
+          ]
+        }
+      },
+      "cav_3": {
+        "route_applied": true,
+        "selection": {
+          "strategy": "nearest_k",
+          "k": 2,
+          "candidate_source": "v2x",
+          "pool_size": 0,
+          "selected_count": 0,
+          "missing_slots": 2,
+          "selected_ids": [
+            null,
+            null
+          ],
+          "selected_scores": [
+            null,
+            null
+          ]
+        }
+      }
+    },
+    "v2x": {
+      "step_index": 0,
+      "sent": 0,
+      "delivered": 0,
+      "dropped_by_range": 0,
+      "dropped_by_loss": 0,
+      "dropped": 0,
+      "mean_age": 0.0,
+      "in_flight": 0
+    }
+  },
+  "initial_scenario": {
+    "seed": 9205,
+    "town": "Town05",
+    "spawn_mode": "cluster",
+    "spawn_cluster_max_distance": 45.0,
+    "route_applied": true,
+    "per_agent_reset": {
+      "cav_0": {
+        "route_applied": true,
+        "selection": {
+          "strategy": "nearest_k",
+          "k": 2,
+          "candidate_source": "v2x",
+          "pool_size": 0,
+          "selected_count": 0,
+          "missing_slots": 2,
+          "selected_ids": [
+            null,
+            null
+          ],
+          "selected_scores": [
+            null,
+            null
+          ]
+        }
+      },
+      "cav_1": {
+        "route_applied": true,
+        "selection": {
+          "strategy": "nearest_k",
+          "k": 2,
+          "candidate_source": "v2x",
+          "pool_size": 0,
+          "selected_count": 0,
+          "missing_slots": 2,
+          "selected_ids": [
+            null,
+            null
+          ],
+          "selected_scores": [
+            null,
+            null
+          ]
+        }
+      },
+      "cav_2": {
+        "route_applied": true,
+        "selection": {
+          "strategy": "nearest_k",
+          "k": 2,
+          "candidate_source": "v2x",
+          "pool_size": 0,
+          "selected_count": 0,
+          "missing_slots": 2,
+          "selected_ids": [
+            null,
+            null
+          ],
+          "selected_scores": [
+            null,
+            null
+          ]
+        }
+      },
+      "cav_3": {
+        "route_applied": true,
+        "selection": {
+          "strategy": "nearest_k",
+          "k": 2,
+          "candidate_source": "v2x",
+          "pool_size": 0,
+          "selected_count": 0,
+          "missing_slots": 2,
+          "selected_ids": [
+            null,
+            null
+          ],
+          "selected_scores": [
+            null,
+            null
+          ]
+        }
+      }
+    },
+    "agents": [
+      "cav_0",
+      "cav_1",
+      "cav_2",
+      "cav_3"
+    ],
+    "n_agents": 4,
+    "initial_state": {
+      "cav_0": {
+        "position": {
+          "x": -131.7760467529297,
+          "y": -60.01400375366211,
+          "z": -0.02381177805364132
+        },
+        "orientation": {
+          "pitch": 0.0,
+          "yaw": 90.39354705810547,
+          "roll": 0.0
+        },
+        "speed_mps": 0.0968471094971708,
+        "destination": {
+          "x": -211.8248748779297,
+          "y": -3.9351015090942383,
+          "z": 0.0
+        },
+        "destination_orientation": null,
+        "route": [],
+        "route_length_points": 31,
+        "route_applied": true
+      },
+      "cav_1": {
+        "position": {
+          "x": -124.77713775634766,
+          "y": -59.83091735839844,
+          "z": -0.027900638058781624
+        },
+        "orientation": {
+          "pitch": 0.0,
+          "yaw": -89.6064453125,
+          "roll": 0.0
+        },
+        "speed_mps": 0.046589277685034874,
+        "destination": {
+          "x": -237.9864044189453,
+          "y": -91.26007080078125,
+          "z": 0.0
+        },
+        "destination_orientation": null,
+        "route": [],
+        "route_length_points": 31,
+        "route_applied": true
+      },
+      "cav_2": {
+        "position": {
+          "x": -112.20529174804688,
+          "y": -84.56281280517578,
+          "z": -0.02785787545144558
+        },
+        "orientation": {
+          "pitch": 0.0,
+          "yaw": 0.08630365133285522,
+          "roll": 0.0
+        },
+        "speed_mps": 0.0970541536809415,
+        "destination": {
+          "x": -54.433441162109375,
+          "y": -6.319876194000244,
+          "z": 0.055450439453125
+        },
+        "destination_orientation": null,
+        "route": [],
+        "route_length_points": 31,
+        "route_applied": true
+      },
+      "cav_3": {
+        "position": {
+          "x": -131.65994262695312,
+          "y": -76.91119384765625,
+          "z": -0.01743360422551632
+        },
+        "orientation": {
+          "pitch": 0.0,
+          "yaw": 90.39354705810547,
+          "roll": 0.0
+        },
+        "speed_mps": 0.4269376397155522,
+        "destination": {
+          "x": -194.92733764648438,
+          "y": -3.9762308597564697,
+          "z": 0.0
+        },
+        "destination_orientation": null,
+        "route": [],
+        "route_length_points": 31,
+        "route_applied": true
+      }
+    },
+    "world": {
+      "map_name": "Carla/Maps/Town05",
+      "world_settings": {
+        "synchronous_mode": true,
+        "fixed_delta_seconds": 0.05,
+        "no_rendering_mode": false
+      },
+      "weather": {
+        "cloudiness": 10.0,
+        "precipitation": 0.0,
+        "precipitation_deposits": 0.0,
+        "wind_intensity": 5.0,
+        "sun_azimuth_angle": 170.0,
+        "sun_altitude_angle": 45.0,
+        "fog_density": 3.0,
+        "fog_distance": 0.75,
+        "wetness": 0.0
+      }
+    },
+    "controlled_agents": {
+      "cav_0": {
+        "managed": true,
+        "type_id": "vehicle.tesla.model3",
+        "carla_actor_id_diagnostic": 1150,
+        "experiment_agent_id": "cav_0",
+        "transform": {
+          "position": {
+            "x": -131.7760467529297,
+            "y": -60.01400375366211,
+            "z": -0.02381177805364132
+          },
+          "orientation": {
+            "pitch": 0.0,
+            "yaw": 90.39354705810547,
+            "roll": 0.0
+          }
+        },
+        "velocity_mps": {
+          "x": -3.3370639584973105e-07,
+          "y": 2.1568638430835563e-08,
+          "z": 0.09684710949659348
+        },
+        "speed_mps": 0.0968471094971708,
+        "attributes": {
+          "role_name": "autopilot",
+          "color": "17,37,103",
+          "base_type": "car",
+          "object_type": ""
+        },
+        "destination": {
+          "x": -211.8248748779297,
+          "y": -3.9351015090942383,
+          "z": 0.0
+        },
+        "route_status": {
+          "route_applied": true,
+          "route_length_points": 31
+        }
+      },
+      "cav_1": {
+        "managed": true,
+        "type_id": "vehicle.tesla.model3",
+        "carla_actor_id_diagnostic": 1151,
+        "experiment_agent_id": "cav_1",
+        "transform": {
+          "position": {
+            "x": -124.77713775634766,
+            "y": -59.83091735839844,
+            "z": -0.027900638058781624
+          },
+          "orientation": {
+            "pitch": 0.0,
+            "yaw": -89.6064453125,
+            "roll": 0.0
+          }
+        },
+        "velocity_mps": {
+          "x": 1.7963309062452026e-07,
+          "y": -7.190624207176199e-10,
+          "z": 0.04658927768468857
+        },
+        "speed_mps": 0.046589277685034874,
+        "attributes": {
+          "role_name": "autopilot",
+          "color": "17,37,103",
+          "base_type": "car",
+          "object_type": ""
+        },
+        "destination": {
+          "x": -237.9864044189453,
+          "y": -91.26007080078125,
+          "z": 0.0
+        },
+        "route_status": {
+          "route_applied": true,
+          "route_length_points": 31
+        }
+      },
+      "cav_2": {
+        "managed": true,
+        "type_id": "vehicle.tesla.model3",
+        "carla_actor_id_diagnostic": 1152,
+        "experiment_agent_id": "cav_2",
+        "transform": {
+          "position": {
+            "x": -112.20529174804688,
+            "y": -84.56281280517578,
+            "z": -0.02785787545144558
+          },
+          "orientation": {
+            "pitch": 0.0,
+            "yaw": 0.08630365133285522,
+            "roll": 0.0
+          }
+        },
+        "velocity_mps": {
+          "x": -1.2929604054079391e-09,
+          "y": 1.6490587029238668e-07,
+          "z": -0.09705415368080139
+        },
+        "speed_mps": 0.0970541536809415,
+        "attributes": {
+          "role_name": "autopilot",
+          "color": "17,37,103",
+          "base_type": "car",
+          "object_type": ""
+        },
+        "destination": {
+          "x": -54.433441162109375,
+          "y": -6.319876194000244,
+          "z": 0.055450439453125
+        },
+        "route_status": {
+          "route_applied": true,
+          "route_length_points": 31
+        }
+      },
+      "cav_3": {
+        "managed": true,
+        "type_id": "vehicle.tesla.model3",
+        "carla_actor_id_diagnostic": 1153,
+        "experiment_agent_id": "cav_3",
+        "transform": {
+          "position": {
+            "x": -131.65994262695312,
+            "y": -76.91119384765625,
+            "z": -0.01743360422551632
+          },
+          "orientation": {
+            "pitch": 0.0,
+            "yaw": 90.39354705810547,
+            "roll": 0.0
+          }
+        },
+        "velocity_mps": {
+          "x": 1.3858146985512576e-06,
+          "y": -1.1598356053355019e-07,
+          "z": -0.42693763971328735
+        },
+        "speed_mps": 0.4269376397155522,
+        "attributes": {
+          "role_name": "autopilot",
+          "color": "17,37,103",
+          "base_type": "car",
+          "object_type": ""
+        },
+        "destination": {
+          "x": -194.92733764648438,
+          "y": -3.9762308597564697,
+          "z": 0.0
+        },
+        "route_status": {
+          "route_applied": true,
+          "route_length_points": 31
+        }
+      }
+    },
+    "background_and_traffic_lights": {
+      "managed_vehicle_actor_ids_diagnostic": [
+        1150,
+        1151,
+        1152,
+        1153
+      ],
+      "vehicles": [
+        {
+          "managed": true,
+          "type_id": "vehicle.tesla.model3",
+          "carla_actor_id_diagnostic": 1150,
+          "transform": {
+            "position": {
+              "x": -131.7760467529297,
+              "y": -60.01400375366211,
+              "z": -0.02381177805364132
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": 90.39354705810547,
+              "roll": 0.0
+            }
+          },
+          "velocity_mps": {
+            "x": -3.3370639584973105e-07,
+            "y": 2.1568638430835563e-08,
+            "z": 0.09684710949659348
+          },
+          "speed_mps": 0.0968471094971708,
+          "attributes": {
+            "role_name": "autopilot",
+            "color": "17,37,103",
+            "base_type": "car",
+            "object_type": ""
+          }
+        },
+        {
+          "managed": true,
+          "type_id": "vehicle.tesla.model3",
+          "carla_actor_id_diagnostic": 1153,
+          "transform": {
+            "position": {
+              "x": -131.65994262695312,
+              "y": -76.91119384765625,
+              "z": -0.01743360422551632
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": 90.39354705810547,
+              "roll": 0.0
+            }
+          },
+          "velocity_mps": {
+            "x": 1.3858146985512576e-06,
+            "y": -1.1598356053355019e-07,
+            "z": -0.42693763971328735
+          },
+          "speed_mps": 0.4269376397155522,
+          "attributes": {
+            "role_name": "autopilot",
+            "color": "17,37,103",
+            "base_type": "car",
+            "object_type": ""
+          }
+        },
+        {
+          "managed": true,
+          "type_id": "vehicle.tesla.model3",
+          "carla_actor_id_diagnostic": 1151,
+          "transform": {
+            "position": {
+              "x": -124.77713775634766,
+              "y": -59.83091735839844,
+              "z": -0.027900638058781624
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": -89.6064453125,
+              "roll": 0.0
+            }
+          },
+          "velocity_mps": {
+            "x": 1.7963309062452026e-07,
+            "y": -7.190624207176199e-10,
+            "z": 0.04658927768468857
+          },
+          "speed_mps": 0.046589277685034874,
+          "attributes": {
+            "role_name": "autopilot",
+            "color": "17,37,103",
+            "base_type": "car",
+            "object_type": ""
+          }
+        },
+        {
+          "managed": true,
+          "type_id": "vehicle.tesla.model3",
+          "carla_actor_id_diagnostic": 1152,
+          "transform": {
+            "position": {
+              "x": -112.20529174804688,
+              "y": -84.56281280517578,
+              "z": -0.02785787545144558
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": 0.08630365133285522,
+              "roll": 0.0
+            }
+          },
+          "velocity_mps": {
+            "x": -1.2929604054079391e-09,
+            "y": 1.6490587029238668e-07,
+            "z": -0.09705415368080139
+          },
+          "speed_mps": 0.0970541536809415,
+          "attributes": {
+            "role_name": "autopilot",
+            "color": "17,37,103",
+            "base_type": "car",
+            "object_type": ""
+          }
+        }
+      ],
+      "traffic_lights": [
+        {
+          "carla_actor_id_diagnostic": 1096,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": 42.54999923706055,
+              "y": 100.19999694824219,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": 90.00011444091797,
+              "roll": 0.0
+            }
+          },
+          "state": "Green",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.4500000476837158,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 0
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1097,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": 41.39999771118164,
+              "y": -78.0999984741211,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": 90.00011444091797,
+              "roll": 0.0
+            }
+          },
+          "state": "Green",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.4500000476837158,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 0
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1098,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": 41.849998474121094,
+              "y": -100.19999694824219,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": -3.0517576306010596e-05,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 1
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1099,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": 20.25,
+              "y": -99.9000015258789,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": -90.00009155273438,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 2
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1100,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": 22.75,
+              "y": -215.14999389648438,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": -89.9998779296875,
+              "roll": 0.0
+            }
+          },
+          "state": "Green",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.4500000476837158,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 0
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1101,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": 21.25,
+              "y": -78.8499984741211,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": 179.9999237060547,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 3
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1102,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -39.599998474121094,
+              "y": -78.0999984741211,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": 90.00011444091797,
+              "roll": 0.0
+            }
+          },
+          "state": "Green",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.4500000476837158,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 0
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1103,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -38.849998474121094,
+              "y": -101.29999542236328,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": -3.0517576306010596e-05,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 1
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1104,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -62.79999923706055,
+              "y": -101.79999542236328,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": -90.00009155273438,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 2
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1105,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -61.14999771118164,
+              "y": -78.0999984741211,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": 179.9999237060547,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 3
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1106,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -113.14999389648438,
+              "y": -78.94999694824219,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": 90.00011444091797,
+              "roll": 0.0
+            }
+          },
+          "state": "Green",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.4500000476837158,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 0
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1107,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -112.79999542236328,
+              "y": -101.29999542236328,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": -3.0517576306010596e-05,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 1
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1108,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -139.34999084472656,
+              "y": -100.8499984741211,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": -90.00009155273438,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 2
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1109,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -140.39999389648438,
+              "y": -78.0999984741211,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": 179.9999237060547,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 3
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1110,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -113.14999389648438,
+              "y": 11.59999942779541,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": 90.00011444091797,
+              "roll": 0.0
+            }
+          },
+          "state": "Green",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.4500000476837158,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 0
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1111,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -113.89999389648438,
+              "y": -9.649999618530273,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": -3.0517576306010596e-05,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 1
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1112,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -139.34999084472656,
+              "y": -10.300000190734863,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": -90.00009155273438,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 2
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1113,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -140.39999389648438,
+              "y": 12.449999809265137,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": 179.9999237060547,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 3
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1114,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -38.54999923706055,
+              "y": 11.59999942779541,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": 90.00011444091797,
+              "roll": 0.0
+            }
+          },
+          "state": "Green",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.4500000476837158,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 0
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1115,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -38.599998474121094,
+              "y": -9.649999618530273,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": -3.0517576306010596e-05,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 1
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1116,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -60.69999694824219,
+              "y": -9.5,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": -90.00009155273438,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 2
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1117,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -59.599998474121094,
+              "y": 12.449999809265137,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": 179.9999237060547,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 3
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1118,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": 40.25,
+              "y": 78.5999984741211,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": -3.0517576306010596e-05,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 1
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1119,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -38.64999771118164,
+              "y": 100.04999542236328,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": 90.00011444091797,
+              "roll": 0.0
+            }
+          },
+          "state": "Green",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.4500000476837158,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 0
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1120,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -37.45000076293945,
+              "y": 78.0,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": -3.0517576306010596e-05,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 1
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1121,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -61.25,
+              "y": 76.69999694824219,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": -90.00009155273438,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 2
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1122,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -61.349998474121094,
+              "y": 101.25,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": 179.9999237060547,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 3
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1123,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -112.29999542236328,
+              "y": 101.0999984741211,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": 90.00011444091797,
+              "roll": 0.0
+            }
+          },
+          "state": "Green",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.4500000476837158,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 0
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1124,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -113.39999389648438,
+              "y": 78.0,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": -3.0517576306010596e-05,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 1
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1125,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -139.8000030517578,
+              "y": 77.8499984741211,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": -90.00009155273438,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 2
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1126,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -138.8000030517578,
+              "y": 100.04999542236328,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": 179.9999237060547,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 3
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1127,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -179.34999084472656,
+              "y": 12.449999809265137,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": 90.00011444091797,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 1
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1128,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -179.25,
+              "y": -9.699999809265137,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": -3.0517576306010596e-05,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 2
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1129,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -143.03887939453125,
+              "y": -150.01956176757812,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": -94.9997787475586,
+              "roll": 0.0
+            }
+          },
+          "state": "Green",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.4500000476837158,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 0
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1130,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": 18.600000381469727,
+              "y": 79.75,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": -90.00009155273438,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 2
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1131,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -201.39999389648438,
+              "y": -10.300000190734863,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": -90.00009155273438,
+              "roll": 0.0
+            }
+          },
+          "state": "Green",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.4500000476837158,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 0
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1132,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -201.5500030517578,
+              "y": 12.449999809265137,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": 179.9999237060547,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 3
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1133,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -112.29999542236328,
+              "y": 159.39999389648438,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": 90.00011444091797,
+              "roll": 0.0
+            }
+          },
+          "state": "Green",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.4500000476837158,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 0
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1134,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -138.5,
+              "y": 137.5500030517578,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": -90.00009155273438,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 1
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1135,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -138.8000030517578,
+              "y": 159.5500030517578,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": 179.9999237060547,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 2
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1136,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -112.96646881103516,
+              "y": -128.8490447998047,
+              "z": -4.882812390860636e-06
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": 89.99999237060547,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 1
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1137,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": -112.76590728759766,
+              "y": -150.9499969482422,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": -9.1552734375e-05,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 2
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1138,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": 40.849998474121094,
+              "y": 216.34999084472656,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": 90.00011444091797,
+              "roll": 0.0
+            }
+          },
+          "state": "Green",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.4500000476837158,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 0
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1139,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": 19.149999618530273,
+              "y": 101.69999694824219,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": 179.9999237060547,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 3
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1140,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": 17.25,
+              "y": 177.39999389648438,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": -90.00009155273438,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 1
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1141,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": 15.649999618530273,
+              "y": 197.9499969482422,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": 179.9999237060547,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 2
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1142,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": 46.349998474121094,
+              "y": -178.5,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": 89.99988555908203,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 1
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1143,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": 47.95000076293945,
+              "y": -197.34999084472656,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": -9.1552734375e-05,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 2
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1144,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": 40.89999771118164,
+              "y": 10.5,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": 90.00011444091797,
+              "roll": 0.0
+            }
+          },
+          "state": "Green",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.4500000476837158,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 0
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1145,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": 40.25,
+              "y": -11.09999942779541,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": -3.0517576306010596e-05,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 1
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1146,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": 18.600000381469727,
+              "y": -9.949999809265137,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": -90.00009155273438,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 2
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1147,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": 19.149999618530273,
+              "y": 12.0,
+              "z": 0.0
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": 179.9999237060547,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 3
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1148,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": 23.32722282409668,
+              "y": -154.39999389648438,
+              "z": 0.09999999403953552
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": -94.99996948242188,
+              "roll": 0.0
+            }
+          },
+          "state": "Green",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.4500000476837158,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 0
+          }
+        },
+        {
+          "carla_actor_id_diagnostic": 1149,
+          "type_id": "traffic.traffic_light",
+          "transform": {
+            "position": {
+              "x": 43.89999771118164,
+              "y": -158.1999969482422,
+              "z": 0.19999998807907104
+            },
+            "orientation": {
+              "pitch": 0.0,
+              "yaw": -4.999879837036133,
+              "roll": 0.0
+            }
+          },
+          "state": "Red",
+          "timing": {
+            "available": true,
+            "limitation": "Traffic-light phase/timing not reliably exposed; best-effort fields only.",
+            "elapsed_time_s": 0.0,
+            "green_time_s": 10.0,
+            "yellow_time_s": 2.0,
+            "red_time_s": 5.0,
+            "pole_index": 1
+          }
+        }
+      ],
+      "background_capture_note": "Background/unmanaged actors and traffic-light phase are best-effort snapshots at reset; CARLA actor IDs are diagnostic and may be unstable across reloads."
+    },
+    "snapshot_policy": {
+      "must_match": [
+        "route_applied (overall, strict True boolean)",
+        "town/map name and controlled agent identities/count/physical initial states within tolerances",
+        "world synchronous_mode/fixed_delta_seconds when present (pair consistency)"
+      ],
+      "allowed_to_differ": [
+        "CARLA actor IDs and diagnostic IDs (unstable, especially across reloads)",
+        "strategy and strategy-specific selection/v2x seeds"
+      ],
+      "diagnostic_only": [
+        "background/unmanaged actor full set details (best-effort; may vary)",
+        "traffic-light timing/phase details when unavailable or unstable",
+        "weather details unless explicitly required by future protocol"
+      ],
+      "missing_required_invalidates_pair": true
+    }
+  },
+  "agents_order": [
+    "cav_0",
+    "cav_1",
+    "cav_2",
+    "cav_3"
+  ],
+  "termination": {
+    "ended": true,
+    "team_terminated": false,
+    "team_truncated": true,
+    "ending_reason": "timeout",
+    "steps": 300,
+    "success": false,
+    "collision": false,
+    "off_road": false,
+    "stuck": false,
+    "timeout": true
+  },
+  "arrival_steps": {
+    "cav_0": null,
+    "cav_1": null,
+    "cav_2": 260,
+    "cav_3": null
+  },
+  "team_metrics": {
+    "team_reward_total": -40.833162783417144,
+    "team_reward_mean_step": -0.13611054261139047,
+    "min_ttc_s": 6.994044130521163,
+    "jerk_mps3": 2.478175194308908,
+    "duration_steps": 300
+  },
+  "communication_metrics": {
+    "v2x_episode": {
+      "step_index": 300,
+      "sent": 0,
+      "dropped_by_range": 0,
+      "dropped_by_loss": 0,
+      "delivered": 0,
+      "in_flight": 0,
+      "episode": {
+        "sent": 3348,
+        "delivered": 1028,
+        "dropped_by_range": 2320,
+        "dropped_by_loss": 0,
+        "dropped": 2320,
+        "mean_age": 0.0,
+        "in_flight": 0
+      }
+    },
+    "candidate_source": "v2x"
+  },
+  "per_agent_final": {
+    "cav_0": {
+      "collision": false,
+      "goal_reached": false,
+      "stuck": false,
+      "off_road": false,
+      "route_applied": true,
+      "stop_reason": "red_light",
+      "arrival_step": null,
+      "reward_terms": {
+        "progress": 0.0,
+        "collision": 0.0,
+        "safety": 0.0,
+        "comfort": -4.4927533845047037e-07,
+        "goal": 0.0,
+        "idle": 0.0
+      },
+      "a_long": 9.356953366561647e-07,
+      "jerk": 8.049811432353242e-06,
+      "candidate_source": "v2x",
+      "selection": {
+        "strategy": "nearest_k",
+        "k": 2,
+        "candidate_source": "v2x",
+        "pool_size": 1,
+        "selected_count": 1,
+        "missing_slots": 1,
+        "selected_ids": [
+          1151,
+          null
+        ],
+        "selected_scores": [
+          24.078722918141,
+          null
+        ]
+      }
+    },
+    "cav_1": {
+      "collision": false,
+      "goal_reached": false,
+      "stuck": false,
+      "off_road": false,
+      "route_applied": true,
+      "stop_reason": "red_light",
+      "arrival_step": null,
+      "reward_terms": {
+        "progress": 0.0,
+        "collision": 0.0,
+        "safety": 0.0,
+        "comfort": -6.200442242066256e-05,
+        "goal": 0.0,
+        "idle": 0.0
+      },
+      "a_long": 0.00017125315528984696,
+      "jerk": 0.0010688352931234042,
+      "candidate_source": "v2x",
+      "selection": {
+        "strategy": "nearest_k",
+        "k": 2,
+        "candidate_source": "v2x",
+        "pool_size": 2,
+        "selected_count": 2,
+        "missing_slots": 0,
+        "selected_ids": [
+          1150,
+          1153
+        ],
+        "selected_scores": [
+          24.078722918141,
+          28.932484096465984
+        ]
+      }
+    },
+    "cav_2": {
+      "collision": false,
+      "goal_reached": true,
+      "stuck": false,
+      "off_road": false,
+      "route_applied": true,
+      "stop_reason": "goal",
+      "arrival_step": 260,
+      "reward_terms": {
+        "progress": 0.0,
+        "collision": 0.0,
+        "safety": 0.0,
+        "comfort": 0.0,
+        "goal": 0.0,
+        "idle": 0.0
+      },
+      "a_long": 0.0,
+      "jerk": 0.0,
+      "candidate_source": "v2x",
+      "selection": {
+        "strategy": "nearest_k",
+        "k": 2,
+        "candidate_source": "v2x",
+        "pool_size": 0,
+        "selected_count": 0,
+        "missing_slots": 2,
+        "selected_ids": [
+          null,
+          null
+        ],
+        "selected_scores": [
+          null,
+          null
+        ]
+      }
+    },
+    "cav_3": {
+      "collision": false,
+      "goal_reached": false,
+      "stuck": false,
+      "off_road": false,
+      "route_applied": true,
+      "stop_reason": "none",
+      "arrival_step": null,
+      "reward_terms": {
+        "progress": 0.0,
+        "collision": 0.0,
+        "safety": 0.0,
+        "comfort": -0.45165494522300725,
+        "goal": 0.0,
+        "idle": 0.0
+      },
+      "a_long": -6.868378413870092,
+      "jerk": 2.164720490590053,
+      "candidate_source": "v2x",
+      "selection": {
+        "strategy": "nearest_k",
+        "k": 2,
+        "candidate_source": "v2x",
+        "pool_size": 1,
+        "selected_count": 1,
+        "missing_slots": 1,
+        "selected_ids": [
+          1151,
+          null
+        ],
+        "selected_scores": [
+          28.932484096465984,
+          null
+        ]
+      }
+    }
+  },
+  "completed_utc": "2026-11-29T18:49:29.699664+00:00",
+  "step_log_count": 1200,
+  "artifacts": {
+    "episode_json": "results\\milestone9\\m220_isolation_town05_s9205\\episodes\\m220_isolation_town05_s9205__seed9205__ep0__nearest_k.json",
+    "steps_csv": "results\\milestone9\\m220_isolation_town05_s9205\\episodes\\m220_isolation_town05_s9205__seed9205__ep0__nearest_k_steps.csv",
+    "raw_json": "results\\milestone9\\m220_isolation_town05_s9205\\raw\\m220_isolation_town05_s9205__seed9205__ep0__nearest_k_raw.json"
+  }
+}

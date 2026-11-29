@@ -1,0 +1,17 @@
+{
+  "training_seeds": [107, 117],
+  "validation_seeds": [57, 67],
+  "evaluation_seeds": [7, 17, 27, 37, 47],
+  "repeats_per_seed": 2,
+  "generations": 5,
+  "population_size": 4,
+  "sigma": 0.2,
+  "learning_rate": 0.05,
+  "optimizer_seed": 21415,
+  "max_retries": 1,
+  "min_valid_fraction": 0.75,
+  "selection_k": 2,
+  "checkpoint_path": "results/milestone9/selector_es_training/learned_selector.npz",
+  "trace_path": "results/milestone9/selector_es_training/episode_trace.jsonl",
+  "provenance_path": "results/milestone9/selector_es_training/provenance.json"
+}

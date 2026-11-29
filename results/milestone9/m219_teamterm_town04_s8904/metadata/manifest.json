@@ -1,0 +1,118 @@
+{
+  "experiment_id": "m219_teamterm_town04_s8904",
+  "created_utc": "2026-11-29T18:25:10.998774+00:00",
+  "git_sha": "c3c98f0",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.12.10",
+  "files": [
+    {
+      "path": "metadata\\config.json",
+      "kind": "config",
+      "size_bytes": 1250,
+      "sha256": "13bb1374434aa959f7c72c66a44c0053d6b4a7d9cef9047dcbe2d83caf7bd6f6",
+      "registered_utc": "2026-11-29T18:25:11.254280+00:00"
+    },
+    {
+      "path": "episodes\\m219_teamterm_town04_s8904__seed8904__ep0__nearest_k.json",
+      "kind": "episode",
+      "size_bytes": 57742,
+      "sha256": "50e60ef318490650dc255e9f03ff74913be3ccafb9fe49cfd3ab46c9cc2e8390",
+      "registered_utc": "2026-11-29T18:25:30.862196+00:00",
+      "episode_id": "m219_teamterm_town04_s8904__seed8904__ep0__nearest_k",
+      "pair_id": "m219_teamterm_town04_s8904__seed8904__ep0",
+      "strategy": "nearest_k"
+    },
+    {
+      "path": "episodes\\m219_teamterm_town04_s8904__seed8904__ep0__nearest_k_steps.csv",
+      "kind": "episode_steps",
+      "size_bytes": 390646,
+      "sha256": "aa62524437db099695b8d34cece59e57b511a36664cd90ca108cc919c2038a63",
+      "registered_utc": "2026-11-29T18:25:30.877328+00:00",
+      "episode_id": "m219_teamterm_town04_s8904__seed8904__ep0__nearest_k",
+      "rows": 328
+    },
+    {
+      "path": "raw\\m219_teamterm_town04_s8904__seed8904__ep0__nearest_k_raw.json",
+      "kind": "raw_episode",
+      "size_bytes": 57742,
+      "sha256": "50e60ef318490650dc255e9f03ff74913be3ccafb9fe49cfd3ab46c9cc2e8390",
+      "registered_utc": "2026-11-29T18:25:30.895070+00:00",
+      "episode_id": "m219_teamterm_town04_s8904__seed8904__ep0__nearest_k",
+      "status": "success"
+    },
+    {
+      "path": "episodes\\m219_teamterm_town04_s8904__seed8904__ep0__random_k.json",
+      "kind": "episode",
+      "size_bytes": 57696,
+      "sha256": "409a30da367df9f4c3803b10c9e72f637dfcf24f4eb8cbbd7ec7cd0aa9d516ae",
+      "registered_utc": "2026-11-29T18:25:41.235015+00:00",
+      "episode_id": "m219_teamterm_town04_s8904__seed8904__ep0__random_k",
+      "pair_id": "m219_teamterm_town04_s8904__seed8904__ep0",
+      "strategy": "random_k"
+    },
+    {
+      "path": "episodes\\m219_teamterm_town04_s8904__seed8904__ep0__random_k_steps.csv",
+      "kind": "episode_steps",
+      "size_bytes": 394232,
+      "sha256": "1119d4157596756a3049a280776f210b78f30afc437244b1f497101d397b5077",
+      "registered_utc": "2026-11-29T18:25:41.248867+00:00",
+      "episode_id": "m219_teamterm_town04_s8904__seed8904__ep0__random_k",
+      "rows": 340
+    },
+    {
+      "path": "raw\\m219_teamterm_town04_s8904__seed8904__ep0__random_k_raw.json",
+      "kind": "raw_episode",
+      "size_bytes": 57696,
+      "sha256": "409a30da367df9f4c3803b10c9e72f637dfcf24f4eb8cbbd7ec7cd0aa9d516ae",
+      "registered_utc": "2026-11-29T18:25:41.263899+00:00",
+      "episode_id": "m219_teamterm_town04_s8904__seed8904__ep0__random_k",
+      "status": "success"
+    },
+    {
+      "path": "summaries\\m219_teamterm_town04_s8904__seed8904__ep0.json",
+      "kind": "pair_summary",
+      "size_bytes": 5606,
+      "sha256": "f06588ba679da6eda4dc19775b582e57715d8e5122c8949a1d44d2352c92c675",
+      "registered_utc": "2026-11-29T18:25:41.324882+00:00",
+      "pair_id": "m219_teamterm_town04_s8904__seed8904__ep0"
+    },
+    {
+      "path": "summaries\\experiment_summary.json",
+      "kind": "experiment_summary",
+      "size_bytes": 7999,
+      "sha256": "24928a54c4ad0330d56ba32550215c3f0614ab6c5814e647abd751cc30989859",
+      "registered_utc": "2026-11-29T18:25:41.351181+00:00"
+    }
+  ],
+  "episodes": [
+    {
+      "episode_id": "m219_teamterm_town04_s8904__seed8904__ep0__nearest_k",
+      "pair_id": "m219_teamterm_town04_s8904__seed8904__ep0",
+      "strategy": "nearest_k",
+      "scenario_seed": 8904,
+      "episode_index": 0,
+      "execution_status": "success",
+      "ending_reason": "goal",
+      "steps": 82,
+      "persistence_status": "success",
+      "cleanup_status": "success"
+    },
+    {
+      "episode_id": "m219_teamterm_town04_s8904__seed8904__ep0__random_k",
+      "pair_id": "m219_teamterm_town04_s8904__seed8904__ep0",
+      "strategy": "random_k",
+      "scenario_seed": 8904,
+      "episode_index": 0,
+      "execution_status": "success",
+      "ending_reason": "goal",
+      "steps": 85,
+      "persistence_status": "success",
+      "cleanup_status": "success"
+    }
+  ],
+  "status": "completed",
+  "updated_utc": "2026-11-29T18:25:41.351181+00:00",
+  "phase": "start",
+  "pairs": 1,
+  "all_pairs_valid_for_analysis": true
+}

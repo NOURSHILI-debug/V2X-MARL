@@ -53,8 +53,6 @@ class RandomSelector:
         Raises:
             ValueError: if ``rng`` is not provided or ``k < 1``.
         """
-        del ego  # random-k does not use a reference point
-
         if rng is None:
             raise ValueError("random selection requires an explicit numpy.random.Generator")
         if not isinstance(rng, np.random.Generator):
@@ -64,7 +62,8 @@ class RandomSelector:
         if k < 1:
             raise ValueError("k must be >= 1")
 
-        validated = _validate_pool(pool)
+        ego_actor_id = ego.get("actor_id") if ego is not None else None
+        validated = _validate_pool(pool, ego_actor_id=ego_actor_id)
         n = len(validated)
         take = min(k, n)
 

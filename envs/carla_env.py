@@ -12,6 +12,7 @@ TODO:
 import logging
 import math
 import random
+from collections import Counter
 from itertools import combinations
 
 import numpy as np
@@ -47,6 +48,7 @@ from envs.termination import (
     is_goal_reached,
     update_off_road_steps,
 )
+from envs.towns import SUPPORTED_TOWNS, validate_town
 
 # ---- spec constants -------------------------------------------------------
 N_AGENTS = 4
@@ -81,11 +83,13 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
                  port=2000, tm_port=8000, seed=0, reset_traffic_lights=True,
                  light_cycle=True, selection_mode="legacy", selection_k=2,
                  selection_seed=None, candidate_source="ground_truth",
+                 selection_radius_m=25.0,
                  v2x_config=None, v2x_seed=None,
                  v2x_broadcasters="cavs_and_background",
+                 learned_selector=None,
                  spawn_mode="default", spawn_cluster_max_distance=45.0,
                  max_steps=None):
-        self.town = town
+        self.town = self._validate_town(town)
         self.n_agents = n_agents
         self.agents = [f"cav_{i}" for i in range(n_agents)]
         self.seed = seed
@@ -110,6 +114,8 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
             selection_mode=selection_mode,
             selection_k=selection_k,
             selection_seed=selection_seed,
+            learned_selector=learned_selector,
+            selection_radius_m=selection_radius_m,
         )
 
         # ---- candidate source configuration --------------------------------
@@ -127,12 +133,20 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
             spawn_cluster_max_distance=spawn_cluster_max_distance,
         )
 
+        self._owned_actors = {}
+        self._owned_actor_kinds = {}
+        self.cleanup_diagnostics = {"status": "not_run", "isolation_verified": False}
         self.client = carla.Client(host, port)
-        self.client.set_timeout(30)
+        self._carla_timeout_seconds = 30.0
+        self.client.set_timeout(self._carla_timeout_seconds)
         self.world = self._load_town(town)
+        self._original_world_settings = self._capture_world_settings()
+        self._initial_actor_inventory = self._capture_actor_inventory()
         self._set_sync(True)
 
         self.tm = self.client.get_trafficmanager(tm_port)
+        tm_get_sync = getattr(self.tm, "get_synchronous_mode", None)
+        self._original_tm_sync_mode = bool(tm_get_sync()) if callable(tm_get_sync) else None
         self.tm.set_synchronous_mode(True)
 
         self.vehicles = {}        # agent_id -> carla.Vehicle
@@ -158,10 +172,35 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
         self.reward_calculator = RewardCalculator(self.agents)
 
     # ---- setup helpers ----------------------------------------------------
+    @staticmethod
+    def _validate_town(town):
+        return validate_town(town)
+
     def _load_town(self, town):
-        world = self.client.get_world()
-        if world.get_map().name.split("/")[-1] != town:
-            world = self.client.load_world(town)   # slow, only when needed
+        town = self._validate_town(town)
+        try:
+            world = self.client.get_world()
+        except RuntimeError as exc:
+            raise RuntimeError(
+                f"CARLA get_world() failed while initializing requested town {town!r} "
+                f"(client timeout {self._carla_timeout_seconds:g}s). Ensure the CARLA "
+                "server is running, responsive, and has finished loading before retrying. "
+                f"Original error: {exc}"
+            ) from exc
+        current_town = world.get_map().name.split("/")[-1]
+        if current_town != town:
+            try:
+                world = self.client.load_world(town)   # slow, only when needed
+            except RuntimeError as exc:
+                raise RuntimeError(
+                    f"CARLA load_world({town!r}) failed from current town {current_town!r} "
+                    f"(client timeout {self._carla_timeout_seconds:g}s). Wait for the "
+                    "server/map to become responsive before retrying. "
+                    f"Original error: {exc}"
+                ) from exc
+        loaded_town = world.get_map().name.split("/")[-1]
+        if loaded_town != town:
+            raise RuntimeError(f"CARLA loaded map {loaded_town!r}, expected {town!r}")
         return world
 
     def _set_sync(self, enabled):
@@ -170,8 +209,61 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
         s.fixed_delta_seconds = SIM_DT if enabled else None
         self.world.apply_settings(s)
 
+    def _capture_world_settings(self):
+        settings = self.world.get_settings()
+        return {
+            "synchronous_mode": bool(settings.synchronous_mode),
+            "fixed_delta_seconds": settings.fixed_delta_seconds,
+        }
+
+    def _restore_world_settings(self):
+        before = dict(getattr(self, "_original_world_settings", {}) or {})
+        if set(before) != {"synchronous_mode", "fixed_delta_seconds"}:
+            return {"status": "failed", "error": "original world settings were not captured"}
+        try:
+            settings = self.world.get_settings()
+            settings.synchronous_mode = before["synchronous_mode"]
+            settings.fixed_delta_seconds = before["fixed_delta_seconds"]
+            self.world.apply_settings(settings)
+            actual = self._capture_world_settings()
+            matches = (
+                actual["synchronous_mode"] == before["synchronous_mode"]
+                and actual["fixed_delta_seconds"] == before["fixed_delta_seconds"]
+            )
+            return {"status": "success" if matches else "failed", "before": before,
+                    "after": actual, "verified": bool(matches)}
+        except Exception as exc:
+            return {"status": "failed", "before": before,
+                    "error": f"{type(exc).__name__}: {exc}", "verified": False}
+
+    def _capture_actor_inventory(self):
+        try:
+            actors = list(self.world.get_actors())
+            counts = Counter(str(getattr(actor, "type_id", "unknown")) for actor in actors)
+            return {"status": "success", "count": len(actors),
+                    "actor_ids": sorted(int(actor.id) for actor in actors if hasattr(actor, "id")),
+                    "type_counts": dict(sorted(counts.items()))}
+        except Exception as exc:
+            return {"status": "unavailable", "error": f"{type(exc).__name__}: {exc}"}
+
+    def _track_actor(self, actor, kind):
+        actor_id = getattr(actor, "id", None)
+        if actor_id is None:
+            raise ValueError(f"owned {kind} actor has no CARLA actor id")
+        actor_id = int(actor_id)
+        self._owned_actors[actor_id] = actor
+        self._owned_actor_kinds[actor_id] = str(kind)
+
+    @staticmethod
+    def _actor_ids_from_world(world, actor_ids):
+        # Query the current full actor inventory. CARLA's ID-filtered
+        # get_actors(ids) can return cached Actor proxies after destruction;
+        # the live M2.20 pilot showed those stale proxies as false positives.
+        actors = world.get_actors()
+        return {int(actor.id) for actor in actors if hasattr(actor, "id")} & set(actor_ids)
+
     # ---- configuration helpers (also used by CARLA-free tests) -----------
-    def _configure_selection(self, selection_mode, selection_k, selection_seed):
+    def _configure_selection(self, selection_mode, selection_k, selection_seed, learned_selector=None, selection_radius_m=25.0):
         """Validate and store the teammate-selection configuration.
 
         ``selection_mode="legacy"`` (default) keeps the existing behaviour: the
@@ -182,7 +274,7 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
         self.selection_k = int(selection_k)
         if self.selection_k < 1:
             raise ValueError("selection_k must be >= 1")
-        self._selector = make_selector(selection_mode)
+        self._selector = make_selector(selection_mode, learned_selector=learned_selector, radius_m=selection_radius_m)
         # Explicit Generator for reproducible random selection; never the
         # global NumPy RNG. reset(seed=...) controls CARLA/background
         # randomness separately from selection_seed.
@@ -328,35 +420,176 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
 
     # ---- teardown ---------------------------------------------------------
     def _destroy_actors(self):
+        diagnostics = {
+            "owned_actors": [
+                {"actor_id": actor_id, "kind": self._owned_actor_kinds.get(actor_id, "unknown")}
+                for actor_id in sorted(self._owned_actors)
+            ],
+            "batch_responses": [],
+            "already_absent_actor_ids": [],
+            "post_cleanup_actor_ids_present": [],
+            "inventory_before": self._capture_actor_inventory(),
+            "inventory_after": None,
+            "monitor": {"status": "not_created", "sensor_actor_ids": []},
+            "errors": [],
+        }
+        owned_ids = set(self._owned_actors)
         try:
-            if self.monitor is not None:          # sensors first, then their vehicles
-                self.monitor.destroy()
-        finally:
+            if self.monitor is not None:
+                monitor_result = self.monitor.destroy()
+                diagnostics["monitor"] = {
+                    "status": "destroy_called",
+                    "sensor_actor_ids": list(monitor_result.get("sensor_actor_ids", [])),
+                    "destroy_diagnostics": monitor_result,
+                }
+                for monitor_error in monitor_result.get("errors", []):
+                    diagnostics["errors"].append(f"collision monitor: {monitor_error}")
+                owned_ids.update(int(actor_id) for actor_id in monitor_result.get("sensor_actor_ids", []))
+        except Exception as exc:
+            diagnostics["monitor"] = {"status": "destroy_failed", "error": f"{type(exc).__name__}: {exc}"}
+            diagnostics["errors"].append(f"collision monitor destroy: {type(exc).__name__}: {exc}")
+
+        present_before = None
+        try:
+            present_before = self._actor_ids_from_world(self.world, owned_ids)
+            diagnostics["already_absent_actor_ids"] = sorted(owned_ids - present_before)
+        except Exception as exc:
+            diagnostics["errors"].append(f"pre-destroy actor query: {type(exc).__name__}: {exc}")
+            # Query failed, so attempt destruction for all tracked IDs anyway.
+            present_before = set(owned_ids)
+
+        commands = []
+        command_actor_ids = []
+        for actor_id in sorted(present_before):
             try:
-                if self.vehicles:
-                    self.client.apply_batch(
-                        [carla.command.DestroyActor(v.id) for v in self.vehicles.values()]
-                    )
-            finally:
-                self.monitor = None
-                self.vehicles, self.target_speed = {}, {}
-                self.route, self.goal, self.reached, self.stuck_steps = {}, {}, {}, {}
-                self.off_road_steps, self.route_applied = {}, {}
-                self.finished = {}
-                self.stop_reason = {}
-                self.world.tick()
+                commands.append(carla.command.DestroyActor(actor_id))
+                command_actor_ids.append(actor_id)
+            except Exception as exc:
+                diagnostics["errors"].append(f"create destroy command for {actor_id}: {type(exc).__name__}: {exc}")
+
+        if commands:
+            try:
+                # CARLA 0.9.16 Client.apply_batch() returns None; synchronous
+                # batch is required to inspect per-command Response objects.
+                responses = list(self.client.apply_batch_sync(commands, False))
+                for index, actor_id in enumerate(command_actor_ids):
+                    if index >= len(responses):
+                        diagnostics["batch_responses"].append({"actor_id": actor_id, "status": "missing_response"})
+                        diagnostics["errors"].append(f"missing destroy response for actor {actor_id}")
+                        continue
+                    response = responses[index]
+                    has_error = getattr(response, "has_error", None)
+                    error_value = getattr(response, "error", "")
+                    response_error = bool(has_error()) if callable(has_error) else bool(error_value)
+                    entry = {"actor_id": actor_id, "response_actor_id": getattr(response, "actor_id", None),
+                             "status": "error" if response_error else "accepted",
+                             "error": str(error_value) if response_error else None}
+                    diagnostics["batch_responses"].append(entry)
+                    if response_error:
+                        diagnostics["errors"].append(f"destroy response for actor {actor_id}: {error_value}")
+                if len(responses) > len(commands):
+                    diagnostics["errors"].append("CARLA returned more destroy responses than commands")
+            except Exception as exc:
+                diagnostics["errors"].append(f"apply_batch_sync destroy: {type(exc).__name__}: {exc}")
+
+        try:
+            self.world.tick()
+        except Exception as exc:
+            diagnostics["errors"].append(f"world tick after destroy: {type(exc).__name__}: {exc}")
+
+        try:
+            present_after = self._actor_ids_from_world(self.world, owned_ids)
+            diagnostics["post_cleanup_actor_ids_present"] = sorted(present_after)
+            diagnostics["inventory_after"] = self._capture_actor_inventory()
+            diagnostics["actor_absence_verified"] = not present_after
+            if present_after:
+                diagnostics["errors"].append(f"owned actors remain after cleanup: {sorted(present_after)}")
+        except Exception as exc:
+            diagnostics["actor_absence_verified"] = False
+            diagnostics["errors"].append(f"post-destroy actor query: {type(exc).__name__}: {exc}")
+
+        if diagnostics["monitor"].get("status") != "not_created":
+            sensor_ids = set(diagnostics["monitor"].get("sensor_actor_ids", []))
+            remaining_sensors = sensor_ids & set(diagnostics["post_cleanup_actor_ids_present"])
+            diagnostics["monitor"]["verified_absent"] = not remaining_sensors and bool(diagnostics.get("actor_absence_verified"))
+            diagnostics["monitor"]["status"] = "success" if diagnostics["monitor"]["verified_absent"] else "failed"
+
+        diagnostics["status"] = (
+            "success"
+            if diagnostics.get("actor_absence_verified") and not diagnostics["errors"]
+            else "failed"
+        )
+        self.cleanup_diagnostics = diagnostics
+        # Drop references only after recording post-cleanup evidence.
+        self._owned_actors = {actor_id: actor for actor_id, actor in self._owned_actors.items()
+                              if actor_id in diagnostics["post_cleanup_actor_ids_present"]}
+        self._owned_actor_kinds = {actor_id: kind for actor_id, kind in self._owned_actor_kinds.items()
+                                   if actor_id in self._owned_actors}
+        self.monitor = None
+        self.vehicles, self.target_speed = {}, {}
+        self.route, self.goal, self.reached, self.stuck_steps = {}, {}, {}, {}
+        self.off_road_steps, self.route_applied = {}, {}
+        self.finished = {}
+        self.stop_reason = {}
+        return diagnostics
 
     def close(self):
-        self._stop_sync_and_destroy()
+        return self._stop_sync_and_destroy()
 
     def _stop_sync_and_destroy(self):
+        actor_report = None
+        errors = []
         try:
-            self._set_sync(False)
-        finally:
+            actor_report = self._destroy_actors()
+        except Exception as exc:
+            errors.append(f"actor cleanup: {type(exc).__name__}: {exc}")
+        world_settings_report = self._restore_world_settings()
+        if world_settings_report.get("status") != "success":
+            errors.append("world settings restoration was not verified")
+
+        # CARLA 0.9.16's Python TrafficManager API exposes the setter but no
+        # getter for synchronous mode. Never guess that the prior mode was
+        # asynchronous and never change a shared TM port to a guessed value.
+        tm_report = {
+            "before": self._original_tm_sync_mode,
+            "requested_during_episode": True,
+            "after": None,
+            "restoration_attempted": False,
+            "status": "unverifiable_api_has_no_getter",
+            "verified": False,
+        }
+        if self._original_tm_sync_mode is not None:
             try:
-                self.tm.set_synchronous_mode(False)
-            finally:
-                self._destroy_actors()
+                self.tm.set_synchronous_mode(self._original_tm_sync_mode)
+                getter = getattr(self.tm, "get_synchronous_mode", None)
+                if callable(getter):
+                    after = bool(getter())
+                    tm_report.update(after=after, restoration_attempted=True,
+                                     status="success" if after == self._original_tm_sync_mode else "failed",
+                                     verified=after == self._original_tm_sync_mode)
+                else:
+                    tm_report["restoration_attempted"] = True
+                    tm_report["status"] = "restore_sent_but_unverifiable"
+            except Exception as exc:
+                tm_report.update(status="failed", error=f"{type(exc).__name__}: {exc}")
+        isolation_verified = bool(
+            actor_report and actor_report.get("status") == "success"
+            and world_settings_report.get("verified") is True
+            and tm_report.get("verified") is True
+        )
+        if tm_report.get("verified") is not True:
+            errors.append("Traffic Manager synchronous-mode restoration cannot be verified with the installed CARLA API")
+        report = {
+            "cleanup_status": "success" if not errors else "unverified",
+            "actor_cleanup": actor_report,
+            "world_settings": world_settings_report,
+            "traffic_manager": tm_report,
+            "errors": errors,
+            "isolation_verified": isolation_verified,
+            "initial_actor_inventory": getattr(self, "_initial_actor_inventory", None),
+        }
+        self.cleanup_diagnostics = report
+        return report
 
     # ---- routes -----------------------------------------------------------
     def _plan_route(self, start_wp, rng):
@@ -489,6 +722,7 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
         v = self.world.try_spawn_actor(bp, spawn_transform)
         if v is None:
             return None
+        self._track_actor(v, "controlled_vehicle")
         v.set_autopilot(True, self.tm_port)
         self.world.tick()
         start_waypoint = carla_map.get_waypoint(v.get_location())
@@ -592,11 +826,21 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
     def reset(self, seed=None, town=None):
         if seed is not None:
             self.seed = seed
+        if town is not None:
+            town = self._validate_town(town)
         if town is not None and town != self.town:
-            self.close()
+            close_report = self.close()
+            actor_cleanup = close_report.get("actor_cleanup") or {}
+            world_settings = close_report.get("world_settings") or {}
+            if actor_cleanup.get("status") != "success" or world_settings.get("verified") is not True:
+                raise RuntimeError(f"cannot switch CARLA town after actor/settings verification failed: {close_report}")
             self.town = town
             self.world = self._load_town(town)
+            self._original_world_settings = self._capture_world_settings()
+            self._initial_actor_inventory = self._capture_actor_inventory()
             self.tm = self.client.get_trafficmanager(self.tm_port)
+            tm_get_sync = getattr(self.tm, "get_synchronous_mode", None)
+            self._original_tm_sync_mode = bool(tm_get_sync()) if callable(tm_get_sync) else None
 
         # Reward state belongs to an episode and must exist before any route or
         # step path can read it, including failed/partial resets.
@@ -607,7 +851,15 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
         self.previous_route_arc = {agent_id: 0.0 for agent_id in self.agents}
         self.arrival_step = {agent_id: None for agent_id in self.agents}
 
-        self._stop_sync_and_destroy()
+        reset_cleanup = self._stop_sync_and_destroy()
+        if (
+            (reset_cleanup.get("actor_cleanup") or {}).get("status") != "success"
+            or (reset_cleanup.get("world_settings") or {}).get("verified") is not True
+        ):
+            raise RuntimeError(
+                "refusing to start a new episode because owned actor cleanup or "
+                f"world-settings restoration was not verified: {reset_cleanup}"
+            )
         self._set_sync(True)
         self.tm.set_synchronous_mode(True)
         reset_complete = False
@@ -711,7 +963,9 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
 
             for _ in range(5):                          # let physics settle
                 self.world.tick()
-            self.monitor = CollisionMonitor(self.world, self.vehicles)   # after settling
+            self.monitor = CollisionMonitor(
+                self.world, self.vehicles, actor_registered=self._track_actor
+            )   # after settling
 
             self.step_count = 0
             self.min_ttc = TTC_CAP_SECONDS
@@ -1414,7 +1668,14 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
             raw_candidates = self.get_candidates(agent_id)
         selector = getattr(self, "_selector", None)
         if selector is not None:
-            ego_ref = {"x": float(location.x), "y": float(location.y)}
+            ego_ref = {
+                "actor_id": int(vehicle.id),
+                "x": float(location.x),
+                "y": float(location.y),
+                "vx": float(velocity.x),
+                "vy": float(velocity.y),
+                "yaw": yaw,
+            }
             selection = selector.select(
                 raw_candidates,
                 k=getattr(self, "selection_k", 2),

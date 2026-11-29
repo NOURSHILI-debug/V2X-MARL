@@ -45,6 +45,42 @@ class _Location:
         return math.hypot(self.x - other.x, self.y - other.y)
 
 
+def test_load_town_timeout_includes_actionable_context():
+    class FailingClient:
+        def get_world(self):
+            raise RuntimeError("time-out of 30000ms")
+
+    env = object.__new__(CarlaMultiAgentEnv)
+    env.client = FailingClient()
+    env._carla_timeout_seconds = 30.0
+    with pytest.raises(RuntimeError, match="get_world\\(\\).*Town03.*30s") as exc_info:
+        env._load_town("Town03")
+    assert "time-out of 30000ms" in str(exc_info.value)
+
+
+def test_load_town_map_load_failure_identifies_requested_and_current_town():
+    class World:
+        class Map:
+            name = "Carla/Maps/Town10HD"
+
+        def get_map(self):
+            return self.Map()
+
+    class FailingClient:
+        def get_world(self):
+            return World()
+
+        def load_world(self, town):
+            assert town == "Town03"
+            raise RuntimeError("time-out of 30000ms")
+
+    env = object.__new__(CarlaMultiAgentEnv)
+    env.client = FailingClient()
+    env._carla_timeout_seconds = 30.0
+    with pytest.raises(RuntimeError, match="load_world\\('Town03'\\).*Town10HD.*30s"):
+        env._load_town("Town03")
+
+
 class _Rotation:
     def __init__(self, yaw_deg=0.0):
         self.yaw = float(yaw_deg)

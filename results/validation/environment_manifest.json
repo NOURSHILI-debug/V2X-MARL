@@ -1,0 +1,16 @@
+{
+  "timestamp_utc": "2026-11-29T10:18:02.222359Z",
+  "python": "C:\\Users\\souro\\venvs\\v2x-carla312\\Scripts\\python.exe",
+  "python_version": "3.12.10",
+  "carla_module": "C:\\Users\\souro\\venvs\\v2x-carla312\\Lib\\site-packages\\carla\\__init__.py",
+  "carla_client_version": "f06817e84",
+  "carla_server_version": "f06817e84",
+  "map": "Carla/Maps/Town10HD_Opt",
+  "rpc_port": 2000,
+  "tm_port": 8000,
+  "carla_exe": "C:\\Users\\souro\\Downloads\\CARLA_Latest\\CarlaUE4.exe",
+  "git_commit": "c3c98f09aed448673910f24afbd9e25ca54e6792",
+  "git_branch": "main",
+  "git_dirty": true,
+  "smoke_actor_leak": false
+}

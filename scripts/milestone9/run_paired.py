@@ -25,6 +25,18 @@ from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 import numpy as np
 
+from envs.obs_builder import (
+    CAND,
+    CAND_FEATURES,
+    CANDIDATE_RANGE,
+    D_MAX,
+    EGO,
+    M_CANDIDATES,
+    OBS_DIM,
+    ROUTE,
+    V_MAX,
+)
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
@@ -61,6 +73,21 @@ def _jsonable_location(loc: Any) -> Dict[str, float]:
 
 def _jsonable_rotation(rot: Any) -> Dict[str, float]:
     return {"pitch": float(rot.pitch), "yaw": float(rot.yaw), "roll": float(rot.roll)}
+
+
+def _goal_snapshot(goal: Any) -> tuple[Optional[Dict[str, float]], Optional[Dict[str, float]]]:
+    """Serialize a CARLA Location goal or a legacy transform-like goal safely."""
+    if goal is None:
+        return None, None
+    location = goal if all(hasattr(goal, key) for key in ("x", "y", "z")) else _safe_attr(goal, "location")
+    destination = _jsonable_location(location) if location is not None else None
+    rotation = _safe_attr(goal, "rotation")
+    orientation = (
+        _jsonable_rotation(rotation)
+        if rotation is not None and all(hasattr(rotation, key) for key in ("pitch", "yaw", "roll"))
+        else None
+    )
+    return destination, orientation
 
 
 def _route_points(route: Any) -> List[Dict[str, float]]:
@@ -256,21 +283,22 @@ def collect_initial_scenario(env: Any, reset_info: Mapping[str, Any]) -> Dict[st
         vel = vehicle.get_velocity()
         speed = math.sqrt(float(vel.x) ** 2 + float(vel.y) ** 2 + float(vel.z) ** 2)
         goal = env.goal.get(aid)
+        destination, destination_orientation = _goal_snapshot(goal)
         route = env.route.get(aid)
         per_agent_reset = ((reset_info or {}).get("per_agent") or {}).get(aid, {}) if isinstance(reset_info, Mapping) else {}
         initial_state[aid] = {
             "position": _jsonable_location(tf.location),
             "orientation": _jsonable_rotation(tf.rotation),
             "speed_mps": float(speed),
-            "destination": _jsonable_location(goal.location) if goal is not None else None,
-            "destination_orientation": _jsonable_rotation(goal.rotation) if goal is not None else None,
+            "destination": destination,
+            "destination_orientation": destination_orientation,
             "route": _route_points(route),
             "route_length_points": len(route or []),
             "route_applied": per_agent_reset.get("route_applied") if isinstance(per_agent_reset, Mapping) else None,
         }
         controlled_agents[aid] = {
             **_vehicle_descriptor(vehicle, managed=True, experiment_agent_id=aid),
-            "destination": _jsonable_location(goal.location) if goal is not None else None,
+            "destination": destination,
             "route_status": {"route_applied": per_agent_reset.get("route_applied") if isinstance(per_agent_reset, Mapping) else None, "route_length_points": len(route or [])},
         }
     sig = scenario_signature_from_reset(reset_info, agents)
@@ -312,20 +340,76 @@ def _safe_float(v: Any) -> Optional[float]:
     return f
 
 
-def _extract_observation_summary(obs: Any) -> Dict[str, Any]:
+def _candidate_slot_actor_ids(
+    selected_records: Sequence[Mapping[str, Any]],
+    ego_location: Any,
+) -> Optional[List[Any]]:
+    """Trace selected actor IDs in the exact frozen builder slot order.
+
+    ``build_observation`` sorts valid, in-range input records by world-frame
+    distance then numeric actor ID.  The runner uses this metadata-only mirror
+    so persisted artifacts can associate the policy's candidate rows with
+    selected teammate identities; policy input and selection are untouched.
+    """
+    if ego_location is None or not all(hasattr(ego_location, key) for key in ("x", "y")):
+        return None
+    try:
+        ego_x, ego_y = float(ego_location.x), float(ego_location.y)
+    except (TypeError, ValueError):
+        return None
+    if not (math.isfinite(ego_x) and math.isfinite(ego_y)):
+        return None
+
+    sortable: List[Tuple[float, int, Any]] = []
+    for record in selected_records:
+        try:
+            actor_id = record["actor_id"]
+            numeric_id = int(actor_id)
+            x, y = float(record["x"]), float(record["y"])
+        except (KeyError, TypeError, ValueError):
+            return None
+        if not (bool(record.get("valid", True)) and math.isfinite(x) and math.isfinite(y)):
+            continue
+        distance = math.hypot(x - ego_x, y - ego_y)
+        if distance <= CANDIDATE_RANGE:
+            sortable.append((distance, numeric_id, actor_id))
+    sortable.sort(key=lambda item: (item[0], item[1]))
+    ids = [actor_id for _, _, actor_id in sortable[:M_CANDIDATES]]
+    return ids + [None] * (M_CANDIDATES - len(ids))
+
+
+def _extract_observation_summary(
+    obs: Any,
+    *,
+    candidate_slot_actor_ids: Optional[Sequence[Any]] = None,
+) -> Dict[str, Any]:
+    """Return auditable, contract-indexed evidence for a policy observation.
+
+    This is logging only: it must mirror ``envs.obs_builder`` rather than
+    duplicate a layout offset.  In particular, the candidate block begins
+    after the 8-value ego and 6-value route blocks, at index 14.
+    """
     try:
         arr = np.asarray(obs, dtype=np.float32).reshape(-1)
     except Exception:
         return {"available": False}
-    if arr.size != 56:
+    if arr.size != OBS_DIM:
         return {"available": True, "obs_dim": int(arr.size)}
-    # Compact, contract-based summary (no full dump by default).
-    cand = arr[12:48].reshape(6, 6)
+    candidate_start = EGO + ROUTE
+    candidate_stop = candidate_start + CAND
+    cand = arr[candidate_start:candidate_stop].reshape(-1, CAND_FEATURES)
     valid = cand[:, 5] > 0.5
-    return {
+    summary = {
         "available": True,
-        "speed_mps": float(arr[0]) * 30.0,
-        "distance_to_goal_m": float(arr[6]) * 200.0,
+        "obs_dim": int(arr.size),
+        "finite": bool(np.all(np.isfinite(arr))),
+        "candidate_block_start": candidate_start,
+        "candidate_block_stop": candidate_stop,
+        # Preserve a complete, normalized record of all 36 values so a future
+        # artifact audit can inspect populated slots and zero padding exactly.
+        "candidate_block": cand.tolist(),
+        "speed_mps": float(arr[0]) * V_MAX,
+        "distance_to_goal_m": float(arr[6]) * D_MAX,
         "progress_fraction": float(arr[7]),
         "valid_candidate_count_obs": int(np.count_nonzero(valid)),
         "selected_relative_positions_m": [
@@ -339,6 +423,12 @@ def _extract_observation_summary(obs: Any) -> Dict[str, Any]:
             if bool(valid[i])
         ],
     }
+    if candidate_slot_actor_ids is not None:
+        slots = list(candidate_slot_actor_ids)
+        if len(slots) != M_CANDIDATES:
+            raise ValueError(f"candidate_slot_actor_ids must contain {M_CANDIDATES} slots")
+        summary["candidate_slot_actor_ids"] = slots
+    return summary
 
 
 def build_controller(cfg: Milestone9Config):
@@ -360,8 +450,12 @@ def build_v2x_config(cfg: Milestone9Config):
     )
 
 
-def create_env(cfg: Milestone9Config, strategy: str, scenario_seed: int, selection_seed: int, v2x_seed: int):
+def create_env(cfg: Milestone9Config, strategy: str, scenario_seed: int, selection_seed: int, v2x_seed: int, learned_selector_override=None):
     from envs.carla_env import CarlaMultiAgentEnv
+
+    learned_selector = learned_selector_override
+    if strategy == "learned_k" and learned_selector is None:
+        learned_selector = _load_learned_selector(cfg)[0]
 
     env = CarlaMultiAgentEnv(
         town=cfg.environment.town,
@@ -372,11 +466,13 @@ def create_env(cfg: Milestone9Config, strategy: str, scenario_seed: int, selecti
         seed=int(scenario_seed),
         selection_mode=strategy,
         selection_k=int(cfg.environment.selection_k),
+        selection_radius_m=float(cfg.environment.selection_radius_m),
         selection_seed=int(selection_seed),
         candidate_source=cfg.environment.candidate_source,
         v2x_config=build_v2x_config(cfg),
         v2x_seed=int(v2x_seed),
         v2x_broadcasters=cfg.v2x.broadcasters,
+        learned_selector=learned_selector,
         spawn_mode=cfg.environment.spawn_mode,
         spawn_cluster_max_distance=float(cfg.environment.spawn_cluster_max_distance_m),
         max_steps=int(cfg.environment.max_steps),
@@ -384,14 +480,54 @@ def create_env(cfg: Milestone9Config, strategy: str, scenario_seed: int, selecti
     return env
 
 
+def _load_learned_selector(cfg: Milestone9Config):
+    """Verify and load the explicitly frozen checkpoint and provenance."""
+    from grouping import LearnedSelector
+
+    learned = cfg.learned_selector
+    learned.validate(required=True)
+    checkpoint = Path(learned.checkpoint_path).resolve()
+    provenance = Path(learned.provenance_path).resolve()
+    for path, expected, label in (
+        (checkpoint, learned.checkpoint_sha256, "checkpoint"),
+        (provenance, learned.provenance_sha256, "training provenance"),
+    ):
+        if not path.is_file():
+            raise FileNotFoundError(f"learned_k {label} not found: {path}")
+        actual = sha256_file(path)
+        if actual.lower() != expected.lower():
+            raise ValueError(f"learned_k {label} SHA-256 mismatch: expected {expected}, got {actual}")
+    with provenance.open("r", encoding="utf-8") as stream:
+        provenance_record = json.load(stream)
+    if provenance_record.get("status") != "trained" or provenance_record.get("evaluation_data_used") is not False:
+        raise ValueError("learned_k provenance must declare trained status and evaluation_data_used=false")
+    selector = LearnedSelector.load(checkpoint)
+    return selector, {
+        "strategy": "learned_k",
+        "checkpoint_path": str(checkpoint),
+        "checkpoint_sha256": sha256_file(checkpoint),
+        "provenance_path": str(provenance),
+        "provenance_sha256": sha256_file(provenance),
+        "selector_config": {"feature_dim": selector.feature_dim, "l2": selector.l2},
+        "training_provenance": provenance_record,
+    }
+
+
 def _episode_ended(terminated: Mapping[str, bool], truncated: Mapping[str, bool], info: Mapping[str, Any]) -> bool:
-    if info and ("success" in info or "ending_reason" in info or "collision" in info):
-        # Episode-level flags present on terminal step.
-        if any(bool(v) for v in terminated.values()) or any(bool(v) for v in truncated.values()):
-            return True
-        if info.get("success") or info.get("collision") or info.get("off_road") or info.get("stuck"):
-            return True
-    return any(bool(v) for v in terminated.values()) or any(bool(v) for v in truncated.values())
+    """Return true only for a shared team boundary.
+
+    CarlaMultiAgentEnv marks an agent terminated when that individual reaches
+    its goal, while it marks every agent terminated for shared termination
+    (team goal, collision, off-road, or team-stuck) and every agent truncated
+    for the shared horizon. Thus any per-agent flag is insufficient here.
+    Only the termination dictionaries carry the precise shared boundary here:
+    ``info["off_road"]`` also reports a transient single-agent off-road state
+    before the environment's consecutive-step termination threshold is met.
+    """
+    del info
+    team_terminated = bool(terminated) and all(bool(value) for value in terminated.values())
+    team_truncated = bool(truncated) and all(bool(value) for value in truncated.values())
+    return team_terminated or team_truncated
 
 
 def run_episode(
@@ -403,6 +539,7 @@ def run_episode(
     strategy: str,
     controller: Any,
     layout: Optional[ExperimentLayout] = None,
+    learned_selector_override=None,
 ) -> Dict[str, Any]:
     ep_id = make_episode_id(experiment_id, scenario_seed, episode_index, strategy)
     p_id = make_pair_id(experiment_id, scenario_seed, episode_index)
@@ -419,6 +556,10 @@ def run_episode(
         "episode_id": ep_id,
         "pair_id": p_id,
         "strategy": strategy,
+        "selector_provenance": (
+            _load_learned_selector(cfg)[1] if strategy == "learned_k" and learned_selector_override is None
+            else {"strategy": strategy, "source": "training_vector_override" if learned_selector_override is not None else "configured_baseline"}
+        ),
         "episode_index": int(episode_index),
         "scenario_seed": int(scenario_seed),
         "selection_seed": selection_seed,
@@ -458,8 +599,13 @@ def run_episode(
     team_reward_total = 0.0
     team_reward_steps = 0
     arrival_steps: Dict[str, Optional[int]] = {}
+    team_episode_ended = False
     try:
-        env = create_env(cfg, strategy, scenario_seed, selection_seed, v2x_seed)
+        env = create_env(cfg, strategy, scenario_seed, selection_seed, v2x_seed,
+                         learned_selector_override=learned_selector_override)
+        initial_actor_inventory = getattr(env, "_initial_actor_inventory", None)
+        if initial_actor_inventory is not None:
+            episode_record["lifecycle"]["initial_actor_inventory"] = initial_actor_inventory
         obs, reset_info = env.reset(seed=int(scenario_seed))
         info = dict(reset_info or {})
         episode_record["reset_info"] = info
@@ -497,7 +643,11 @@ def run_episode(
                 except Exception:
                     mask = None
                 masks[aid] = mask
-                actions[aid] = int(controller.act(a_obs, mask=mask)) if a_obs is not None else 0
+                actions[aid] = (
+                    int(controller.act(a_obs, action_mask=mask))
+                    if a_obs is not None
+                    else 0
+                )
 
             obs, rewards, terminated, truncated, info = env.step(actions)
             info = dict(info or {})
@@ -513,6 +663,17 @@ def run_episode(
                     arrival_steps[aid] = pa.get("arrival_step", info.get("steps"))
                 sel = selection_summary_from_info(pa)
                 recv = v2x_received_from_info(pa)
+                selection = getattr(env, "_last_selection", {}).get(aid)
+                selected_records = selection.selected_records() if selection is not None else []
+                vehicle = getattr(env, "vehicles", {}).get(aid)
+                get_location = getattr(vehicle, "get_location", None)
+                if callable(get_location):
+                    ego_location = get_location()
+                else:
+                    get_transform = getattr(vehicle, "get_transform", None)
+                    transform = get_transform() if callable(get_transform) else None
+                    ego_location = _safe_attr(transform, "location")
+                slot_ids = _candidate_slot_actor_ids(selected_records, ego_location)
                 step_rows.append({
                     "episode_id": ep_id,
                     "pair_id": p_id,
@@ -522,6 +683,7 @@ def run_episode(
                     "action": int(actions.get(aid, 0)),
                     "action_mask": list(masks.get(aid)) if masks.get(aid) is not None else None,
                     "selected_candidate_ids": sel.get("selected_ids", []),
+                    "selected_scores": sel.get("scores"),
                     "candidate_pool_size": sel.get("pool_size"),
                     "selected_count": sel.get("selected_count"),
                     "missing_slots": sel.get("missing_slots"),
@@ -538,17 +700,29 @@ def run_episode(
                     "stuck": bool(pa.get("stuck", False)),
                     "stop_reason": pa.get("stop_reason"),
                     "arrival_step": pa.get("arrival_step"),
-                    "observation_summary": _extract_observation_summary((obs or {}).get(aid)),
+                    "observation_summary": _extract_observation_summary(
+                        (obs or {}).get(aid), candidate_slot_actor_ids=slot_ids
+                    ),
                 })
 
             if _episode_ended(terminated or {}, truncated or {}, info):
+                team_episode_ended = True
                 break
 
+        if not team_episode_ended:
+            raise RuntimeError(
+                "environment reached the runner horizon without a shared team termination or truncation"
+            )
+
         ending_reason = derive_ending_reason(info, getattr(env, "max_steps", cfg.environment.max_steps))
+        team_terminated = bool(terminated) and all(bool(value) for value in terminated.values())
+        team_truncated = bool(truncated) and all(bool(value) for value in truncated.values())
         episode_record.update({
             "execution_status": "success",
             "termination": {
                 "ended": True,
+                "team_terminated": team_terminated,
+                "team_truncated": team_truncated,
                 "ending_reason": ending_reason,
                 "steps": int(info.get("steps", len({r['step'] for r in step_rows}))),
                 "success": bool(info.get("success", False)),
@@ -586,8 +760,24 @@ def run_episode(
             episode_record["lifecycle"]["cleanup_attempted"] = True
             episode_record["lifecycle"]["close_called"] = True
             try:
-                env.close()
-                episode_record["lifecycle"]["cleanup_status"] = "success"
+                cleanup_result = env.close()
+                if isinstance(cleanup_result, Mapping):
+                    episode_record["lifecycle"]["cleanup_diagnostics"] = cleanup_result
+                    episode_record["lifecycle"]["cleanup_status"] = cleanup_result.get("cleanup_status", "unverified")
+                    episode_record["lifecycle"]["live_carla_isolation_verified"] = bool(
+                        cleanup_result.get("isolation_verified", False)
+                    )
+                    if episode_record["lifecycle"]["cleanup_status"] != "success":
+                        cleanup_msg = "Cleanup verification did not pass"
+                        prior_failure = episode_record.get("failure_reason")
+                        episode_record["execution_status"] = "failed"
+                        episode_record["failure_reason"] = (
+                            f"{prior_failure}; {cleanup_msg}" if prior_failure else cleanup_msg
+                        )
+                else:
+                    # CARLA-free/legacy adapters that expose only close() retain
+                    # the existing non-live lifecycle contract.
+                    episode_record["lifecycle"]["cleanup_status"] = "success"
             except Exception as cleanup_exc:
                 episode_record["lifecycle"]["cleanup_status"] = "failed"
                 episode_record["lifecycle"]["cleanup_error"] = f"{type(cleanup_exc).__name__}: {cleanup_exc}"
@@ -621,7 +811,7 @@ def run_episode(
                 csv_rows.append(row)
             fieldnames = list(csv_rows[0].keys()) if csv_rows else [
                 "episode_id", "pair_id", "strategy", "step", "agent_id", "action", "action_mask",
-                "selected_candidate_ids", "candidate_pool_size", "selected_count", "missing_slots",
+                "selected_candidate_ids", "selected_scores", "candidate_pool_size", "selected_count", "missing_slots",
                 "valid_candidate_count", "v2x_received_count", "v2x_received_ids", "v2x_received_ages",
                 "reward", "terminated", "truncated", "goal_reached", "collision", "off_road", "stuck",
                 "stop_reason", "arrival_step", "observation_summary",
@@ -725,6 +915,8 @@ def run_paired_experiment(
     layout: Optional[ExperimentLayout] = None,
 ) -> Dict[str, Any]:
     cfg = cfg.validate() if not isinstance(cfg, Milestone9Config) else cfg
+    if "learned_k" in cfg.strategies:
+        _load_learned_selector(cfg)  # fail before creating output or touching CARLA
     if experiment_id is None:
         experiment_id = make_experiment_id(cfg.to_dict(), label=cfg.experiment_label)
     if layout is None:
@@ -735,6 +927,15 @@ def run_paired_experiment(
     cfg_path = layout.paths["metadata"] / "config.json"
     atomic_write_json(cfg_path, cfg.to_dict())
     layout.register_file(cfg_path, "config")
+    if "learned_k" in cfg.strategies:
+        _, learned_identity = _load_learned_selector(cfg)
+        selector_path = layout.paths["metadata"] / "learned_selector.json"
+        atomic_write_json(selector_path, learned_identity)
+        layout.register_file(selector_path, "learned_selector_provenance", extra={
+            "checkpoint_sha256": learned_identity["checkpoint_sha256"],
+            "provenance_sha256": learned_identity["provenance_sha256"],
+            "strategy": "learned_k",
+        })
     layout.save_manifest()
 
     if pairs is None:
@@ -784,14 +985,14 @@ def run_paired_experiment(
                     "cleanup_status": (ep.get("lifecycle") or {}).get("cleanup_status"),
                 }
 
-            ep_a = next((e for e in episodes if e.get("pair_id") == p_id and e.get("strategy") == cfg.strategies[0]), None)
-            ep_b = next((e for e in episodes if e.get("pair_id") == p_id and e.get("strategy") == cfg.strategies[1]), None)
-            if ep_a is not None and ep_b is not None:
-                validation = validate_pair(ep_a, ep_b)
-                pair_record["validation"] = validation.to_dict()
-                pair_record["valid_for_analysis"] = bool(validation.valid)
-                # Failed member or lifecycle/persistence failure invalidates pair for paired analysis.
-                if ep_a.get("execution_status") != "success" or ep_b.get("execution_status") != "success":
+            episodes_by_strategy = {ep.get("strategy"): ep for ep in episodes if ep.get("pair_id") == p_id}
+            pair_eps = [episodes_by_strategy.get(strategy) for strategy in cfg.strategies]
+            if len(pair_eps) == len(cfg.strategies) and all(pair_eps):
+                validations = [validate_pair(pair_eps[0], candidate) for candidate in pair_eps[1:]]
+                combined_issues = [issue for validation in validations for issue in validation.to_dict().get("issues", [])]
+                pair_record["validation"] = {"valid": all(v.valid for v in validations), "issues": combined_issues, "comparisons": [v.to_dict() for v in validations]}
+                pair_record["valid_for_analysis"] = bool(pair_record["validation"]["valid"])
+                if any(ep.get("execution_status") != "success" for ep in pair_eps):
                     pair_record["valid_for_analysis"] = False
             else:
                 pair_record["validation"] = {"valid": False, "issues": [{"category": "infrastructure_failure", "field": "pair", "message": "Missing episode records"}]}

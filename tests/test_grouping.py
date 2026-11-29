@@ -21,6 +21,7 @@ from envs.obs_builder import (
     build_observation,
 )
 from grouping import (
+    FixedRadiusSelector,
     LearnedSelector,
     NearestSelector,
     RandomSelector,
@@ -107,6 +108,33 @@ def test_nearest_k_chooses_closest():
     # scores are the distances
     assert pytest.approx(sel.scores[0]) == 3.0
     assert pytest.approx(sel.scores[1]) == 5.0
+
+
+def test_fixed_radius_k_filters_inclusively_selects_nearest_and_pads():
+    pool = [_cand(8, 5.0, 0.0), _cand(3, -5.0, 0.0), _cand(2, 25.0, 0.0), _cand(1, 25.01, 0.0)]
+    selector = FixedRadiusSelector(radius_m=25.0)
+    result = selector.select(pool, k=2, ego={"x": 0.0, "y": 0.0})
+    assert result.strategy == "fixed_radius_k"
+    assert result.ids == (3, 8)
+    assert result.pool_size == 4
+    assert result.selected_count == 2
+
+    short = selector.select([_cand(4, 10.0, 0.0)], k=2)
+    assert short.ids == (4, None)
+    assert short.indices == (0, -1)
+    assert short.missing_slots == 1
+
+
+def test_fixed_radius_k_keeps_nearest_k_when_radius_pool_is_larger():
+    pool = [_cand(actor_id, float(x), 0.0) for actor_id, x in ((9, 9), (5, 5), (3, 3))]
+    result = FixedRadiusSelector(radius_m=10).select(pool, k=2)
+    assert result.ids == (3, 5)
+    assert result.scores == (3.0, 5.0)
+
+
+def test_fixed_radius_k_rejects_non_positive_radius():
+    with pytest.raises(ValueError, match="radius_m"):
+        FixedRadiusSelector(radius_m=0)
 
 
 # --------------------------------------------------------------------------- #
@@ -349,9 +377,58 @@ def test_observation_action_mask_preserved():
 
 
 # --------------------------------------------------------------------------- #
-# learned selector placeholder
+# learned selector
 # --------------------------------------------------------------------------- #
-def test_learned_selector_placeholder_raises():
+def test_learned_selector_requires_fitted_parameters():
     pool = [_cand(1, 1.0, 0.0), _cand(2, 2.0, 0.0)]
-    with pytest.raises(NotImplementedError):
+    with pytest.raises(RuntimeError, match="requires fitted weights"):
         LearnedSelector().select(pool, k=2, ego={"x": 0.0, "y": 0.0})
+
+
+def test_learned_selector_fixed_k_masks_invalid_and_is_deterministic():
+    pool = [
+        _cand(10, 1.0, 0.0),
+        _cand(11, 8.0, 0.0),
+        _cand(12, 20.0, 0.0, valid=False),
+        _cand(99, 0.0, 0.0),  # ego record must never be selected
+    ]
+    ego = {"actor_id": 99, "x": 0.0, "y": 0.0}
+    selector = LearnedSelector().fit([pool], [[3.0, 1.0, 99.0, 99.0]], egos=[ego])
+
+    first = selector.select(pool, k=3, ego=ego)
+    second = selector.select(pool, k=3, ego=ego, rng=np.random.default_rng(123))
+
+    assert selector.fitted
+    assert first.ids == second.ids == (10, 11, None)
+    assert first.indices == (0, 1, -1)
+    assert first.pool_size == 2
+    assert first.selected_count == 2
+    assert first.missing_slots == 1
+    assert all(score is not None for score in first.scores[:2])
+    assert first.scores[2] is None
+
+
+def test_learned_training_and_checkpoint_state_are_reproducible():
+    pool = [_cand(1, 2.0, 0.0), _cand(2, 6.0, 0.0), _cand(3, 12.0, 0.0)]
+    utilities = [[3.0, 2.0, 1.0]]
+    ego = {"x": 0.0, "y": 0.0}
+    first = LearnedSelector().fit([pool], utilities, egos=[ego])
+    second = LearnedSelector().fit([pool], utilities, egos=[ego])
+    assert np.array_equal(first.weights, second.weights)
+    assert first.bias == second.bias
+
+    restored = LearnedSelector().load_state_dict(first.state_dict())
+    assert restored.select(pool, k=2, ego=ego) == first.select(pool, k=2, ego=ego)
+
+
+def test_invalid_and_ego_records_are_not_eligible_for_baselines():
+    pool = [
+        _cand(1, 1.0, 0.0),
+        _cand(2, 2.0, 0.0, valid=False),
+        _cand(99, 0.0, 0.0),
+    ]
+    ego = {"actor_id": 99, "x": 0.0, "y": 0.0}
+    nearest = NearestSelector().select(pool, k=2, ego=ego)
+    random = RandomSelector().select(pool, k=2, ego=ego, rng=np.random.default_rng(0))
+    assert nearest.ids == random.ids == (1, None)
+    assert nearest.pool_size == random.pool_size == 1

@@ -1,0 +1,120 @@
+{
+  "experiment_id": "m220_isolation_town05_s9205",
+  "created_utc": "2026-11-29T18:48:57.479150+00:00",
+  "git_sha": "c3c98f0",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.12.10",
+  "files": [
+    {
+      "path": "metadata\\config.json",
+      "kind": "config",
+      "size_bytes": 1250,
+      "sha256": "10e41aad6f4f443888e1d188146ce94de3ca6adbc8206f69331e5b3f382cd278",
+      "registered_utc": "2026-11-29T18:48:57.700245+00:00"
+    },
+    {
+      "path": "episodes\\m220_isolation_town05_s9205__seed9205__ep0__nearest_k.json",
+      "kind": "episode",
+      "size_bytes": 80313,
+      "sha256": "e340404a5eeb0b979cd1a51bb4739e02d0566b41886ea5d60478c349d7a2cba4",
+      "registered_utc": "2026-11-29T18:49:29.854388+00:00",
+      "episode_id": "m220_isolation_town05_s9205__seed9205__ep0__nearest_k",
+      "pair_id": "m220_isolation_town05_s9205__seed9205__ep0",
+      "strategy": "nearest_k"
+    },
+    {
+      "path": "episodes\\m220_isolation_town05_s9205__seed9205__ep0__nearest_k_steps.csv",
+      "kind": "episode_steps",
+      "size_bytes": 1313411,
+      "sha256": "a17164b18d2c886709033fe1664b629c85ab7cda9f8196ec27b9ad8cf36fc135",
+      "registered_utc": "2026-11-29T18:49:29.872498+00:00",
+      "episode_id": "m220_isolation_town05_s9205__seed9205__ep0__nearest_k",
+      "rows": 1200
+    },
+    {
+      "path": "raw\\m220_isolation_town05_s9205__seed9205__ep0__nearest_k_raw.json",
+      "kind": "raw_episode",
+      "size_bytes": 80313,
+      "sha256": "e340404a5eeb0b979cd1a51bb4739e02d0566b41886ea5d60478c349d7a2cba4",
+      "registered_utc": "2026-11-29T18:49:29.893589+00:00",
+      "episode_id": "m220_isolation_town05_s9205__seed9205__ep0__nearest_k",
+      "status": "failed"
+    },
+    {
+      "path": "episodes\\m220_isolation_town05_s9205__seed9205__ep0__random_k.json",
+      "kind": "episode",
+      "size_bytes": 80232,
+      "sha256": "4d583b95897588b914996f849004a5e0e7fb5e6827e39c4ecc1513f8ca28de23",
+      "registered_utc": "2026-11-29T18:49:53.053632+00:00",
+      "episode_id": "m220_isolation_town05_s9205__seed9205__ep0__random_k",
+      "pair_id": "m220_isolation_town05_s9205__seed9205__ep0",
+      "strategy": "random_k"
+    },
+    {
+      "path": "episodes\\m220_isolation_town05_s9205__seed9205__ep0__random_k_steps.csv",
+      "kind": "episode_steps",
+      "size_bytes": 1297260,
+      "sha256": "0e8e67337105179a2dd45626b2315f5a3903a49c499ddccc83390eba7893f58b",
+      "registered_utc": "2026-11-29T18:49:53.069579+00:00",
+      "episode_id": "m220_isolation_town05_s9205__seed9205__ep0__random_k",
+      "rows": 1200
+    },
+    {
+      "path": "raw\\m220_isolation_town05_s9205__seed9205__ep0__random_k_raw.json",
+      "kind": "raw_episode",
+      "size_bytes": 80232,
+      "sha256": "4d583b95897588b914996f849004a5e0e7fb5e6827e39c4ecc1513f8ca28de23",
+      "registered_utc": "2026-11-29T18:49:53.088282+00:00",
+      "episode_id": "m220_isolation_town05_s9205__seed9205__ep0__random_k",
+      "status": "failed"
+    },
+    {
+      "path": "summaries\\m220_isolation_town05_s9205__seed9205__ep0.json",
+      "kind": "pair_summary",
+      "size_bytes": 7799,
+      "sha256": "0c736d26254cfa7e32eb5e5b31b777a0132bd923e63f6b94c31510b552980b79",
+      "registered_utc": "2026-11-29T18:49:53.149772+00:00",
+      "pair_id": "m220_isolation_town05_s9205__seed9205__ep0"
+    },
+    {
+      "path": "summaries\\experiment_summary.json",
+      "kind": "experiment_summary",
+      "size_bytes": 10426,
+      "sha256": "61c1c48c6622eb6e3daffc404b03442145530657ebc13bdbc801664b5be7e9f3",
+      "registered_utc": "2026-11-29T18:49:53.174744+00:00"
+    }
+  ],
+  "episodes": [
+    {
+      "episode_id": "m220_isolation_town05_s9205__seed9205__ep0__nearest_k",
+      "pair_id": "m220_isolation_town05_s9205__seed9205__ep0",
+      "strategy": "nearest_k",
+      "scenario_seed": 9205,
+      "episode_index": 0,
+      "execution_status": "failed",
+      "ending_reason": "timeout",
+      "steps": 300,
+      "persistence_status": "success",
+      "cleanup_status": "unverified"
+    },
+    {
+      "episode_id": "m220_isolation_town05_s9205__seed9205__ep0__random_k",
+      "pair_id": "m220_isolation_town05_s9205__seed9205__ep0",
+      "strategy": "random_k",
+      "scenario_seed": 9205,
+      "episode_index": 0,
+      "execution_status": "failed",
+      "ending_reason": "timeout",
+      "steps": 300,
+      "persistence_status": "success",
+      "cleanup_status": "unverified"
+    }
+  ],
+  "status": "failed",
+  "updated_utc": "2026-11-29T18:49:53.174744+00:00",
+  "phase": "start",
+  "pairs": 1,
+  "pairs_valid_for_analysis": 0,
+  "all_pairs_valid_for_analysis": false,
+  "reason": "one_or_more_pairs_invalid_or_episodes_failed"
+}

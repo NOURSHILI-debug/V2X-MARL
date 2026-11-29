@@ -1,0 +1,195 @@
+{
+  "pair_id": "m220_isolation_town04_s9204__seed9204__ep0",
+  "scenario_seed": 9204,
+  "episode_index": 0,
+  "strategy_order": [
+    "nearest_k",
+    "random_k"
+  ],
+  "episodes": {
+    "nearest_k": {
+      "episode_id": "m220_isolation_town04_s9204__seed9204__ep0__nearest_k",
+      "execution_status": "failed",
+      "ending_reason": "goal",
+      "artifact_episode_json": "results\\milestone9\\m220_isolation_town04_s9204\\episodes\\m220_isolation_town04_s9204__seed9204__ep0__nearest_k.json",
+      "persistence_status": "success",
+      "cleanup_status": "unverified"
+    },
+    "random_k": {
+      "episode_id": "m220_isolation_town04_s9204__seed9204__ep0__random_k",
+      "execution_status": "failed",
+      "ending_reason": "goal",
+      "artifact_episode_json": "results\\milestone9\\m220_isolation_town04_s9204\\episodes\\m220_isolation_town04_s9204__seed9204__ep0__random_k.json",
+      "persistence_status": "success",
+      "cleanup_status": "unverified"
+    }
+  },
+  "validation": {
+    "valid": false,
+    "issues": [
+      {
+        "category": "infrastructure_failure",
+        "field": "execution.a.status",
+        "message": "Episode a did not complete successfully",
+        "details": {
+          "status": "failed",
+          "failure_reason": "Cleanup verification did not pass",
+          "episode_id": "m220_isolation_town04_s9204__seed9204__ep0__nearest_k",
+          "plausible_causes": [
+            "CARLA connection/world issue",
+            "runner exception or incomplete episode"
+          ]
+        }
+      },
+      {
+        "category": "infrastructure_failure",
+        "field": "execution.b.status",
+        "message": "Episode b did not complete successfully",
+        "details": {
+          "status": "failed",
+          "failure_reason": "Cleanup verification did not pass",
+          "episode_id": "m220_isolation_town04_s9204__seed9204__ep0__random_k",
+          "plausible_causes": [
+            "CARLA connection/world issue",
+            "runner exception or incomplete episode"
+          ]
+        }
+      }
+    ],
+    "comparisons": [
+      {
+        "pair_id": "m220_isolation_town04_s9204__seed9204__ep0",
+        "episode_ids": [
+          "m220_isolation_town04_s9204__seed9204__ep0__nearest_k",
+          "m220_isolation_town04_s9204__seed9204__ep0__random_k"
+        ],
+        "strategies": [
+          "nearest_k",
+          "random_k"
+        ],
+        "valid": false,
+        "issues": [
+          {
+            "category": "infrastructure_failure",
+            "field": "execution.a.status",
+            "message": "Episode a did not complete successfully",
+            "details": {
+              "status": "failed",
+              "failure_reason": "Cleanup verification did not pass",
+              "episode_id": "m220_isolation_town04_s9204__seed9204__ep0__nearest_k",
+              "plausible_causes": [
+                "CARLA connection/world issue",
+                "runner exception or incomplete episode"
+              ]
+            }
+          },
+          {
+            "category": "infrastructure_failure",
+            "field": "execution.b.status",
+            "message": "Episode b did not complete successfully",
+            "details": {
+              "status": "failed",
+              "failure_reason": "Cleanup verification did not pass",
+              "episode_id": "m220_isolation_town04_s9204__seed9204__ep0__random_k",
+              "plausible_causes": [
+                "CARLA connection/world issue",
+                "runner exception or incomplete episode"
+              ]
+            }
+          }
+        ],
+        "checked_fields": [
+          "identity.pair_id",
+          "identity.scenario_seed",
+          "identity.episode_index",
+          "execution.a.status",
+          "lifecycle.a.cleanup_status",
+          "persistence.a.status",
+          "execution.b.status",
+          "lifecycle.b.cleanup_status",
+          "persistence.b.status",
+          "config.town",
+          "config.n_agents",
+          "config.max_steps",
+          "config.spawn_mode",
+          "config.spawn_cluster_max_distance_m",
+          "config.candidate_source",
+          "config.v2x",
+          "config.controller",
+          "route_applied.a",
+          "route_applied.b",
+          "route_applied.consistency",
+          "initial_scenario.vehicle_count",
+          "initial_scenario.agent_ids",
+          "snapshot.a.world",
+          "snapshot.a.world.map_name",
+          "snapshot.a.world.world_settings",
+          "snapshot.a.world.weather",
+          "snapshot.a.world.world_settings.synchronous_mode",
+          "snapshot.a.world.world_settings.fixed_delta_seconds",
+          "snapshot.a.controlled_agents",
+          "snapshot.a.controlled_agents.cav_0",
+          "snapshot.a.controlled_agents.cav_1",
+          "snapshot.a.controlled_agents.cav_2",
+          "snapshot.a.controlled_agents.cav_3",
+          "snapshot.a.background_and_traffic_lights",
+          "snapshot.a.background_and_traffic_lights.vehicles",
+          "snapshot.a.background_and_traffic_lights.traffic_lights",
+          "snapshot.b.world",
+          "snapshot.b.world.map_name",
+          "snapshot.b.world.world_settings",
+          "snapshot.b.world.weather",
+          "snapshot.b.world.world_settings.synchronous_mode",
+          "snapshot.b.world.world_settings.fixed_delta_seconds",
+          "snapshot.b.controlled_agents",
+          "snapshot.b.controlled_agents.cav_0",
+          "snapshot.b.controlled_agents.cav_1",
+          "snapshot.b.controlled_agents.cav_2",
+          "snapshot.b.controlled_agents.cav_3",
+          "snapshot.b.background_and_traffic_lights",
+          "snapshot.b.background_and_traffic_lights.vehicles",
+          "snapshot.b.background_and_traffic_lights.traffic_lights",
+          "snapshot.world.map_name",
+          "snapshot.world.world_settings.synchronous_mode",
+          "snapshot.world.world_settings.fixed_delta_seconds",
+          "snapshot.controlled_agents.cav_0.route_status.route_applied.a",
+          "snapshot.controlled_agents.cav_0.route_status.route_applied.b",
+          "snapshot.controlled_agents.cav_1.route_status.route_applied.a",
+          "snapshot.controlled_agents.cav_1.route_status.route_applied.b",
+          "snapshot.controlled_agents.cav_2.route_status.route_applied.a",
+          "snapshot.controlled_agents.cav_2.route_status.route_applied.b",
+          "snapshot.controlled_agents.cav_3.route_status.route_applied.a",
+          "snapshot.controlled_agents.cav_3.route_status.route_applied.b",
+          "snapshot.background_and_traffic_lights.policy",
+          "snapshot.controlled_agents.carla_actor_id_diagnostic.policy",
+          "initial_state.cav_0.position",
+          "initial_state.cav_0.orientation",
+          "initial_state.cav_0.speed_mps",
+          "initial_state.cav_0.destination",
+          "initial_state.cav_0.route",
+          "initial_state.cav_1.position",
+          "initial_state.cav_1.orientation",
+          "initial_state.cav_1.speed_mps",
+          "initial_state.cav_1.destination",
+          "initial_state.cav_1.route",
+          "initial_state.cav_2.position",
+          "initial_state.cav_2.orientation",
+          "initial_state.cav_2.speed_mps",
+          "initial_state.cav_2.destination",
+          "initial_state.cav_2.route",
+          "initial_state.cav_3.position",
+          "initial_state.cav_3.orientation",
+          "initial_state.cav_3.speed_mps",
+          "initial_state.cav_3.destination",
+          "initial_state.cav_3.route",
+          "spawn_metadata.spawn_mode",
+          "spawn_metadata.spawn_cluster_max_distance",
+          "config.episode_horizon",
+          "later_trajectory"
+        ]
+      }
+    ]
+  },
+  "valid_for_analysis": false,
+  "created_utc": "2026-11-29T18:48:10.432806+00:00"
+}

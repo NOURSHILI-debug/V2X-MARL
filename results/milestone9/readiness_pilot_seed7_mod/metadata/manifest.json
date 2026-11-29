@@ -1,0 +1,120 @@
+{
+  "experiment_id": "readiness_pilot_seed7_mod",
+  "created_utc": "2026-11-29T11:13:36.989859+00:00",
+  "git_sha": "c3c98f0",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.12.10",
+  "files": [
+    {
+      "path": "metadata\\config.json",
+      "kind": "config",
+      "size_bytes": 1070,
+      "sha256": "68e9f0130c4a2228a976d6d456f854f7dd1f0cc324d89593fcead90fb9c51256",
+      "registered_utc": "2026-11-29T11:13:37.207737+00:00"
+    },
+    {
+      "path": "episodes\\readiness_pilot_seed7_mod__seed7__ep0__nearest_k.json",
+      "kind": "episode",
+      "size_bytes": 3284,
+      "sha256": "95b699872a59e86d9cc9abbd0abd67312cb0de4172accaee394117aef0d99dca",
+      "registered_utc": "2026-11-29T11:14:15.393711+00:00",
+      "episode_id": "readiness_pilot_seed7_mod__seed7__ep0__nearest_k",
+      "pair_id": "readiness_pilot_seed7_mod__seed7__ep0",
+      "strategy": "nearest_k"
+    },
+    {
+      "path": "episodes\\readiness_pilot_seed7_mod__seed7__ep0__nearest_k_steps.csv",
+      "kind": "episode_steps",
+      "size_bytes": 321,
+      "sha256": "2a23c24ac21288a703944f08d190e8e0a33ecd876b705ec195546f93fdb0e57d",
+      "registered_utc": "2026-11-29T11:14:15.408239+00:00",
+      "episode_id": "readiness_pilot_seed7_mod__seed7__ep0__nearest_k",
+      "rows": 0
+    },
+    {
+      "path": "raw\\readiness_pilot_seed7_mod__seed7__ep0__nearest_k_raw.json",
+      "kind": "raw_episode",
+      "size_bytes": 4284,
+      "sha256": "f2705765cd2ce3a195f9c548a587d70f49a2dabd46236e60cd61e6b636b5c06e",
+      "registered_utc": "2026-11-29T11:14:15.431989+00:00",
+      "episode_id": "readiness_pilot_seed7_mod__seed7__ep0__nearest_k",
+      "status": "failed"
+    },
+    {
+      "path": "episodes\\readiness_pilot_seed7_mod__seed7__ep0__random_k.json",
+      "kind": "episode",
+      "size_bytes": 3279,
+      "sha256": "4c15f759f2941eaa009636083e044c22a1f03d0aa01d8cb0ebef635308123d7e",
+      "registered_utc": "2026-11-29T11:14:47.731956+00:00",
+      "episode_id": "readiness_pilot_seed7_mod__seed7__ep0__random_k",
+      "pair_id": "readiness_pilot_seed7_mod__seed7__ep0",
+      "strategy": "random_k"
+    },
+    {
+      "path": "episodes\\readiness_pilot_seed7_mod__seed7__ep0__random_k_steps.csv",
+      "kind": "episode_steps",
+      "size_bytes": 321,
+      "sha256": "2a23c24ac21288a703944f08d190e8e0a33ecd876b705ec195546f93fdb0e57d",
+      "registered_utc": "2026-11-29T11:14:47.737206+00:00",
+      "episode_id": "readiness_pilot_seed7_mod__seed7__ep0__random_k",
+      "rows": 0
+    },
+    {
+      "path": "raw\\readiness_pilot_seed7_mod__seed7__ep0__random_k_raw.json",
+      "kind": "raw_episode",
+      "size_bytes": 4242,
+      "sha256": "aa932a768507875601880d1a54ff91df0ce1228c5571fd24223931826bd94d02",
+      "registered_utc": "2026-11-29T11:14:47.755834+00:00",
+      "episode_id": "readiness_pilot_seed7_mod__seed7__ep0__random_k",
+      "status": "failed"
+    },
+    {
+      "path": "summaries\\readiness_pilot_seed7_mod__seed7__ep0.json",
+      "kind": "pair_summary",
+      "size_bytes": 6950,
+      "sha256": "ace3a51d94bca19447305265475d2c77c20d6daedfb1c34f2c56311f8199a96c",
+      "registered_utc": "2026-11-29T11:14:47.805872+00:00",
+      "pair_id": "readiness_pilot_seed7_mod__seed7__ep0"
+    },
+    {
+      "path": "summaries\\experiment_summary.json",
+      "kind": "experiment_summary",
+      "size_bytes": 9414,
+      "sha256": "3f4c0aec692e0b9b02a979747c134012ea908999f2cb50ffc1d23d0ac4bd399c",
+      "registered_utc": "2026-11-29T11:14:47.846903+00:00"
+    }
+  ],
+  "episodes": [
+    {
+      "episode_id": "readiness_pilot_seed7_mod__seed7__ep0__nearest_k",
+      "pair_id": "readiness_pilot_seed7_mod__seed7__ep0",
+      "strategy": "nearest_k",
+      "scenario_seed": 7,
+      "episode_index": 0,
+      "execution_status": "failed",
+      "ending_reason": null,
+      "steps": null,
+      "persistence_status": "success",
+      "cleanup_status": "skipped"
+    },
+    {
+      "episode_id": "readiness_pilot_seed7_mod__seed7__ep0__random_k",
+      "pair_id": "readiness_pilot_seed7_mod__seed7__ep0",
+      "strategy": "random_k",
+      "scenario_seed": 7,
+      "episode_index": 0,
+      "execution_status": "failed",
+      "ending_reason": null,
+      "steps": null,
+      "persistence_status": "success",
+      "cleanup_status": "skipped"
+    }
+  ],
+  "status": "failed",
+  "updated_utc": "2026-11-29T11:14:47.846903+00:00",
+  "phase": "start",
+  "pairs": 1,
+  "pairs_valid_for_analysis": 0,
+  "all_pairs_valid_for_analysis": false,
+  "reason": "one_or_more_pairs_invalid_or_episodes_failed"
+}

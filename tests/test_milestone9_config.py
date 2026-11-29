@@ -45,6 +45,22 @@ def test_default_config_valid_and_serializable():
     assert restored.to_dict() == d
 
 
+def test_fixed_radius_strategy_configuration_is_supported():
+    d = default_config().to_dict()
+    d["strategies"] = ["fixed_radius_k", "random_k"]
+    d["environment"]["selection_radius_m"] = 25.0
+    cfg = Milestone9Config.from_dict(d)
+    assert tuple(cfg.strategies) == ("fixed_radius_k", "random_k")
+    assert cfg.environment.selection_radius_m == 25.0
+
+
+@pytest.mark.parametrize("town", ["Town03", "Town04", "Town05"])
+def test_runner_config_accepts_supported_training_or_heldout_towns(town):
+    data = default_config().to_dict()
+    data["environment"]["town"] = town
+    assert Milestone9Config.from_dict(data).environment.town == town
+
+
 @pytest.mark.parametrize(
     "mutator",
     [

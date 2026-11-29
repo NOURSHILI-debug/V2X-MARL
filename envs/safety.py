@@ -9,8 +9,9 @@ from typing import Any, Dict, List
 class CollisionMonitor:
     """Track per-agent collision events in a CARLA simulation."""
 
-    def __init__(self, world: Any, vehicles: Dict[str, Any]):
+    def __init__(self, world: Any, vehicles: Dict[str, Any], *, actor_registered=None):
         self.world = world
+        self._actor_registered = actor_registered
         self.vehicles = dict(vehicles)
         self._lock = threading.Lock()
         self._destroyed = False
@@ -78,6 +79,8 @@ class CollisionMonitor:
 
         if sensor is None:
             raise RuntimeError(f"Spawned sensor for agent '{agent_id}' is None.")
+        if self._actor_registered is not None:
+            self._actor_registered(sensor, "collision_sensor")
 
         try:
             sensor.listen(
@@ -128,26 +131,34 @@ class CollisionMonitor:
                 self._collision_flags[agent_id] = False
                 self.collision_events[agent_id].clear()
 
-    def destroy(self) -> None:
+    def destroy(self) -> dict[str, Any]:
         if self._destroyed:
-            return
+            return dict(getattr(self, "_destroy_diagnostics", {"already_destroyed": True, "errors": []}))
 
         self._destroyed = True
+        diagnostics = {"sensor_actor_ids": [], "stop_errors": [], "destroy_results": [], "destroy_errors": []}
 
         for agent_id, sensor in list(self.sensors.items()):
+            sensor_id = getattr(sensor, "id", None)
+            if sensor_id is not None:
+                diagnostics["sensor_actor_ids"].append(int(sensor_id))
             try:
                 if hasattr(sensor, "stop"):
                     sensor.stop()
-            except Exception:
-                pass
+            except Exception as exc:
+                diagnostics["stop_errors"].append({"agent_id": agent_id, "error": f"{type(exc).__name__}: {exc}"})
 
             try:
                 if hasattr(sensor, "destroy"):
-                    sensor.destroy()
-            except Exception:
-                pass
+                    result = sensor.destroy()
+                    diagnostics["destroy_results"].append({"agent_id": agent_id, "actor_id": sensor_id, "result": result})
+            except Exception as exc:
+                diagnostics["destroy_errors"].append({"agent_id": agent_id, "actor_id": sensor_id, "error": f"{type(exc).__name__}: {exc}"})
 
             self.sensors.pop(agent_id, None)
+        diagnostics["errors"] = diagnostics["stop_errors"] + diagnostics["destroy_errors"]
+        self._destroy_diagnostics = diagnostics
+        return dict(diagnostics)
 
 
 __all__ = ["CollisionMonitor"]

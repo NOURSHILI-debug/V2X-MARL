@@ -1,0 +1,120 @@
+{
+  "experiment_id": "milestone27_repair_validation_seed7",
+  "created_utc": "2026-11-29T14:09:28.288889+00:00",
+  "git_sha": "c3c98f0",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.12.10",
+  "files": [
+    {
+      "path": "metadata\\config.json",
+      "kind": "config",
+      "size_bytes": 1070,
+      "sha256": "68e9f0130c4a2228a976d6d456f854f7dd1f0cc324d89593fcead90fb9c51256",
+      "registered_utc": "2026-11-29T14:09:33.072000+00:00"
+    },
+    {
+      "path": "episodes\\milestone27_repair_validation_seed7__seed7__ep0__nearest_k.json",
+      "kind": "episode",
+      "size_bytes": 49651,
+      "sha256": "63304e739313b8431c54d1050826ee955a8a27a248b82bb11447c45cb88c982c",
+      "registered_utc": "2026-11-29T14:10:31.488694+00:00",
+      "episode_id": "milestone27_repair_validation_seed7__seed7__ep0__nearest_k",
+      "pair_id": "milestone27_repair_validation_seed7__seed7__ep0",
+      "strategy": "nearest_k"
+    },
+    {
+      "path": "episodes\\milestone27_repair_validation_seed7__seed7__ep0__nearest_k_steps.csv",
+      "kind": "episode_steps",
+      "size_bytes": 321,
+      "sha256": "2a23c24ac21288a703944f08d190e8e0a33ecd876b705ec195546f93fdb0e57d",
+      "registered_utc": "2026-11-29T14:10:31.505522+00:00",
+      "episode_id": "milestone27_repair_validation_seed7__seed7__ep0__nearest_k",
+      "rows": 0
+    },
+    {
+      "path": "raw\\milestone27_repair_validation_seed7__seed7__ep0__nearest_k_raw.json",
+      "kind": "raw_episode",
+      "size_bytes": 50050,
+      "sha256": "83fcf1029fbbb8e08ae6e0c18f1ceb28034fede6bc379ebed42b1a4a828ce173",
+      "registered_utc": "2026-11-29T14:10:31.519037+00:00",
+      "episode_id": "milestone27_repair_validation_seed7__seed7__ep0__nearest_k",
+      "status": "failed"
+    },
+    {
+      "path": "episodes\\milestone27_repair_validation_seed7__seed7__ep0__random_k.json",
+      "kind": "episode",
+      "size_bytes": 49638,
+      "sha256": "35d1a2f5ead8a83e02e5ed5d774830f11572bbd2cc97236b1c5938c05df4aa2a",
+      "registered_utc": "2026-11-29T14:10:34.937842+00:00",
+      "episode_id": "milestone27_repair_validation_seed7__seed7__ep0__random_k",
+      "pair_id": "milestone27_repair_validation_seed7__seed7__ep0",
+      "strategy": "random_k"
+    },
+    {
+      "path": "episodes\\milestone27_repair_validation_seed7__seed7__ep0__random_k_steps.csv",
+      "kind": "episode_steps",
+      "size_bytes": 321,
+      "sha256": "2a23c24ac21288a703944f08d190e8e0a33ecd876b705ec195546f93fdb0e57d",
+      "registered_utc": "2026-11-29T14:10:34.940841+00:00",
+      "episode_id": "milestone27_repair_validation_seed7__seed7__ep0__random_k",
+      "rows": 0
+    },
+    {
+      "path": "raw\\milestone27_repair_validation_seed7__seed7__ep0__random_k_raw.json",
+      "kind": "raw_episode",
+      "size_bytes": 50037,
+      "sha256": "16c49dde6e0fd1087a3ae7053c96db9125b98907bdc7974a594399a2c996ae13",
+      "registered_utc": "2026-11-29T14:10:34.956278+00:00",
+      "episode_id": "milestone27_repair_validation_seed7__seed7__ep0__random_k",
+      "status": "failed"
+    },
+    {
+      "path": "summaries\\milestone27_repair_validation_seed7__seed7__ep0.json",
+      "kind": "pair_summary",
+      "size_bytes": 6408,
+      "sha256": "dbe1892eb550bc03373c0b291271312ffa9b1b7f8445d77d8f53339d1687a700",
+      "registered_utc": "2026-11-29T14:10:35.054808+00:00",
+      "pair_id": "milestone27_repair_validation_seed7__seed7__ep0"
+    },
+    {
+      "path": "summaries\\experiment_summary.json",
+      "kind": "experiment_summary",
+      "size_bytes": 8706,
+      "sha256": "a96a991ef15300a4ed11101d6148f9d256df14e10f3a5efffb8fd4aaab442b43",
+      "registered_utc": "2026-11-29T14:10:35.097796+00:00"
+    }
+  ],
+  "episodes": [
+    {
+      "episode_id": "milestone27_repair_validation_seed7__seed7__ep0__nearest_k",
+      "pair_id": "milestone27_repair_validation_seed7__seed7__ep0",
+      "strategy": "nearest_k",
+      "scenario_seed": 7,
+      "episode_index": 0,
+      "execution_status": "failed",
+      "ending_reason": null,
+      "steps": null,
+      "persistence_status": "success",
+      "cleanup_status": "success"
+    },
+    {
+      "episode_id": "milestone27_repair_validation_seed7__seed7__ep0__random_k",
+      "pair_id": "milestone27_repair_validation_seed7__seed7__ep0",
+      "strategy": "random_k",
+      "scenario_seed": 7,
+      "episode_index": 0,
+      "execution_status": "failed",
+      "ending_reason": null,
+      "steps": null,
+      "persistence_status": "success",
+      "cleanup_status": "success"
+    }
+  ],
+  "status": "failed",
+  "updated_utc": "2026-11-29T14:10:35.097796+00:00",
+  "phase": "start",
+  "pairs": 1,
+  "pairs_valid_for_analysis": 0,
+  "all_pairs_valid_for_analysis": false,
+  "reason": "one_or_more_pairs_invalid_or_episodes_failed"
+}

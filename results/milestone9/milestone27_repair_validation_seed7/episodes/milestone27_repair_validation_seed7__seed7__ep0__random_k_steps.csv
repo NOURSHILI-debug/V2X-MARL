@@ -1,0 +1,1 @@
+episode_id,pair_id,strategy,step,agent_id,action,action_mask,selected_candidate_ids,candidate_pool_size,selected_count,missing_slots,valid_candidate_count,v2x_received_count,v2x_received_ids,v2x_received_ages,reward,terminated,truncated,goal_reached,collision,off_road,stuck,stop_reason,arrival_step,observation_summary

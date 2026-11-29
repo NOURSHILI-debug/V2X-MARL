@@ -1,0 +1,118 @@
+{
+  "experiment_id": "milestone28_corrected_observation_trace_seed7",
+  "created_utc": "2026-11-29T15:02:31.911841+00:00",
+  "git_sha": "c3c98f0",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.12.10",
+  "files": [
+    {
+      "path": "metadata\\config.json",
+      "kind": "config",
+      "size_bytes": 1070,
+      "sha256": "68e9f0130c4a2228a976d6d456f854f7dd1f0cc324d89593fcead90fb9c51256",
+      "registered_utc": "2026-11-29T15:02:32.114175+00:00"
+    },
+    {
+      "path": "episodes\\milestone28_corrected_observation_trace_seed7__seed7__ep0__nearest_k.json",
+      "kind": "episode",
+      "size_bytes": 54517,
+      "sha256": "21096164de3529ca6f77c256d8ff831ff1925b3b6bf484ec424fdfa36a6052ca",
+      "registered_utc": "2026-11-29T15:02:57.755808+00:00",
+      "episode_id": "milestone28_corrected_observation_trace_seed7__seed7__ep0__nearest_k",
+      "pair_id": "milestone28_corrected_observation_trace_seed7__seed7__ep0",
+      "strategy": "nearest_k"
+    },
+    {
+      "path": "episodes\\milestone28_corrected_observation_trace_seed7__seed7__ep0__nearest_k_steps.csv",
+      "kind": "episode_steps",
+      "size_bytes": 373506,
+      "sha256": "d0a9f35b00db02a1406b351c9d942eb3ee08c22fa5b007e8091a48c580b26a3c",
+      "registered_utc": "2026-11-29T15:02:57.772628+00:00",
+      "episode_id": "milestone28_corrected_observation_trace_seed7__seed7__ep0__nearest_k",
+      "rows": 308
+    },
+    {
+      "path": "raw\\milestone28_corrected_observation_trace_seed7__seed7__ep0__nearest_k_raw.json",
+      "kind": "raw_episode",
+      "size_bytes": 54517,
+      "sha256": "21096164de3529ca6f77c256d8ff831ff1925b3b6bf484ec424fdfa36a6052ca",
+      "registered_utc": "2026-11-29T15:02:57.789663+00:00",
+      "episode_id": "milestone28_corrected_observation_trace_seed7__seed7__ep0__nearest_k",
+      "status": "success"
+    },
+    {
+      "path": "episodes\\milestone28_corrected_observation_trace_seed7__seed7__ep0__random_k.json",
+      "kind": "episode",
+      "size_bytes": 54420,
+      "sha256": "115b2b73fff99e6915195b09dcb0dceb0810bb8ea0ebe4ef26e509d73609fd26",
+      "registered_utc": "2026-11-29T15:03:06.012746+00:00",
+      "episode_id": "milestone28_corrected_observation_trace_seed7__seed7__ep0__random_k",
+      "pair_id": "milestone28_corrected_observation_trace_seed7__seed7__ep0",
+      "strategy": "random_k"
+    },
+    {
+      "path": "episodes\\milestone28_corrected_observation_trace_seed7__seed7__ep0__random_k_steps.csv",
+      "kind": "episode_steps",
+      "size_bytes": 367877,
+      "sha256": "6fb841be44bca720ca452eb16ce2cd4307f6fae8bb23cb87e1c490c8c6daf32e",
+      "registered_utc": "2026-11-29T15:03:06.029311+00:00",
+      "episode_id": "milestone28_corrected_observation_trace_seed7__seed7__ep0__random_k",
+      "rows": 308
+    },
+    {
+      "path": "raw\\milestone28_corrected_observation_trace_seed7__seed7__ep0__random_k_raw.json",
+      "kind": "raw_episode",
+      "size_bytes": 54420,
+      "sha256": "115b2b73fff99e6915195b09dcb0dceb0810bb8ea0ebe4ef26e509d73609fd26",
+      "registered_utc": "2026-11-29T15:03:06.045874+00:00",
+      "episode_id": "milestone28_corrected_observation_trace_seed7__seed7__ep0__random_k",
+      "status": "success"
+    },
+    {
+      "path": "summaries\\milestone28_corrected_observation_trace_seed7__seed7__ep0.json",
+      "kind": "pair_summary",
+      "size_bytes": 5359,
+      "sha256": "4436a1a870394474d63e01ccca18029161590005d52c441adb2a70ea59d658d7",
+      "registered_utc": "2026-11-29T15:03:06.114661+00:00",
+      "pair_id": "milestone28_corrected_observation_trace_seed7__seed7__ep0"
+    },
+    {
+      "path": "summaries\\experiment_summary.json",
+      "kind": "experiment_summary",
+      "size_bytes": 7550,
+      "sha256": "e7a75dc227672187efdec4a5ca7d75b7f56a0c86fc347020aacef5f974e19b92",
+      "registered_utc": "2026-11-29T15:03:06.138723+00:00"
+    }
+  ],
+  "episodes": [
+    {
+      "episode_id": "milestone28_corrected_observation_trace_seed7__seed7__ep0__nearest_k",
+      "pair_id": "milestone28_corrected_observation_trace_seed7__seed7__ep0",
+      "strategy": "nearest_k",
+      "scenario_seed": 7,
+      "episode_index": 0,
+      "execution_status": "success",
+      "ending_reason": null,
+      "steps": 77,
+      "persistence_status": "success",
+      "cleanup_status": "success"
+    },
+    {
+      "episode_id": "milestone28_corrected_observation_trace_seed7__seed7__ep0__random_k",
+      "pair_id": "milestone28_corrected_observation_trace_seed7__seed7__ep0",
+      "strategy": "random_k",
+      "scenario_seed": 7,
+      "episode_index": 0,
+      "execution_status": "success",
+      "ending_reason": null,
+      "steps": 77,
+      "persistence_status": "success",
+      "cleanup_status": "success"
+    }
+  ],
+  "status": "completed",
+  "updated_utc": "2026-11-29T15:03:06.138723+00:00",
+  "phase": "start",
+  "pairs": 1,
+  "all_pairs_valid_for_analysis": true
+}

@@ -56,12 +56,17 @@ class Selection:
 
 def _validate_pool(
     pool: Sequence[Mapping[str, Any]],
+    *,
+    ego_actor_id: Any | None = None,
 ) -> list[tuple[int, Any, float, float, Mapping[str, Any]]]:
-    """Validate every candidate record and return ``(index, id, x, y, record)``.
+    """Validate and retain eligible records as ``(index, id, x, y, record)``.
 
     Raises:
         ValueError: if a record is not a mapping, lacks ``actor_id``/``x``/``y``,
             has non-finite ``x``/``y``, or contains a duplicate ``actor_id``.
+
+    Records marked ``valid=False`` and the optional ego actor are unavailable,
+    so they are excluded while retaining original input indices for selections.
     """
     validated: list[tuple[int, Any, float, float, Mapping[str, Any]]] = []
     seen_ids: set[Any] = set()
@@ -76,6 +81,10 @@ def _validate_pool(
         if actor_id in seen_ids:
             raise ValueError(f"duplicate actor_id {actor_id!r} at index {index}")
         seen_ids.add(actor_id)
+        if not bool(candidate.get("valid", True)):
+            continue
+        if ego_actor_id is not None and actor_id == ego_actor_id:
+            continue
         x = candidate.get("x")
         y = candidate.get("y")
         if x is None or y is None:

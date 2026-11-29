@@ -1,0 +1,121 @@
+{
+  "episode_id": "m217_town04_smoke__seed8804__ep0__random_k",
+  "pair_id": "m217_town04_smoke__seed8804__ep0",
+  "strategy": "random_k",
+  "selector_provenance": {
+    "strategy": "random_k",
+    "source": "configured_baseline"
+  },
+  "episode_index": 0,
+  "scenario_seed": 8804,
+  "selection_seed": 682230043,
+  "v2x_seed": 694544703,
+  "realized_seeds": {
+    "scenario_seed": 8804,
+    "selection_seed": 682230043,
+    "v2x_seed": 694544703,
+    "reset_seed": 8804
+  },
+  "execution_status": "failed",
+  "failure_reason": "ModuleNotFoundError: No module named 'carla'",
+  "config": {
+    "experiment_label": "milestone9_paired",
+    "strategies": [
+      "nearest_k",
+      "random_k"
+    ],
+    "episodes_per_seed": 1,
+    "environment": {
+      "town": "Town04",
+      "n_agents": 4,
+      "spawn_mode": "cluster",
+      "spawn_cluster_max_distance_m": 45.0,
+      "candidate_source": "v2x",
+      "candidate_radius_m": 50.0,
+      "selection_k": 2,
+      "selection_radius_m": 25.0,
+      "max_steps": 300,
+      "sim_hz": 20,
+      "decision_hz": 5,
+      "obs_dim": 56,
+      "n_actions": 6,
+      "max_candidates": 6
+    },
+    "v2x": {
+      "communication_range_m": 50.0,
+      "packet_loss": 0.0,
+      "delay_steps": 0,
+      "broadcasters": "cavs_and_background"
+    },
+    "controller": {
+      "module": "controllers.observation_heuristic",
+      "class_name": "ObservationHeuristicController",
+      "parameters": {}
+    },
+    "learned_selector": {
+      "checkpoint_path": null,
+      "checkpoint_sha256": null,
+      "provenance_path": null,
+      "provenance_sha256": null
+    },
+    "seeds": {
+      "scenario_seeds": [
+        7,
+        17,
+        27,
+        37,
+        47
+      ],
+      "selection_seed_base": 10000,
+      "v2x_seed_base": 20000,
+      "explicit_selection_seeds": {},
+      "explicit_v2x_seeds": {}
+    },
+    "host": "localhost",
+    "port": 2000,
+    "tm_port": 8000,
+    "carla_version": "0.9.16"
+  },
+  "controller": {
+    "module": "controllers.observation_heuristic",
+    "class": "ObservationHeuristicController",
+    "parameters": {}
+  },
+  "environment": {
+    "carla_version": "0.9.16",
+    "town": "Town04",
+    "n_agents": 4,
+    "episode_horizon": 300
+  },
+  "v2x_config": {
+    "communication_range_m": 50.0,
+    "packet_loss": 0.0,
+    "delay_steps": 0,
+    "broadcasters": "cavs_and_background"
+  },
+  "created_utc": "2026-11-29T17:44:25.612981+00:00",
+  "lifecycle": {
+    "isolation_protocol": "fresh_env_per_episode_create_reset_close",
+    "live_carla_isolation_verified": false,
+    "readiness_gate": "live_carla_verification_required",
+    "cleanup_attempted": false,
+    "cleanup_status": "skipped",
+    "cleanup_error": null,
+    "close_called": false
+  },
+  "persistence": {
+    "status": "success",
+    "error": null,
+    "artifacts_present": true
+  },
+  "completed_utc": "2026-11-29T17:44:25.615657+00:00",
+  "termination": {
+    "ended": false
+  },
+  "step_log_count": 0,
+  "artifacts": {
+    "episode_json": "results\\milestone9\\m217_town04_smoke\\episodes\\m217_town04_smoke__seed8804__ep0__random_k.json",
+    "steps_csv": "results\\milestone9\\m217_town04_smoke\\episodes\\m217_town04_smoke__seed8804__ep0__random_k_steps.csv",
+    "raw_json": "results\\milestone9\\m217_town04_smoke\\raw\\m217_town04_smoke__seed8804__ep0__random_k_raw.json"
+  }
+}

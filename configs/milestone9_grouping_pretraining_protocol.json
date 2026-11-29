@@ -1,0 +1,50 @@
+{
+  "protocol_id": "m9_grouping_pretraining_20261201_v1",
+  "variants": ["fixed_radius_k", "random_k", "learned_k"],
+  "same_training_scenarios_for_all_variants": true,
+  "training": {
+    "towns": ["Town03"],
+    "scenarios": ["town03_cluster_4cav_v2x50_seeded_v1"],
+    "seeds": [107, 117],
+    "seeds_per_variant": 2
+  },
+  "validation": {
+    "towns": ["Town03"],
+    "seeds": [157, 167],
+    "checkpoint_metric": "mean_complete_episode_team_reward_total"
+  },
+  "evaluation": {
+    "unseen_towns": ["Town04", "Town05"],
+    "seeds": [207, 217, 227, 237, 247],
+    "locked_until_checkpoint_frozen": true
+  },
+  "group_size": {
+    "k": 2,
+    "policy": "fixed_max_slots_with_padding_when_short",
+    "effective_size_analysis": "primary_comparison_stratified_by_matched_selected_count",
+    "fixed_radius_m": 25.0,
+    "candidate_communication_range_m": 50.0,
+    "radius_fewer_than_k": "select all within radius and pad missing slots",
+    "radius_more_than_k": "select nearest k within radius, tie by actor_id"
+  },
+  "checkpoint_selection_rule": "highest_mean_complete_episode_team_reward_total_among_generation_centers",
+  "failure_policy": {
+    "max_retries": 1,
+    "exclude_after_retries": true,
+    "minimum_valid_episode_fraction": 0.75
+  },
+  "algorithm_reproductions": {
+    "vdn": {"implementation": "carla_adapter_added", "carla_reproduced": false, "required_for_project": true},
+    "qmix": {"implementation": "carla_adapter_added", "carla_reproduced": false, "required_for_project": true},
+    "mappo": {"implementation": "carla_adapter_added", "carla_reproduced": false, "required_for_project": true},
+    "gomarl": {"implementation": "not_available", "carla_reproduced": false, "required_for_project": false},
+    "trust_marl": {"implementation": "not_available", "carla_reproduced": false, "required_for_project": false}
+  },
+  "runner_supported_towns": ["Town03", "Town04", "Town05"],
+  "outputs": {
+    "root": "results/milestone9/grouping_pretraining_20261201_v1",
+    "checkpoint": "results/milestone9/grouping_pretraining_20261201_v1/learned_selector.npz",
+    "provenance": "results/milestone9/grouping_pretraining_20261201_v1/provenance.json",
+    "trace": "results/milestone9/grouping_pretraining_20261201_v1/episode_trace.jsonl"
+  }
+}

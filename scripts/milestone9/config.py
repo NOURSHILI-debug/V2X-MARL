@@ -23,6 +23,7 @@ from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence
 
 SCENARIO_SEEDS_DEFAULT: tuple[int, ...] = (7, 17, 27, 37, 47)
 STRATEGIES_DEFAULT: tuple[str, ...] = ("nearest_k", "random_k")
+SUPPORTED_STRATEGIES: frozenset[str] = frozenset(("nearest_k", "random_k", "learned_k", "fixed_radius_k"))
 
 CONTROLLER_MODULE = "controllers.observation_heuristic"
 CONTROLLER_CLASS = "ObservationHeuristicController"
@@ -73,6 +74,7 @@ class EnvironmentConfig:
     candidate_source: str = "v2x"
     candidate_radius_m: float = 50.0
     selection_k: int = 2
+    selection_radius_m: float = 25.0
     max_steps: int = 300  # decision steps (5 Hz), 60 s baseline
     sim_hz: int = 20
     decision_hz: int = 5
@@ -81,8 +83,8 @@ class EnvironmentConfig:
     max_candidates: int = 6
 
     def validate(self) -> "EnvironmentConfig":
-        if self.town != "Town03":
-            raise ValueError("environment.town must be 'Town03' for this milestone config")
+        if self.town not in ("Town03", "Town04", "Town05"):
+            raise ValueError("environment.town must be one of Town03, Town04, Town05")
         if self.n_agents != 4:
             raise ValueError("environment.n_agents must be 4")
         if self.spawn_mode != "cluster":
@@ -96,6 +98,8 @@ class EnvironmentConfig:
         _validate_positive_int("environment.selection_k", self.selection_k)
         if self.selection_k != 2:
             raise ValueError("environment.selection_k must be 2")
+        if not (0.0 < float(self.selection_radius_m) < float(self.candidate_radius_m)):
+            raise ValueError("environment.selection_radius_m must be > 0 and below candidate_radius_m")
         _validate_positive_int("environment.max_steps", self.max_steps)
         if self.max_steps != 300:
             raise ValueError("environment.max_steps must be 300 for baseline protocol")
@@ -152,6 +156,39 @@ class ControllerConfig:
 
 
 @dataclass(frozen=True)
+class LearnedSelectorConfig:
+    """Frozen learned-selector inputs required for a CARLA evaluation run.
+
+    Paths are deliberately explicit rather than inferred from a newest-file
+    convention.  Hash verification is performed by the runner before a CARLA
+    environment is created.
+    """
+
+    checkpoint_path: Optional[str] = None
+    checkpoint_sha256: Optional[str] = None
+    provenance_path: Optional[str] = None
+    provenance_sha256: Optional[str] = None
+
+    def validate(self, *, required: bool) -> "LearnedSelectorConfig":
+        values = {
+            "checkpoint_path": self.checkpoint_path,
+            "checkpoint_sha256": self.checkpoint_sha256,
+            "provenance_path": self.provenance_path,
+            "provenance_sha256": self.provenance_sha256,
+        }
+        if required and any(not isinstance(value, str) or not value.strip() for value in values.values()):
+            raise ValueError("learned_k requires checkpoint/provenance paths and SHA-256 values")
+        for name, value in values.items():
+            if value is not None and (not isinstance(value, str) or not value.strip()):
+                raise ValueError(f"learned_selector.{name} must be a non-empty string or null")
+        for name in ("checkpoint_sha256", "provenance_sha256"):
+            value = values[name]
+            if value is not None and (len(value) != 64 or any(char not in "0123456789abcdefABCDEF" for char in value)):
+                raise ValueError(f"learned_selector.{name} must be a 64-character SHA-256 hex digest")
+        return self
+
+
+@dataclass(frozen=True)
 class SeedConfig:
     scenario_seeds: tuple[int, ...] = SCENARIO_SEEDS_DEFAULT
     selection_seed_base: int = 10_000
@@ -193,6 +230,7 @@ class Milestone9Config:
     environment: EnvironmentConfig = field(default_factory=EnvironmentConfig)
     v2x: V2XExperimentConfig = field(default_factory=V2XExperimentConfig)
     controller: ControllerConfig = field(default_factory=ControllerConfig)
+    learned_selector: LearnedSelectorConfig = field(default_factory=LearnedSelectorConfig)
     seeds: SeedConfig = field(default_factory=SeedConfig)
     host: str = "localhost"
     port: int = 2000
@@ -200,12 +238,16 @@ class Milestone9Config:
     carla_version: str = "0.9.16"
 
     def validate(self) -> "Milestone9Config":
-        if tuple(self.strategies) != STRATEGIES_DEFAULT:
-            raise ValueError("strategies must be exactly ('nearest_k', 'random_k')")
+        strategies = tuple(self.strategies)
+        if len(strategies) < 2 or len(strategies) != len(set(strategies)):
+            raise ValueError("strategies must contain at least two distinct strategies")
+        if any(strategy not in SUPPORTED_STRATEGIES for strategy in strategies):
+            raise ValueError(f"strategies must be drawn from {sorted(SUPPORTED_STRATEGIES)}")
         _validate_positive_int("episodes_per_seed", self.episodes_per_seed)
         self.environment.validate()
         self.v2x.validate()
         self.controller.validate()
+        self.learned_selector.validate(required="learned_k" in strategies)
         self.seeds.validate()
         _validate_positive_int("port", self.port)
         _validate_positive_int("tm_port", self.tm_port)
@@ -235,6 +277,13 @@ class Milestone9Config:
             class_name=ctrl_data.get("class_name", ctrl_data.get("class", CONTROLLER_CLASS)),
             parameters=dict(ctrl_data.get("parameters", {})),
         )
+        learned_data = dict(data.get("learned_selector", {}))
+        learned_selector = LearnedSelectorConfig(
+            checkpoint_path=learned_data.get("checkpoint_path"),
+            checkpoint_sha256=learned_data.get("checkpoint_sha256"),
+            provenance_path=learned_data.get("provenance_path"),
+            provenance_sha256=learned_data.get("provenance_sha256"),
+        )
         seed_data = dict(data.get("seeds", {}))
         seeds = SeedConfig(
             scenario_seeds=tuple(seed_data.get("scenario_seeds", SCENARIO_SEEDS_DEFAULT)),
@@ -250,6 +299,7 @@ class Milestone9Config:
             environment=env,
             v2x=v2x,
             controller=controller,
+            learned_selector=learned_selector,
             seeds=seeds,
             host=str(data.get("host", "localhost")),
             port=int(data.get("port", 2000)),
@@ -303,9 +353,11 @@ __all__ = [
     "CONTROLLER_MODULE",
     "ControllerConfig",
     "EnvironmentConfig",
+    "LearnedSelectorConfig",
     "Milestone9Config",
     "SCENARIO_SEEDS_DEFAULT",
     "STRATEGIES_DEFAULT",
+    "SUPPORTED_STRATEGIES",
     "SeedConfig",
     "V2XExperimentConfig",
     "default_config",

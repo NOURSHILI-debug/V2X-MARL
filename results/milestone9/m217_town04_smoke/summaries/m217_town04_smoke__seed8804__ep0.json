@@ -1,0 +1,339 @@
+{
+  "pair_id": "m217_town04_smoke__seed8804__ep0",
+  "scenario_seed": 8804,
+  "episode_index": 0,
+  "strategy_order": [
+    "nearest_k",
+    "random_k"
+  ],
+  "episodes": {
+    "nearest_k": {
+      "episode_id": "m217_town04_smoke__seed8804__ep0__nearest_k",
+      "execution_status": "failed",
+      "ending_reason": null,
+      "artifact_episode_json": "results\\milestone9\\m217_town04_smoke\\episodes\\m217_town04_smoke__seed8804__ep0__nearest_k.json",
+      "persistence_status": "success",
+      "cleanup_status": "skipped"
+    },
+    "random_k": {
+      "episode_id": "m217_town04_smoke__seed8804__ep0__random_k",
+      "execution_status": "failed",
+      "ending_reason": null,
+      "artifact_episode_json": "results\\milestone9\\m217_town04_smoke\\episodes\\m217_town04_smoke__seed8804__ep0__random_k.json",
+      "persistence_status": "success",
+      "cleanup_status": "skipped"
+    }
+  },
+  "validation": {
+    "valid": false,
+    "issues": [
+      {
+        "category": "infrastructure_failure",
+        "field": "execution.a.status",
+        "message": "Episode a did not complete successfully",
+        "details": {
+          "status": "failed",
+          "failure_reason": "ModuleNotFoundError: No module named 'carla'",
+          "episode_id": "m217_town04_smoke__seed8804__ep0__nearest_k",
+          "plausible_causes": [
+            "CARLA connection/world issue",
+            "runner exception or incomplete episode"
+          ]
+        }
+      },
+      {
+        "category": "infrastructure_failure",
+        "field": "execution.b.status",
+        "message": "Episode b did not complete successfully",
+        "details": {
+          "status": "failed",
+          "failure_reason": "ModuleNotFoundError: No module named 'carla'",
+          "episode_id": "m217_town04_smoke__seed8804__ep0__random_k",
+          "plausible_causes": [
+            "CARLA connection/world issue",
+            "runner exception or incomplete episode"
+          ]
+        }
+      },
+      {
+        "category": "infrastructure_failure",
+        "field": "route_applied.a",
+        "message": "route_applied is missing for episode a",
+        "details": {
+          "value": null,
+          "source": "missing",
+          "episode_id": "m217_town04_smoke__seed8804__ep0__nearest_k",
+          "plausible_causes": [
+            "CARLA connection/world issue",
+            "runner exception or incomplete episode"
+          ]
+        }
+      },
+      {
+        "category": "infrastructure_failure",
+        "field": "route_applied.b",
+        "message": "route_applied is missing for episode b",
+        "details": {
+          "value": null,
+          "source": "missing",
+          "episode_id": "m217_town04_smoke__seed8804__ep0__random_k",
+          "plausible_causes": [
+            "CARLA connection/world issue",
+            "runner exception or incomplete episode"
+          ]
+        }
+      },
+      {
+        "category": "infrastructure_failure",
+        "field": "snapshot.a.world",
+        "message": "Required snapshot mapping missing/invalid for episode a",
+        "details": {
+          "value": null,
+          "plausible_causes": [
+            "CARLA connection/world issue",
+            "runner exception or incomplete episode"
+          ]
+        }
+      },
+      {
+        "category": "infrastructure_failure",
+        "field": "snapshot.a.controlled_agents",
+        "message": "Required snapshot mapping missing/invalid for episode a",
+        "details": {
+          "value": null,
+          "plausible_causes": [
+            "CARLA connection/world issue",
+            "runner exception or incomplete episode"
+          ]
+        }
+      },
+      {
+        "category": "infrastructure_failure",
+        "field": "snapshot.a.background_and_traffic_lights",
+        "message": "Required snapshot mapping missing/invalid for episode a",
+        "details": {
+          "value": null,
+          "plausible_causes": [
+            "CARLA connection/world issue",
+            "runner exception or incomplete episode"
+          ]
+        }
+      },
+      {
+        "category": "infrastructure_failure",
+        "field": "snapshot.b.world",
+        "message": "Required snapshot mapping missing/invalid for episode b",
+        "details": {
+          "value": null,
+          "plausible_causes": [
+            "CARLA connection/world issue",
+            "runner exception or incomplete episode"
+          ]
+        }
+      },
+      {
+        "category": "infrastructure_failure",
+        "field": "snapshot.b.controlled_agents",
+        "message": "Required snapshot mapping missing/invalid for episode b",
+        "details": {
+          "value": null,
+          "plausible_causes": [
+            "CARLA connection/world issue",
+            "runner exception or incomplete episode"
+          ]
+        }
+      },
+      {
+        "category": "infrastructure_failure",
+        "field": "snapshot.b.background_and_traffic_lights",
+        "message": "Required snapshot mapping missing/invalid for episode b",
+        "details": {
+          "value": null,
+          "plausible_causes": [
+            "CARLA connection/world issue",
+            "runner exception or incomplete episode"
+          ]
+        }
+      }
+    ],
+    "comparisons": [
+      {
+        "pair_id": "m217_town04_smoke__seed8804__ep0",
+        "episode_ids": [
+          "m217_town04_smoke__seed8804__ep0__nearest_k",
+          "m217_town04_smoke__seed8804__ep0__random_k"
+        ],
+        "strategies": [
+          "nearest_k",
+          "random_k"
+        ],
+        "valid": false,
+        "issues": [
+          {
+            "category": "infrastructure_failure",
+            "field": "execution.a.status",
+            "message": "Episode a did not complete successfully",
+            "details": {
+              "status": "failed",
+              "failure_reason": "ModuleNotFoundError: No module named 'carla'",
+              "episode_id": "m217_town04_smoke__seed8804__ep0__nearest_k",
+              "plausible_causes": [
+                "CARLA connection/world issue",
+                "runner exception or incomplete episode"
+              ]
+            }
+          },
+          {
+            "category": "infrastructure_failure",
+            "field": "execution.b.status",
+            "message": "Episode b did not complete successfully",
+            "details": {
+              "status": "failed",
+              "failure_reason": "ModuleNotFoundError: No module named 'carla'",
+              "episode_id": "m217_town04_smoke__seed8804__ep0__random_k",
+              "plausible_causes": [
+                "CARLA connection/world issue",
+                "runner exception or incomplete episode"
+              ]
+            }
+          },
+          {
+            "category": "infrastructure_failure",
+            "field": "route_applied.a",
+            "message": "route_applied is missing for episode a",
+            "details": {
+              "value": null,
+              "source": "missing",
+              "episode_id": "m217_town04_smoke__seed8804__ep0__nearest_k",
+              "plausible_causes": [
+                "CARLA connection/world issue",
+                "runner exception or incomplete episode"
+              ]
+            }
+          },
+          {
+            "category": "infrastructure_failure",
+            "field": "route_applied.b",
+            "message": "route_applied is missing for episode b",
+            "details": {
+              "value": null,
+              "source": "missing",
+              "episode_id": "m217_town04_smoke__seed8804__ep0__random_k",
+              "plausible_causes": [
+                "CARLA connection/world issue",
+                "runner exception or incomplete episode"
+              ]
+            }
+          },
+          {
+            "category": "infrastructure_failure",
+            "field": "snapshot.a.world",
+            "message": "Required snapshot mapping missing/invalid for episode a",
+            "details": {
+              "value": null,
+              "plausible_causes": [
+                "CARLA connection/world issue",
+                "runner exception or incomplete episode"
+              ]
+            }
+          },
+          {
+            "category": "infrastructure_failure",
+            "field": "snapshot.a.controlled_agents",
+            "message": "Required snapshot mapping missing/invalid for episode a",
+            "details": {
+              "value": null,
+              "plausible_causes": [
+                "CARLA connection/world issue",
+                "runner exception or incomplete episode"
+              ]
+            }
+          },
+          {
+            "category": "infrastructure_failure",
+            "field": "snapshot.a.background_and_traffic_lights",
+            "message": "Required snapshot mapping missing/invalid for episode a",
+            "details": {
+              "value": null,
+              "plausible_causes": [
+                "CARLA connection/world issue",
+                "runner exception or incomplete episode"
+              ]
+            }
+          },
+          {
+            "category": "infrastructure_failure",
+            "field": "snapshot.b.world",
+            "message": "Required snapshot mapping missing/invalid for episode b",
+            "details": {
+              "value": null,
+              "plausible_causes": [
+                "CARLA connection/world issue",
+                "runner exception or incomplete episode"
+              ]
+            }
+          },
+          {
+            "category": "infrastructure_failure",
+            "field": "snapshot.b.controlled_agents",
+            "message": "Required snapshot mapping missing/invalid for episode b",
+            "details": {
+              "value": null,
+              "plausible_causes": [
+                "CARLA connection/world issue",
+                "runner exception or incomplete episode"
+              ]
+            }
+          },
+          {
+            "category": "infrastructure_failure",
+            "field": "snapshot.b.background_and_traffic_lights",
+            "message": "Required snapshot mapping missing/invalid for episode b",
+            "details": {
+              "value": null,
+              "plausible_causes": [
+                "CARLA connection/world issue",
+                "runner exception or incomplete episode"
+              ]
+            }
+          }
+        ],
+        "checked_fields": [
+          "identity.pair_id",
+          "identity.scenario_seed",
+          "identity.episode_index",
+          "execution.a.status",
+          "lifecycle.a.cleanup_status",
+          "persistence.a.status",
+          "execution.b.status",
+          "lifecycle.b.cleanup_status",
+          "persistence.b.status",
+          "config.town",
+          "config.n_agents",
+          "config.max_steps",
+          "config.spawn_mode",
+          "config.spawn_cluster_max_distance_m",
+          "config.candidate_source",
+          "config.v2x",
+          "config.controller",
+          "route_applied.a",
+          "route_applied.b",
+          "initial_scenario.vehicle_count",
+          "initial_scenario.agent_ids",
+          "snapshot.a.world",
+          "snapshot.a.controlled_agents",
+          "snapshot.a.background_and_traffic_lights",
+          "snapshot.b.world",
+          "snapshot.b.controlled_agents",
+          "snapshot.b.background_and_traffic_lights",
+          "snapshot.background_and_traffic_lights.policy",
+          "snapshot.controlled_agents.carla_actor_id_diagnostic.policy",
+          "config.episode_horizon",
+          "later_trajectory"
+        ]
+      }
+    ]
+  },
+  "valid_for_analysis": false,
+  "created_utc": "2026-11-29T17:44:25.555948+00:00"
+}

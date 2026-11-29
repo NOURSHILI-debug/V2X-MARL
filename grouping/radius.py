@@ -1,4 +1,4 @@
-"""Nearest-k candidate selection (baseline: the k closest candidates).
+"""Distance-based candidate selection baselines.
 
 Strategy name: ``nearest_k`` (not "radius"): this selects the ``k`` nearest
 eligible candidates rather than applying a distance threshold.
@@ -6,7 +6,8 @@ eligible candidates rather than applying a distance threshold.
 CARLA-independent: operates on plain world-frame numeric records only. Distance
 is Euclidean in the world (x, y) plane relative to an ego reference point.
 Tie-breaking is deterministic: distance ascending, then numeric actor id
-ascending.
+ascending. ``FixedRadiusSelector`` applies an inclusive radius threshold and
+pads when fewer than k candidates are in range.
 """
 
 from __future__ import annotations
@@ -67,7 +68,8 @@ class NearestSelector:
             if not (math.isfinite(ego_x) and math.isfinite(ego_y)):
                 raise ValueError("ego x/y must be finite")
 
-        validated = _validate_pool(pool)
+        ego_actor_id = ego.get("actor_id") if ego is not None else None
+        validated = _validate_pool(pool, ego_actor_id=ego_actor_id)
         scored: list[tuple[float, tuple[int, Any], int, Any, Mapping[str, Any]]] = []
         for index, actor_id, x, y, candidate in validated:
             distance = math.hypot(x - ego_x, y - ego_y)
@@ -96,4 +98,56 @@ class NearestSelector:
             records=records,
             scores=scores,
             pool_size=len(validated),
+        )
+
+
+class FixedRadiusSelector:
+    """Select up to k nearest candidates inside an inclusive fixed radius.
+
+    When fewer than k candidates are inside the radius, the remaining slots are
+    padded using the common Selection contract. If more than k are inside, the
+    nearest k win with actor-id tie-breaking.
+    """
+
+    name = "fixed_radius_k"
+
+    def __init__(self, radius_m: float = 25.0):
+        radius_m = float(radius_m)
+        if not math.isfinite(radius_m) or radius_m <= 0.0:
+            raise ValueError("radius_m must be finite and positive")
+        self.radius_m = radius_m
+
+    def select(
+        self,
+        pool: Sequence[Mapping[str, Any]],
+        k: int = 2,
+        *,
+        ego: Optional[Mapping[str, Any]] = None,
+        rng: Optional[np.random.Generator] = None,
+    ) -> Selection:
+        del rng
+        k = int(k)
+        if k < 1:
+            raise ValueError("k must be >= 1")
+        ego_x = float((ego or {}).get("x", 0.0))
+        ego_y = float((ego or {}).get("y", 0.0))
+        if not (math.isfinite(ego_x) and math.isfinite(ego_y)):
+            raise ValueError("ego x/y must be finite")
+        ego_actor_id = ego.get("actor_id") if ego is not None else None
+        eligible = _validate_pool(pool, ego_actor_id=ego_actor_id)
+        scored = []
+        for index, actor_id, x, y, candidate in eligible:
+            distance = math.hypot(x - ego_x, y - ego_y)
+            if distance <= self.radius_m:
+                scored.append((distance, _id_sort_key(actor_id), index, actor_id, candidate))
+        scored.sort(key=lambda item: (item[0], item[1]))
+        chosen = scored[:k]
+        padding = k - len(chosen)
+        return Selection(
+            strategy=self.name, k=k,
+            indices=tuple(item[2] for item in chosen) + (-1,) * padding,
+            ids=tuple(item[3] for item in chosen) + (None,) * padding,
+            records=tuple(item[4] for item in chosen) + (None,) * padding,
+            scores=tuple(item[0] for item in chosen) + (None,) * padding,
+            pool_size=len(eligible),
         )
