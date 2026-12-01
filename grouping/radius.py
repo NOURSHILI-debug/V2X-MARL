@@ -98,6 +98,7 @@ class NearestSelector:
             records=records,
             scores=scores,
             pool_size=len(validated),
+            candidate_ids=tuple(item[1] for item in validated),
         )
 
 
@@ -150,4 +151,5 @@ class FixedRadiusSelector:
             records=tuple(item[4] for item in chosen) + (None,) * padding,
             scores=tuple(item[0] for item in chosen) + (None,) * padding,
             pool_size=len(eligible),
+            candidate_ids=tuple(item[1] for item in eligible),
         )

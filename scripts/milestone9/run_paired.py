@@ -1,4 +1,4 @@
-"""Paired nearest_k vs random_k experiment runner for Milestone 9.
+"""Paired teammate-grouping experiment runner for Milestone 9.
 
 Additive infrastructure. Creates a fresh CARLA environment per episode,
 applies explicit per-episode seeds (scenario/selection/V2X), runs both
@@ -530,6 +530,20 @@ def _episode_ended(terminated: Mapping[str, bool], truncated: Mapping[str, bool]
     return team_terminated or team_truncated
 
 
+def _decision_v2x_received(env: Any, agent_id: str) -> Optional[Dict[str, Any]]:
+    """Snapshot inbox telemetry aligned with the observation used for action."""
+    meta = getattr(env, "_last_candidate_meta", {}).get(agent_id)
+    if isinstance(meta, Mapping):
+        return {
+            "count": int(meta.get("received_count", 0)),
+            "sender_ids": list(meta.get("received_ids", ())),
+            "ages": list(meta.get("received_ages", ())),
+        }
+    if getattr(env, "candidate_source", None) == "v2x":
+        return {"count": 0, "sender_ids": [], "ages": []}
+    return None
+
+
 def run_episode(
     cfg: Milestone9Config,
     *,
@@ -603,6 +617,9 @@ def run_episode(
     try:
         env = create_env(cfg, strategy, scenario_seed, selection_seed, v2x_seed,
                          learned_selector_override=learned_selector_override)
+        tm_lease = getattr(env, "tm_lease", None)
+        if tm_lease is not None:
+            episode_record["lifecycle"]["traffic_manager_ownership"] = tm_lease.diagnostics()
         initial_actor_inventory = getattr(env, "_initial_actor_inventory", None)
         if initial_actor_inventory is not None:
             episode_record["lifecycle"]["initial_actor_inventory"] = initial_actor_inventory
@@ -631,10 +648,35 @@ def run_episode(
         max_steps = int(getattr(env, "max_steps", cfg.environment.max_steps))
         # Run until environment termination/truncation. Do not add a conflicting cap.
         for step_idx in range(1, max_steps + 1):
+            # Capture the selector result paired with the observation used to
+            # choose this action. env.step() refreshes _last_selection for the
+            # next observation, so reading it after step would mislabel rows.
+            decision_obs = obs
+            decision_selections = {}
+            decision_v2x = {}
+            for aid in episode_record["agents_order"]:
+                decision_v2x[aid] = _decision_v2x_received(env, aid)
+            for aid, selected in getattr(env, "_last_selection", {}).items():
+                if selected is None:
+                    continue
+                decision_selections[aid] = {
+                    "strategy": selected.strategy,
+                    "candidate_ids": list(getattr(selected, "candidate_ids", ())),
+                    "candidate_count": selected.pool_size,
+                    "pool_size": selected.pool_size,
+                    "selected_ids": list(selected.ids),
+                    "selected_count": selected.selected_count,
+                    "selected_group_size": selected.selected_count,
+                    "missing_slots": selected.missing_slots,
+                    "scores": list(selected.scores),
+                    "selection_seed": getattr(env, "selection_seed", selection_seed),
+                    "radius_m": getattr(getattr(env, "_selector", None), "radius_m", None),
+                    "records": selected.selected_records(),
+                }
             actions: Dict[str, int] = {}
             masks: Dict[str, Any] = {}
             for aid in episode_record["agents_order"]:
-                a_obs = obs.get(aid)
+                a_obs = decision_obs.get(aid)
                 mask = None
                 try:
                     # derive mask from env if available for logging accuracy
@@ -661,10 +703,11 @@ def run_episode(
                 pa = per_agent.get(aid, {}) or {}
                 if pa.get("goal_reached") and arrival_steps.get(aid) is None:
                     arrival_steps[aid] = pa.get("arrival_step", info.get("steps"))
-                sel = selection_summary_from_info(pa)
-                recv = v2x_received_from_info(pa)
-                selection = getattr(env, "_last_selection", {}).get(aid)
-                selected_records = selection.selected_records() if selection is not None else []
+                sel = decision_selections.get(aid, selection_summary_from_info(pa))
+                recv = decision_v2x.get(aid)
+                if recv is None:
+                    recv = v2x_received_from_info(pa)
+                selected_records = sel.get("records", [])
                 vehicle = getattr(env, "vehicles", {}).get(aid)
                 get_location = getattr(vehicle, "get_location", None)
                 if callable(get_location):
@@ -684,8 +727,13 @@ def run_episode(
                     "action_mask": list(masks.get(aid)) if masks.get(aid) is not None else None,
                     "selected_candidate_ids": sel.get("selected_ids", []),
                     "selected_scores": sel.get("scores"),
+                    "candidate_ids": sel.get("candidate_ids", []),
+                    "selection_seed": sel.get("selection_seed"),
+                    "selection_radius_m": sel.get("radius_m"),
+                    "grouping_strategy": sel.get("strategy", strategy),
                     "candidate_pool_size": sel.get("pool_size"),
                     "selected_count": sel.get("selected_count"),
+                    "selected_group_size": sel.get("selected_group_size", sel.get("selected_count")),
                     "missing_slots": sel.get("missing_slots"),
                     "valid_candidate_count": sel.get("selected_count"),
                     "v2x_received_count": recv.get("count"),
@@ -701,7 +749,7 @@ def run_episode(
                     "stop_reason": pa.get("stop_reason"),
                     "arrival_step": pa.get("arrival_step"),
                     "observation_summary": _extract_observation_summary(
-                        (obs or {}).get(aid), candidate_slot_actor_ids=slot_ids
+                        (decision_obs or {}).get(aid), candidate_slot_actor_ids=slot_ids
                     ),
                 })
 
@@ -811,7 +859,9 @@ def run_episode(
                 csv_rows.append(row)
             fieldnames = list(csv_rows[0].keys()) if csv_rows else [
                 "episode_id", "pair_id", "strategy", "step", "agent_id", "action", "action_mask",
-                "selected_candidate_ids", "selected_scores", "candidate_pool_size", "selected_count", "missing_slots",
+                "grouping_strategy", "candidate_ids", "candidate_pool_size", "selected_candidate_ids",
+                "selected_scores", "selection_seed", "selection_radius_m", "selected_count",
+                "selected_group_size", "missing_slots",
                 "valid_candidate_count", "v2x_received_count", "v2x_received_ids", "v2x_received_ages",
                 "reward", "terminated", "truncated", "goal_reached", "collision", "off_road", "stuck",
                 "stop_reason", "arrival_step", "observation_summary",
@@ -988,7 +1038,10 @@ def run_paired_experiment(
             episodes_by_strategy = {ep.get("strategy"): ep for ep in episodes if ep.get("pair_id") == p_id}
             pair_eps = [episodes_by_strategy.get(strategy) for strategy in cfg.strategies]
             if len(pair_eps) == len(cfg.strategies) and all(pair_eps):
-                validations = [validate_pair(pair_eps[0], candidate) for candidate in pair_eps[1:]]
+                validations = [
+                    validate_pair(pair_eps[0], candidate, require_live_isolation=True)
+                    for candidate in pair_eps[1:]
+                ]
                 combined_issues = [issue for validation in validations for issue in validation.to_dict().get("issues", [])]
                 pair_record["validation"] = {"valid": all(v.valid for v in validations), "issues": combined_issues, "comparisons": [v.to_dict() for v in validations]}
                 pair_record["valid_for_analysis"] = bool(pair_record["validation"]["valid"])
@@ -1056,7 +1109,7 @@ def run_paired_experiment(
 
 
 def _parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="Run Milestone 9 paired nearest_k/random_k episodes (pilot only when explicitly requested).")
+    p = argparse.ArgumentParser(description="Run paired teammate-grouping episodes (pilot only when explicitly requested).")
     p.add_argument("--config-json", type=str, default=None, help="Path to Milestone9Config JSON. Defaults to baseline config.")
     p.add_argument("--results-root", type=str, default=str(DEFAULT_RESULTS_ROOT), help="Results root (default results/milestone9).")
     p.add_argument("--experiment-id", type=str, default=None, help="Explicit experiment ID (must not exist/non-empty).")

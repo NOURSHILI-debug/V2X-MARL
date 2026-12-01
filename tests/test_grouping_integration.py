@@ -28,6 +28,7 @@ from envs.obs_builder import (
     build_observation,
 )
 from grouping import (
+    FixedRadiusSelector,
     LearnedSelector,
     NearestSelector,
     RandomSelector,
@@ -147,13 +148,65 @@ def test_both_selectors_receive_same_full_pool():
     pool = _full_pool(10)  # more than six -> must NOT be truncated before selection
     sel_nn = NearestSelector().select(pool, k=2, ego={"x": 0.0, "y": 0.0})
     sel_rd = RandomSelector().select(pool, k=2, rng=np.random.default_rng(0))
+    sel_radius = FixedRadiusSelector(radius_m=25.0).select(pool, k=2)
     assert sel_nn.pool_size == 10
     assert sel_rd.pool_size == 10
     assert sel_nn.pool_size == len(pool)
     assert sel_rd.pool_size == len(pool)
+    assert sel_radius.pool_size == len(pool)
+    assert sel_nn.candidate_ids == sel_rd.candidate_ids == sel_radius.candidate_ids
     # neither selector may only see six
     assert sel_nn.selected_count == 2
     assert sel_rd.selected_count == 2
+
+
+def test_all_strategies_share_eligible_candidate_ids_and_preserve_realized_sizes():
+    pool = [_cand(40, 5.0, 0.0), _cand(30, 25.0, 0.0), _cand(20, 27.0, 0.0),
+            _cand(10, 1.0, 0.0, valid=False)]
+    ego = {"actor_id": 99, "x": 0.0, "y": 0.0, "vx": 0.0, "vy": 0.0, "yaw": 0.0}
+    learned = LearnedSelector().fit([pool], [[1.0, 2.0, 3.0, 100.0]], egos=[ego])
+    selectors = [
+        (NearestSelector(), {}),
+        (RandomSelector(), {"rng": np.random.default_rng(23)}),
+        (FixedRadiusSelector(radius_m=25.0), {}),
+        (learned, {}),
+    ]
+    results = [selector.select(pool, k=2, ego=ego, **kwargs) for selector, kwargs in selectors]
+    assert all(result.candidate_ids == (40, 30, 20) for result in results)
+    assert all(result.pool_size == 3 for result in results)
+    assert all(result.selected_count == 2 for result in results)
+
+    # Empty, one-in-range, and two-in-range pools yield 0/1/2 selected IDs;
+    # padding remains explicit and no candidate is fabricated.
+    radius = FixedRadiusSelector(radius_m=25.0)
+    assert radius.select([_cand(1, 26.0, 0.0)], k=2).selected_count == 0
+    one = radius.select([_cand(1, 25.0, 0.0)], k=2)
+    assert one.ids == (1, None) and one.missing_slots == 1
+    two = radius.select([_cand(1, 5.0, 0.0), _cand(2, 10.0, 0.0)], k=2)
+    assert two.selected_count == 2 and two.missing_slots == 0
+
+
+@pytest.mark.parametrize("strategy_name", ["learned_k", "fixed_radius_k", "random_k"])
+def test_grouping_variants_realize_zero_one_and_two_without_filling(strategy_name):
+    train_pool = [_cand(11, 4.0, 0.0), _cand(12, 8.0, 0.0)]
+    learned = LearnedSelector().fit([train_pool], [[1.0, 0.5]])
+    selector = {
+        "learned_k": learned,
+        "fixed_radius_k": FixedRadiusSelector(radius_m=25.0),
+        "random_k": RandomSelector(),
+    }[strategy_name]
+
+    def select(pool):
+        kwargs = {"rng": np.random.default_rng(9)} if strategy_name == "random_k" else {}
+        return selector.select(pool, k=2, **kwargs)
+
+    assert select([]).selected_count == 0
+    one = select([_cand(21, 25.0, 0.0)])
+    assert one.selected_count == 1
+    assert one.missing_slots == 1
+    two = select([_cand(21, 5.0, 0.0), _cand(22, 8.0, 0.0)])
+    assert two.selected_count == 2
+    assert two.missing_slots == 0
 
 
 # --------------------------------------------------------------------------- #
@@ -300,4 +353,10 @@ def test_factory_returns_correct_selector():
     assert make_selector(None) is None
     assert isinstance(make_selector("nearest_k"), NearestSelector)
     assert isinstance(make_selector("random_k"), RandomSelector)
-    assert isinstance(make_selector("learned_k"), LearnedSelector)
+    assert isinstance(make_selector("fixed_radius_k"), FixedRadiusSelector)
+    with pytest.raises(ValueError, match="explicitly loaded fitted"):
+        make_selector("learned_k")
+    fitted = LearnedSelector().fit(
+        [[_cand(5, 5.0, 0.0)]], [[1.0]]
+    )
+    assert make_selector("learned_k", learned_selector=fitted) is fitted

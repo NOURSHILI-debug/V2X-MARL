@@ -1,0 +1,220 @@
+{
+  "experiment_id": "m223_tm_town03_v2",
+  "created_utc": "2026-11-30T12:11:03.166086+00:00",
+  "updated_utc": "2026-11-30T12:11:03.166086+00:00",
+  "config": {
+    "experiment_label": "milestone9_paired",
+    "strategies": [
+      "nearest_k",
+      "random_k"
+    ],
+    "episodes_per_seed": 1,
+    "environment": {
+      "town": "Town03",
+      "n_agents": 4,
+      "spawn_mode": "cluster",
+      "spawn_cluster_max_distance_m": 45.0,
+      "candidate_source": "v2x",
+      "candidate_radius_m": 50.0,
+      "selection_k": 2,
+      "selection_radius_m": 25.0,
+      "max_steps": 300,
+      "sim_hz": 20,
+      "decision_hz": 5,
+      "obs_dim": 56,
+      "n_actions": 6,
+      "max_candidates": 6
+    },
+    "v2x": {
+      "communication_range_m": 50.0,
+      "packet_loss": 0.0,
+      "delay_steps": 0,
+      "broadcasters": "cavs_and_background"
+    },
+    "controller": {
+      "module": "controllers.observation_heuristic",
+      "class_name": "ObservationHeuristicController",
+      "parameters": {}
+    },
+    "learned_selector": {
+      "checkpoint_path": null,
+      "checkpoint_sha256": null,
+      "provenance_path": null,
+      "provenance_sha256": null
+    },
+    "seeds": {
+      "scenario_seeds": [
+        7,
+        17,
+        27,
+        37,
+        47
+      ],
+      "selection_seed_base": 10000,
+      "v2x_seed_base": 20000,
+      "explicit_selection_seeds": {},
+      "explicit_v2x_seeds": {}
+    },
+    "host": "localhost",
+    "port": 2000,
+    "tm_port": 18000,
+    "carla_version": "0.9.16"
+  },
+  "pairs_requested": [
+    {
+      "scenario_seed": 9325,
+      "episode_index": 0
+    }
+  ],
+  "pairs": [
+    {
+      "pair_id": "m223_tm_town03_v2__seed9325__ep0",
+      "scenario_seed": 9325,
+      "episode_index": 0,
+      "strategy_order": [
+        "nearest_k",
+        "random_k"
+      ],
+      "episodes": {
+        "nearest_k": {
+          "episode_id": "m223_tm_town03_v2__seed9325__ep0__nearest_k",
+          "execution_status": "success",
+          "ending_reason": "timeout",
+          "artifact_episode_json": "results\\milestone9\\m223_tm_town03_v2\\episodes\\m223_tm_town03_v2__seed9325__ep0__nearest_k.json",
+          "persistence_status": "success",
+          "cleanup_status": "success"
+        },
+        "random_k": {
+          "episode_id": "m223_tm_town03_v2__seed9325__ep0__random_k",
+          "execution_status": "success",
+          "ending_reason": "timeout",
+          "artifact_episode_json": "results\\milestone9\\m223_tm_town03_v2\\episodes\\m223_tm_town03_v2__seed9325__ep0__random_k.json",
+          "persistence_status": "success",
+          "cleanup_status": "success"
+        }
+      },
+      "validation": {
+        "valid": true,
+        "issues": [],
+        "comparisons": [
+          {
+            "pair_id": "m223_tm_town03_v2__seed9325__ep0",
+            "episode_ids": [
+              "m223_tm_town03_v2__seed9325__ep0__nearest_k",
+              "m223_tm_town03_v2__seed9325__ep0__random_k"
+            ],
+            "strategies": [
+              "nearest_k",
+              "random_k"
+            ],
+            "valid": true,
+            "issues": [],
+            "checked_fields": [
+              "identity.pair_id",
+              "identity.scenario_seed",
+              "identity.episode_index",
+              "execution.a.status",
+              "lifecycle.a.cleanup_status",
+              "persistence.a.status",
+              "lifecycle.a.live_carla_isolation_verified",
+              "execution.b.status",
+              "lifecycle.b.cleanup_status",
+              "persistence.b.status",
+              "lifecycle.b.live_carla_isolation_verified",
+              "config.town",
+              "config.n_agents",
+              "config.max_steps",
+              "config.spawn_mode",
+              "config.spawn_cluster_max_distance_m",
+              "config.candidate_source",
+              "config.selection_k",
+              "config.selection_radius_m",
+              "config.v2x",
+              "config.controller",
+              "config.strategies",
+              "route_applied.a",
+              "route_applied.b",
+              "route_applied.consistency",
+              "initial_scenario.vehicle_count",
+              "initial_scenario.agent_ids",
+              "snapshot.a.world",
+              "snapshot.a.world.map_name",
+              "snapshot.a.world.world_settings",
+              "snapshot.a.world.weather",
+              "snapshot.a.world.world_settings.synchronous_mode",
+              "snapshot.a.world.world_settings.fixed_delta_seconds",
+              "snapshot.a.controlled_agents",
+              "snapshot.a.controlled_agents.cav_0",
+              "snapshot.a.controlled_agents.cav_1",
+              "snapshot.a.controlled_agents.cav_2",
+              "snapshot.a.controlled_agents.cav_3",
+              "snapshot.a.background_and_traffic_lights",
+              "snapshot.a.background_and_traffic_lights.vehicles",
+              "snapshot.a.background_and_traffic_lights.traffic_lights",
+              "snapshot.b.world",
+              "snapshot.b.world.map_name",
+              "snapshot.b.world.world_settings",
+              "snapshot.b.world.weather",
+              "snapshot.b.world.world_settings.synchronous_mode",
+              "snapshot.b.world.world_settings.fixed_delta_seconds",
+              "snapshot.b.controlled_agents",
+              "snapshot.b.controlled_agents.cav_0",
+              "snapshot.b.controlled_agents.cav_1",
+              "snapshot.b.controlled_agents.cav_2",
+              "snapshot.b.controlled_agents.cav_3",
+              "snapshot.b.background_and_traffic_lights",
+              "snapshot.b.background_and_traffic_lights.vehicles",
+              "snapshot.b.background_and_traffic_lights.traffic_lights",
+              "snapshot.world.map_name",
+              "snapshot.world.world_settings.synchronous_mode",
+              "snapshot.world.world_settings.fixed_delta_seconds",
+              "snapshot.controlled_agents.cav_0.route_status.route_applied.a",
+              "snapshot.controlled_agents.cav_0.route_status.route_applied.b",
+              "snapshot.controlled_agents.cav_1.route_status.route_applied.a",
+              "snapshot.controlled_agents.cav_1.route_status.route_applied.b",
+              "snapshot.controlled_agents.cav_2.route_status.route_applied.a",
+              "snapshot.controlled_agents.cav_2.route_status.route_applied.b",
+              "snapshot.controlled_agents.cav_3.route_status.route_applied.a",
+              "snapshot.controlled_agents.cav_3.route_status.route_applied.b",
+              "snapshot.background_and_traffic_lights.policy",
+              "snapshot.controlled_agents.carla_actor_id_diagnostic.policy",
+              "initial_state.cav_0.position",
+              "initial_state.cav_0.orientation",
+              "initial_state.cav_0.speed_mps",
+              "initial_state.cav_0.destination",
+              "initial_state.cav_0.route",
+              "initial_state.cav_1.position",
+              "initial_state.cav_1.orientation",
+              "initial_state.cav_1.speed_mps",
+              "initial_state.cav_1.destination",
+              "initial_state.cav_1.route",
+              "initial_state.cav_2.position",
+              "initial_state.cav_2.orientation",
+              "initial_state.cav_2.speed_mps",
+              "initial_state.cav_2.destination",
+              "initial_state.cav_2.route",
+              "initial_state.cav_3.position",
+              "initial_state.cav_3.orientation",
+              "initial_state.cav_3.speed_mps",
+              "initial_state.cav_3.destination",
+              "initial_state.cav_3.route",
+              "spawn_metadata.spawn_mode",
+              "spawn_metadata.spawn_cluster_max_distance",
+              "config.episode_horizon",
+              "later_trajectory"
+            ]
+          }
+        ]
+      },
+      "valid_for_analysis": true,
+      "created_utc": "2026-11-30T12:10:10.140053+00:00"
+    }
+  ],
+  "episodes_count": 2,
+  "pairs_processed": 1,
+  "pairs_valid_for_analysis": 1,
+  "all_pairs_processed": true,
+  "all_pairs_valid_for_analysis": true,
+  "interrupted": false,
+  "fatal_error": null
+}

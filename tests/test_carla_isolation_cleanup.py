@@ -153,6 +153,37 @@ def test_monitor_sensors_are_owned_destroyed_and_verified(monkeypatch):
     assert report["actor_absence_verified"] is True
 
 
+def test_monitor_destroyed_sensor_is_not_submitted_a_second_time(monkeypatch):
+    env = make_env(monkeypatch)
+    sensor = Actor(9, "sensor.other.collision")
+    env.world.actors[9] = sensor
+
+    class TickClearsPendingSensorWorld(World):
+        def tick(self):
+            self.actors.pop(9, None)
+
+    env.world = TickClearsPendingSensorWorld([env._owned_actors[7], sensor])
+    env.client = Client(env.world)
+
+    class Monitor:
+        def destroy(self):
+            # CARLA may continue to show the actor in its current inventory
+            # until a tick, despite Actor.destroy() already accepting it.
+            return {
+                "sensor_actor_ids": [9],
+                "errors": [],
+                "destroy_results": [{"actor_id": 9, "result": True}],
+            }
+
+    env.monitor = Monitor()
+    report = env._destroy_actors()
+    submitted = [command.actor_id for command in env.client.commands]
+    assert submitted == [7]
+    assert report["status"] == "success"
+    assert report["actor_absence_verified"] is True
+    assert report["monitor"]["verified_absent"] is True
+
+
 def test_exact_world_settings_restore_and_mismatch_detection(monkeypatch):
     env = make_env(monkeypatch)
     env._original_world_settings = {"synchronous_mode": True, "fixed_delta_seconds": 0.05}
@@ -170,35 +201,49 @@ def test_exact_world_settings_restore_and_mismatch_detection(monkeypatch):
 def test_unknown_traffic_manager_state_keeps_isolation_false(monkeypatch):
     env = make_env(monkeypatch, actor_present=False)
     env._original_world_settings = {"synchronous_mode": False, "fixed_delta_seconds": None}
-    env._original_tm_sync_mode = None
-    env.tm = SimpleNamespace(set_synchronous_mode=lambda value: pytest.fail("must not guess TM state"))
-    report = env._stop_sync_and_destroy()
-    assert report["traffic_manager"]["status"] == "unverifiable_api_has_no_getter"
-    assert report["traffic_manager"]["requested_during_episode"] is True
-    assert report["traffic_manager"]["restoration_attempted"] is False
-    assert report["traffic_manager"]["after"] is None
+    env.tm_port = 18000
+    env.tm = SimpleNamespace(set_synchronous_mode=lambda value: pytest.fail("must not change an unowned TM"))
+    report = env._stop_sync_and_destroy(dispose_tm=True)
+    assert report["traffic_manager"]["status"] == "failed"
     assert report["cleanup_status"] == "unverified"
     assert report["isolation_verified"] is False
 
 
-def test_known_traffic_manager_state_is_restored_and_read_back(monkeypatch):
+def test_verified_owned_traffic_manager_disposal_can_verify_isolation(monkeypatch):
     env = make_env(monkeypatch, actor_present=False)
     env._original_world_settings = {"synchronous_mode": False, "fixed_delta_seconds": None}
-    env._original_tm_sync_mode = False
+    env.tm_port = 18000
 
-    class TM:
-        mode = True
+    class Lease:
+        port = 18000
 
-        def set_synchronous_mode(self, value):
-            self.mode = value
+        def dispose(self):
+            return {"status": "success", "listener_absence_verified": True,
+                    "state_readback_available": False}
 
-        def get_synchronous_mode(self):
-            return self.mode
-
-    env.tm = TM()
-    report = env._stop_sync_and_destroy()
+    env.tm_lease = Lease()
+    report = env._stop_sync_and_destroy(dispose_tm=True)
     assert report["traffic_manager"]["verified"] is True
-    assert report["traffic_manager"]["after"] is False
+    assert report["traffic_manager"]["listener_absence_verified"] is True
     assert report["cleanup_status"] == "success"
     assert report["isolation_verified"] is True
+
+
+def test_actor_cleanup_failure_cannot_be_hidden_by_successful_tm_and_world_restore(monkeypatch):
+    env = make_env(monkeypatch, remove=False)
+    env._original_world_settings = {"synchronous_mode": False, "fixed_delta_seconds": None}
+    env.tm_port = 18000
+
+    class Lease:
+        port = 18000
+        def dispose(self):
+            return {"status": "success", "listener_absence_verified": True,
+                    "state_readback_available": False}
+
+    env.tm_lease = Lease()
+    report = env._stop_sync_and_destroy(dispose_tm=True)
+    assert report["actor_cleanup"]["status"] == "failed"
+    assert report["traffic_manager"]["verified"] is True
+    assert report["cleanup_status"] == "unverified"
+    assert report["isolation_verified"] is False
 

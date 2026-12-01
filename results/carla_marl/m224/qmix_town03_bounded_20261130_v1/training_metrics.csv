@@ -1,0 +1,10 @@
+algorithm,training_seed,episode,scenario_seed,total_steps,steps,status,team_reward_total,team_success,route_completion_fraction,collision,timeout,outcome,retries,updates,exclusion_reason
+qmix,307,0,30700000,300,300,complete,-73.11804054818337,False,0.5,False,True,timeout,0,45,
+qmix,307,1,30700001,600,300,complete,-116.88864963546992,False,0.25,False,True,timeout,0,300,
+qmix,307,2,30700002,900,300,complete,-71.0419697037675,False,0.25,False,True,timeout,0,300,
+qmix,307,3,30700003,1200,300,complete,-18.696018006149853,False,0.25,False,True,timeout,0,300,
+qmix,317,0,31700000,300,300,complete,-171.6616665563434,False,0.0,False,True,timeout,0,45,
+qmix,317,1,31700001,600,300,complete,-119.75078279637145,False,0.25,False,True,timeout,0,300,
+qmix,317,2,31700002,900,300,complete,-44.93350832884649,False,0.5,False,True,timeout,0,300,
+qmix,317,3,31700003,1119,219,complete,-24.840040865838056,False,0.25,False,False,other,0,219,
+qmix,317,4,31700004,1200,81,incomplete_budget_end,-16.41774978857976,False,0.25,False,False,other,0,81,

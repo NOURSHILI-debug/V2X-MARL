@@ -262,10 +262,15 @@ def selection_summary_from_info(per_agent_info: Mapping[str, Any]) -> Dict[str, 
     scores = sel.get("selected_scores") if "selected_scores" in sel else sel.get("scores")
     return {
         "selected_ids": normalize_ids(sel.get("selected_ids")),
+        "candidate_ids": normalize_ids(sel.get("candidate_ids")),
+        "candidate_count": sel.get("candidate_count", sel.get("pool_size")),
         "pool_size": sel.get("pool_size"),
         "selected_count": sel.get("selected_count"),
+        "selected_group_size": sel.get("selected_group_size", sel.get("selected_count")),
         "missing_slots": sel.get("missing_slots"),
         "strategy": sel.get("strategy"),
+        "selection_seed": sel.get("selection_seed"),
+        "radius_m": sel.get("radius_m"),
         "scores": normalize_ids(scores) if scores is not None else None,
     }
 

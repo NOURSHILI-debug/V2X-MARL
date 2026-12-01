@@ -1,0 +1,9 @@
+algorithm,training_seed,episode,scenario_seed,total_steps,steps,status,team_reward_total,team_success,route_completion_fraction,collision,timeout,outcome,retries,updates,exclusion_reason
+mappo,307,0,30700000,300,300,complete,-104.85455544796662,False,0.75,False,True,timeout,0,1,
+mappo,307,1,30700001,600,300,complete,-74.53045361172998,False,0.5,False,True,timeout,0,1,
+mappo,307,2,30700002,900,300,complete,-69.50037097362704,False,0.5,False,True,timeout,0,1,
+mappo,307,3,30700003,1200,300,complete,-54.6733540114212,False,0.5,False,True,timeout,0,1,
+mappo,317,0,31700000,300,300,complete,-154.61304541007664,False,0.25,False,True,timeout,0,1,
+mappo,317,1,31700001,600,300,complete,-107.17584376533408,False,0.0,False,True,timeout,0,1,
+mappo,317,2,31700002,900,300,complete,-77.40069858389386,False,0.5,False,True,timeout,0,1,
+mappo,317,3,31700003,1200,300,complete,-112.97897378262755,False,0.75,False,True,timeout,0,1,

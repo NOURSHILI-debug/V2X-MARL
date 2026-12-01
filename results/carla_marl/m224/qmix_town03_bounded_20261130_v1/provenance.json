@@ -1,0 +1,1301 @@
+{
+  "experiment_id": "m224_qmix_town03_bounded_20261130_v1",
+  "config": {
+    "algorithm": "qmix",
+    "experiment_id": "m224_qmix_town03_bounded_20261130_v1",
+    "town": "Town03",
+    "scenario": "clustered_4cav_v2x50_seeded_v1",
+    "training_seeds": [
+      307,
+      317
+    ],
+    "validation_seeds": [
+      357,
+      367
+    ],
+    "town03_evaluation_seeds": [
+      377,
+      387
+    ],
+    "evaluation_towns": [
+      "Town04",
+      "Town05"
+    ],
+    "evaluation_seeds": [
+      407,
+      417,
+      427,
+      437
+    ],
+    "n_agents": 4,
+    "obs_dim": 56,
+    "state_dim": 224,
+    "n_actions": 6,
+    "central_state": "ordered_concatenation_of_all_four_56d_local_observations",
+    "max_steps": 300,
+    "selection_mode": "nearest_k",
+    "selection_k": 2,
+    "candidate_source": "v2x",
+    "total_steps": 1200,
+    "replay_capacity": 4000,
+    "warmup": 256,
+    "batch_size": 64,
+    "learning_rate": 0.0003,
+    "gamma": 0.99,
+    "tau": 0.01,
+    "hidden_dim": 128,
+    "mixing_dim": 32,
+    "hypernet_dim": 64,
+    "epsilon_end": 0.05,
+    "epsilon_fraction": 0.8,
+    "seed": 28102,
+    "checkpoint_selection_rule": "highest_mean_team_reward_on_complete_validation_episodes",
+    "max_episode_retries": 1,
+    "max_excluded_episodes_per_seed": 3,
+    "exclude_after_retries": true,
+    "checkpoint_format": "existing_qmix_torch_checkpoint_plus_json_provenance",
+    "output_dir": "results/carla_marl/m224/qmix_town03_bounded_20261130_v1"
+  },
+  "config_path": "results\\carla_marl\\m224\\qmix_town03_bounded_20261130_v1\\config.json",
+  "config_sha256": "4772573ce7723a9f8342a8bde048dfd472362350ebc522d263eaab6a9cdeaf4d",
+  "algorithm": "qmix",
+  "status": "training_validation_evaluation_complete",
+  "episodes": [
+    {
+      "algorithm": "qmix",
+      "training_seed": 307,
+      "episode": 0,
+      "scenario_seed": 30700000,
+      "total_steps": 300,
+      "steps": 300,
+      "status": "complete",
+      "team_reward_total": -73.11804054818337,
+      "team_success": false,
+      "route_completion_fraction": 0.5,
+      "collision": false,
+      "timeout": true,
+      "outcome": "timeout",
+      "retries": 0,
+      "updates": 45,
+      "exclusion_reason": null
+    },
+    {
+      "algorithm": "qmix",
+      "training_seed": 307,
+      "episode": 1,
+      "scenario_seed": 30700001,
+      "total_steps": 600,
+      "steps": 300,
+      "status": "complete",
+      "team_reward_total": -116.88864963546992,
+      "team_success": false,
+      "route_completion_fraction": 0.25,
+      "collision": false,
+      "timeout": true,
+      "outcome": "timeout",
+      "retries": 0,
+      "updates": 300,
+      "exclusion_reason": null
+    },
+    {
+      "algorithm": "qmix",
+      "training_seed": 307,
+      "episode": 2,
+      "scenario_seed": 30700002,
+      "total_steps": 900,
+      "steps": 300,
+      "status": "complete",
+      "team_reward_total": -71.0419697037675,
+      "team_success": false,
+      "route_completion_fraction": 0.25,
+      "collision": false,
+      "timeout": true,
+      "outcome": "timeout",
+      "retries": 0,
+      "updates": 300,
+      "exclusion_reason": null
+    },
+    {
+      "algorithm": "qmix",
+      "training_seed": 307,
+      "episode": 3,
+      "scenario_seed": 30700003,
+      "total_steps": 1200,
+      "steps": 300,
+      "status": "complete",
+      "team_reward_total": -18.696018006149853,
+      "team_success": false,
+      "route_completion_fraction": 0.25,
+      "collision": false,
+      "timeout": true,
+      "outcome": "timeout",
+      "retries": 0,
+      "updates": 300,
+      "exclusion_reason": null
+    },
+    {
+      "algorithm": "qmix",
+      "training_seed": 317,
+      "episode": 0,
+      "scenario_seed": 31700000,
+      "total_steps": 300,
+      "steps": 300,
+      "status": "complete",
+      "team_reward_total": -171.6616665563434,
+      "team_success": false,
+      "route_completion_fraction": 0.0,
+      "collision": false,
+      "timeout": true,
+      "outcome": "timeout",
+      "retries": 0,
+      "updates": 45,
+      "exclusion_reason": null
+    },
+    {
+      "algorithm": "qmix",
+      "training_seed": 317,
+      "episode": 1,
+      "scenario_seed": 31700001,
+      "total_steps": 600,
+      "steps": 300,
+      "status": "complete",
+      "team_reward_total": -119.75078279637145,
+      "team_success": false,
+      "route_completion_fraction": 0.25,
+      "collision": false,
+      "timeout": true,
+      "outcome": "timeout",
+      "retries": 0,
+      "updates": 300,
+      "exclusion_reason": null
+    },
+    {
+      "algorithm": "qmix",
+      "training_seed": 317,
+      "episode": 2,
+      "scenario_seed": 31700002,
+      "total_steps": 900,
+      "steps": 300,
+      "status": "complete",
+      "team_reward_total": -44.93350832884649,
+      "team_success": false,
+      "route_completion_fraction": 0.5,
+      "collision": false,
+      "timeout": true,
+      "outcome": "timeout",
+      "retries": 0,
+      "updates": 300,
+      "exclusion_reason": null
+    },
+    {
+      "algorithm": "qmix",
+      "training_seed": 317,
+      "episode": 3,
+      "scenario_seed": 31700003,
+      "total_steps": 1119,
+      "steps": 219,
+      "status": "complete",
+      "team_reward_total": -24.840040865838056,
+      "team_success": false,
+      "route_completion_fraction": 0.25,
+      "collision": false,
+      "timeout": false,
+      "outcome": "other",
+      "retries": 0,
+      "updates": 219,
+      "exclusion_reason": null
+    },
+    {
+      "algorithm": "qmix",
+      "training_seed": 317,
+      "episode": 4,
+      "scenario_seed": 31700004,
+      "total_steps": 1200,
+      "steps": 81,
+      "status": "incomplete_budget_end",
+      "team_reward_total": -16.41774978857976,
+      "team_success": false,
+      "route_completion_fraction": 0.25,
+      "collision": false,
+      "timeout": false,
+      "outcome": "other",
+      "retries": 0,
+      "updates": 81,
+      "exclusion_reason": null
+    }
+  ],
+  "validation": [
+    {
+      "training_seed": 307,
+      "episodes": [
+        {
+          "seed": 357,
+          "town": "Town03",
+          "status": "complete",
+          "reason": null,
+          "team_reward_total": -37.02433398670975,
+          "steps": 300,
+          "retries": 0,
+          "team_success": false,
+          "route_completion_fraction": 0.0,
+          "collision": false,
+          "timeout": true,
+          "outcome": "timeout",
+          "candidate_decisions": 1200,
+          "candidate_pool_available_steps": 0,
+          "group_size_0": 1200,
+          "group_size_1": 0,
+          "group_size_2": 0
+        },
+        {
+          "seed": 367,
+          "town": "Town03",
+          "status": "complete",
+          "reason": null,
+          "team_reward_total": -10.122665680588339,
+          "steps": 80,
+          "retries": 0,
+          "team_success": false,
+          "route_completion_fraction": 0.0,
+          "collision": false,
+          "timeout": false,
+          "outcome": "other",
+          "candidate_decisions": 320,
+          "candidate_pool_available_steps": 0,
+          "group_size_0": 320,
+          "group_size_1": 0,
+          "group_size_2": 0
+        }
+      ],
+      "mean_complete_team_reward_total": -23.573499833649045,
+      "complete_count": 2,
+      "excluded_count": 0
+    },
+    {
+      "training_seed": 317,
+      "episodes": [
+        {
+          "seed": 357,
+          "town": "Town03",
+          "status": "complete",
+          "reason": null,
+          "team_reward_total": -9.205480614300825,
+          "steps": 72,
+          "retries": 0,
+          "team_success": false,
+          "route_completion_fraction": 0.0,
+          "collision": false,
+          "timeout": false,
+          "outcome": "other",
+          "candidate_decisions": 288,
+          "candidate_pool_available_steps": 0,
+          "group_size_0": 288,
+          "group_size_1": 0,
+          "group_size_2": 0
+        },
+        {
+          "seed": 367,
+          "town": "Town03",
+          "status": "complete",
+          "reason": null,
+          "team_reward_total": -11.609232399907642,
+          "steps": 71,
+          "retries": 0,
+          "team_success": false,
+          "route_completion_fraction": 0.0,
+          "collision": false,
+          "timeout": false,
+          "outcome": "other",
+          "candidate_decisions": 284,
+          "candidate_pool_available_steps": 0,
+          "group_size_0": 284,
+          "group_size_1": 0,
+          "group_size_2": 0
+        }
+      ],
+      "mean_complete_team_reward_total": -10.407356507104232,
+      "complete_count": 2,
+      "excluded_count": 0
+    }
+  ],
+  "town03_evaluation": [
+    {
+      "seed": 377,
+      "town": "Town03",
+      "status": "complete",
+      "reason": null,
+      "team_reward_total": -5.100016387251041,
+      "steps": 51,
+      "retries": 0,
+      "team_success": false,
+      "route_completion_fraction": 0.0,
+      "collision": false,
+      "timeout": false,
+      "outcome": "other",
+      "candidate_decisions": 204,
+      "candidate_pool_available_steps": 0,
+      "group_size_0": 204,
+      "group_size_1": 0,
+      "group_size_2": 0
+    },
+    {
+      "seed": 387,
+      "town": "Town03",
+      "status": "complete",
+      "reason": null,
+      "team_reward_total": -10.679948860536332,
+      "steps": 70,
+      "retries": 0,
+      "team_success": false,
+      "route_completion_fraction": 0.0,
+      "collision": false,
+      "timeout": false,
+      "outcome": "other",
+      "candidate_decisions": 280,
+      "candidate_pool_available_steps": 0,
+      "group_size_0": 280,
+      "group_size_1": 0,
+      "group_size_2": 0
+    }
+  ],
+  "checkpoints": [
+    {
+      "path": "results\\carla_marl\\m224\\qmix_town03_bounded_20261130_v1\\qmix_seed307.pt",
+      "sha256": "04dfb650afa893bc3a4fb80f01601e859e110a2e46b17e2aa6ec6dccb12ea087",
+      "training_seed": 307,
+      "validation_mean": -23.573499833649045,
+      "validation_complete_count": 2,
+      "load_test_passed": true
+    },
+    {
+      "path": "results\\carla_marl\\m224\\qmix_town03_bounded_20261130_v1\\qmix_seed317.pt",
+      "sha256": "18af47568ba07ace423e8399b8487bbebb30ed0edb5560be0e4a3832ac133002",
+      "training_seed": 317,
+      "validation_mean": -10.407356507104232,
+      "validation_complete_count": 2,
+      "load_test_passed": true
+    }
+  ],
+  "carla_reproduced": true,
+  "provenance": {
+    "git_revision": "5bc4b4eb045d6efa8094940efa5bd45717a1d01c",
+    "working_tree_dirty": true,
+    "source_sha256": {
+      "scripts/train_carla_marl.py": "61e0d9c82bf49225531d60177669f1f3fe29caf2a3b22fa7f6e5b096f1acd742",
+      "marl/carla_adapter.py": "e60f41541bd0253f8cb25f3d5fffece2bf05565c45397ac1bfd074474e68d240",
+      "marl/vdn.py": "51a51cc801ac7d81a7762c1bfa7b46d24da09326d4f64111e64adfa0da1e9a32",
+      "marl/qmix.py": "6440d4fac2820103c51b74e880abaac4e408748fc066b7f7768aff40d8577285",
+      "marl/mappo.py": "7230abf02298234b9f8d1385df8cf2c6b748165f29f11e6b97cc3834c6696888",
+      "envs/carla_env.py": "ab3e3f1e2dcb19fce68677208c29d4d98276674d4bc1bfb46113b49b822ba13e",
+      "envs/reward.py": "0cd324670f19e3dd9d41ca428080dc1093c77f0e9bb28ac44c8ee9962581f892",
+      "envs/termination.py": "7e1ea590b8f318a00960f654fb7fd68af25bc796c2f98fa7d0f87c5a7bee274b"
+    }
+  },
+  "validation_rows": [
+    {
+      "seed": 357,
+      "town": "Town03",
+      "status": "complete",
+      "reason": null,
+      "team_reward_total": -37.02433398670975,
+      "steps": 300,
+      "retries": 0,
+      "team_success": false,
+      "route_completion_fraction": 0.0,
+      "collision": false,
+      "timeout": true,
+      "outcome": "timeout",
+      "candidate_decisions": 1200,
+      "candidate_pool_available_steps": 0,
+      "group_size_0": 1200,
+      "group_size_1": 0,
+      "group_size_2": 0,
+      "algorithm": "qmix",
+      "checkpoint_training_seed": 307,
+      "selected_checkpoint": false
+    },
+    {
+      "seed": 367,
+      "town": "Town03",
+      "status": "complete",
+      "reason": null,
+      "team_reward_total": -10.122665680588339,
+      "steps": 80,
+      "retries": 0,
+      "team_success": false,
+      "route_completion_fraction": 0.0,
+      "collision": false,
+      "timeout": false,
+      "outcome": "other",
+      "candidate_decisions": 320,
+      "candidate_pool_available_steps": 0,
+      "group_size_0": 320,
+      "group_size_1": 0,
+      "group_size_2": 0,
+      "algorithm": "qmix",
+      "checkpoint_training_seed": 307,
+      "selected_checkpoint": false
+    },
+    {
+      "seed": 357,
+      "town": "Town03",
+      "status": "complete",
+      "reason": null,
+      "team_reward_total": -9.205480614300825,
+      "steps": 72,
+      "retries": 0,
+      "team_success": false,
+      "route_completion_fraction": 0.0,
+      "collision": false,
+      "timeout": false,
+      "outcome": "other",
+      "candidate_decisions": 288,
+      "candidate_pool_available_steps": 0,
+      "group_size_0": 288,
+      "group_size_1": 0,
+      "group_size_2": 0,
+      "algorithm": "qmix",
+      "checkpoint_training_seed": 317,
+      "selected_checkpoint": true
+    },
+    {
+      "seed": 367,
+      "town": "Town03",
+      "status": "complete",
+      "reason": null,
+      "team_reward_total": -11.609232399907642,
+      "steps": 71,
+      "retries": 0,
+      "team_success": false,
+      "route_completion_fraction": 0.0,
+      "collision": false,
+      "timeout": false,
+      "outcome": "other",
+      "candidate_decisions": 284,
+      "candidate_pool_available_steps": 0,
+      "group_size_0": 284,
+      "group_size_1": 0,
+      "group_size_2": 0,
+      "algorithm": "qmix",
+      "checkpoint_training_seed": 317,
+      "selected_checkpoint": true
+    }
+  ],
+  "training_updates": 1890,
+  "selected_checkpoint": "results\\carla_marl\\m224\\qmix_town03_bounded_20261130_v1\\selected_qmix.pt",
+  "selected_checkpoint_sha256": "18af47568ba07ace423e8399b8487bbebb30ed0edb5560be0e4a3832ac133002",
+  "selected_training_seed": 317,
+  "checkpoint_selection_rule": "highest_mean_team_reward_on_complete_validation_episodes",
+  "checkpoint_selection_candidates": [
+    {
+      "training_seed": 307,
+      "validation_mean": -23.573499833649045,
+      "validation_complete_count": 2,
+      "selected": false
+    },
+    {
+      "training_seed": 317,
+      "validation_mean": -10.407356507104232,
+      "validation_complete_count": 2,
+      "selected": true
+    }
+  ],
+  "town03_evaluation_complete_count": 2,
+  "town03_evaluation_excluded_count": 0,
+  "cleanup_diagnostics": {
+    "cleanup_status": "success",
+    "actor_cleanup": {
+      "owned_actors": [
+        {
+          "actor_id": 373,
+          "kind": "controlled_vehicle"
+        },
+        {
+          "actor_id": 374,
+          "kind": "controlled_vehicle"
+        },
+        {
+          "actor_id": 375,
+          "kind": "controlled_vehicle"
+        },
+        {
+          "actor_id": 376,
+          "kind": "controlled_vehicle"
+        },
+        {
+          "actor_id": 377,
+          "kind": "collision_sensor"
+        },
+        {
+          "actor_id": 378,
+          "kind": "collision_sensor"
+        },
+        {
+          "actor_id": 379,
+          "kind": "collision_sensor"
+        },
+        {
+          "actor_id": 380,
+          "kind": "collision_sensor"
+        }
+      ],
+      "batch_responses": [
+        {
+          "actor_id": 373,
+          "response_actor_id": 373,
+          "status": "accepted",
+          "error": null
+        },
+        {
+          "actor_id": 374,
+          "response_actor_id": 374,
+          "status": "accepted",
+          "error": null
+        },
+        {
+          "actor_id": 375,
+          "response_actor_id": 375,
+          "status": "accepted",
+          "error": null
+        },
+        {
+          "actor_id": 376,
+          "response_actor_id": 376,
+          "status": "accepted",
+          "error": null
+        }
+      ],
+      "already_absent_actor_ids": [],
+      "post_cleanup_actor_ids_present": [],
+      "inventory_before": {
+        "status": "success",
+        "count": 93,
+        "actor_ids": [
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          72,
+          73,
+          74,
+          75,
+          76,
+          77,
+          78,
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95,
+          96,
+          97,
+          98,
+          99,
+          100,
+          101,
+          102,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108,
+          373,
+          374,
+          375,
+          376,
+          377,
+          378,
+          379,
+          380
+        ],
+        "type_counts": {
+          "sensor.other.collision": 4,
+          "spectator": 1,
+          "traffic.speed_limit.30": 7,
+          "traffic.speed_limit.60": 2,
+          "traffic.speed_limit.90": 2,
+          "traffic.stop": 20,
+          "traffic.traffic_light": 38,
+          "traffic.unknown": 15,
+          "vehicle.tesla.model3": 4
+        }
+      },
+      "inventory_after": {
+        "status": "success",
+        "count": 85,
+        "actor_ids": [
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          72,
+          73,
+          74,
+          75,
+          76,
+          77,
+          78,
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95,
+          96,
+          97,
+          98,
+          99,
+          100,
+          101,
+          102,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108
+        ],
+        "type_counts": {
+          "spectator": 1,
+          "traffic.speed_limit.30": 7,
+          "traffic.speed_limit.60": 2,
+          "traffic.speed_limit.90": 2,
+          "traffic.stop": 20,
+          "traffic.traffic_light": 38,
+          "traffic.unknown": 15
+        }
+      },
+      "monitor": {
+        "status": "success",
+        "sensor_actor_ids": [
+          377,
+          378,
+          379,
+          380
+        ],
+        "destroy_diagnostics": {
+          "sensor_actor_ids": [
+            377,
+            378,
+            379,
+            380
+          ],
+          "stop_errors": [],
+          "destroy_results": [
+            {
+              "agent_id": "cav_0",
+              "actor_id": 377,
+              "result": true
+            },
+            {
+              "agent_id": "cav_1",
+              "actor_id": 378,
+              "result": true
+            },
+            {
+              "agent_id": "cav_2",
+              "actor_id": 379,
+              "result": true
+            },
+            {
+              "agent_id": "cav_3",
+              "actor_id": 380,
+              "result": true
+            }
+          ],
+          "destroy_errors": [],
+          "errors": []
+        },
+        "verified_absent": true
+      },
+      "errors": [],
+      "actor_absence_verified": true,
+      "status": "success"
+    },
+    "world_settings": {
+      "status": "success",
+      "before": {
+        "synchronous_mode": false,
+        "fixed_delta_seconds": null
+      },
+      "after": {
+        "synchronous_mode": false,
+        "fixed_delta_seconds": null
+      },
+      "verified": true
+    },
+    "traffic_manager": {
+      "port": 18000,
+      "status": "success",
+      "verified": true,
+      "state_readback_available": false,
+      "disposal_requested": true,
+      "owner_pid": 24908,
+      "mode_calls": [
+        {
+          "enabled": false,
+          "purpose": "initialize",
+          "status": "request_accepted_by_owned_local_server",
+          "listener_pids_after": [
+            24908
+          ],
+          "external_peers_after": [],
+          "state_readback_available": false
+        },
+        {
+          "enabled": true,
+          "purpose": "episode",
+          "status": "request_accepted_by_owned_local_server",
+          "listener_pids_after": [
+            24908
+          ],
+          "external_peers_after": [],
+          "state_readback_available": false
+        },
+        {
+          "enabled": false,
+          "purpose": "reset_baseline",
+          "status": "request_accepted_by_owned_local_server",
+          "listener_pids_after": [
+            24908
+          ],
+          "external_peers_after": [],
+          "state_readback_available": false
+        },
+        {
+          "enabled": true,
+          "purpose": "episode",
+          "status": "request_accepted_by_owned_local_server",
+          "listener_pids_after": [
+            24908
+          ],
+          "external_peers_after": [],
+          "state_readback_available": false
+        },
+        {
+          "enabled": false,
+          "purpose": "reset_baseline",
+          "status": "request_accepted_by_owned_local_server",
+          "listener_pids_after": [
+            24908
+          ],
+          "external_peers_after": [],
+          "state_readback_available": false
+        },
+        {
+          "enabled": true,
+          "purpose": "episode",
+          "status": "request_accepted_by_owned_local_server",
+          "listener_pids_after": [
+            24908
+          ],
+          "external_peers_after": [],
+          "state_readback_available": false
+        },
+        {
+          "enabled": false,
+          "purpose": "reset_baseline",
+          "status": "request_accepted_by_owned_local_server",
+          "listener_pids_after": [
+            24908
+          ],
+          "external_peers_after": [],
+          "state_readback_available": false
+        },
+        {
+          "enabled": true,
+          "purpose": "episode",
+          "status": "request_accepted_by_owned_local_server",
+          "listener_pids_after": [
+            24908
+          ],
+          "external_peers_after": [],
+          "state_readback_available": false
+        },
+        {
+          "enabled": false,
+          "purpose": "reset_baseline",
+          "status": "request_accepted_by_owned_local_server",
+          "listener_pids_after": [
+            24908
+          ],
+          "external_peers_after": [],
+          "state_readback_available": false
+        },
+        {
+          "enabled": true,
+          "purpose": "episode",
+          "status": "request_accepted_by_owned_local_server",
+          "listener_pids_after": [
+            24908
+          ],
+          "external_peers_after": [],
+          "state_readback_available": false
+        },
+        {
+          "enabled": false,
+          "purpose": "reset_baseline",
+          "status": "request_accepted_by_owned_local_server",
+          "listener_pids_after": [
+            24908
+          ],
+          "external_peers_after": [],
+          "state_readback_available": false
+        },
+        {
+          "enabled": true,
+          "purpose": "episode",
+          "status": "request_accepted_by_owned_local_server",
+          "listener_pids_after": [
+            24908
+          ],
+          "external_peers_after": [],
+          "state_readback_available": false
+        },
+        {
+          "enabled": false,
+          "purpose": "reset_baseline",
+          "status": "request_accepted_by_owned_local_server",
+          "listener_pids_after": [
+            24908
+          ],
+          "external_peers_after": [],
+          "state_readback_available": false
+        },
+        {
+          "enabled": true,
+          "purpose": "episode",
+          "status": "request_accepted_by_owned_local_server",
+          "listener_pids_after": [
+            24908
+          ],
+          "external_peers_after": [],
+          "state_readback_available": false
+        },
+        {
+          "enabled": false,
+          "purpose": "reset_baseline",
+          "status": "request_accepted_by_owned_local_server",
+          "listener_pids_after": [
+            24908
+          ],
+          "external_peers_after": [],
+          "state_readback_available": false
+        },
+        {
+          "enabled": true,
+          "purpose": "episode",
+          "status": "request_accepted_by_owned_local_server",
+          "listener_pids_after": [
+            24908
+          ],
+          "external_peers_after": [],
+          "state_readback_available": false
+        },
+        {
+          "enabled": false,
+          "purpose": "reset_baseline",
+          "status": "request_accepted_by_owned_local_server",
+          "listener_pids_after": [
+            24908
+          ],
+          "external_peers_after": [],
+          "state_readback_available": false
+        },
+        {
+          "enabled": true,
+          "purpose": "episode",
+          "status": "request_accepted_by_owned_local_server",
+          "listener_pids_after": [
+            24908
+          ],
+          "external_peers_after": [],
+          "state_readback_available": false
+        },
+        {
+          "enabled": false,
+          "purpose": "reset_baseline",
+          "status": "request_accepted_by_owned_local_server",
+          "listener_pids_after": [
+            24908
+          ],
+          "external_peers_after": [],
+          "state_readback_available": false
+        },
+        {
+          "enabled": true,
+          "purpose": "episode",
+          "status": "request_accepted_by_owned_local_server",
+          "listener_pids_after": [
+            24908
+          ],
+          "external_peers_after": [],
+          "state_readback_available": false
+        },
+        {
+          "enabled": false,
+          "purpose": "reset_baseline",
+          "status": "request_accepted_by_owned_local_server",
+          "listener_pids_after": [
+            24908
+          ],
+          "external_peers_after": [],
+          "state_readback_available": false
+        },
+        {
+          "enabled": true,
+          "purpose": "episode",
+          "status": "request_accepted_by_owned_local_server",
+          "listener_pids_after": [
+            24908
+          ],
+          "external_peers_after": [],
+          "state_readback_available": false
+        },
+        {
+          "enabled": false,
+          "purpose": "reset_baseline",
+          "status": "request_accepted_by_owned_local_server",
+          "listener_pids_after": [
+            24908
+          ],
+          "external_peers_after": [],
+          "state_readback_available": false
+        },
+        {
+          "enabled": true,
+          "purpose": "episode",
+          "status": "request_accepted_by_owned_local_server",
+          "listener_pids_after": [
+            24908
+          ],
+          "external_peers_after": [],
+          "state_readback_available": false
+        },
+        {
+          "enabled": false,
+          "purpose": "reset_baseline",
+          "status": "request_accepted_by_owned_local_server",
+          "listener_pids_after": [
+            24908
+          ],
+          "external_peers_after": [],
+          "state_readback_available": false
+        },
+        {
+          "enabled": true,
+          "purpose": "episode",
+          "status": "request_accepted_by_owned_local_server",
+          "listener_pids_after": [
+            24908
+          ],
+          "external_peers_after": [],
+          "state_readback_available": false
+        },
+        {
+          "enabled": false,
+          "purpose": "reset_baseline",
+          "status": "request_accepted_by_owned_local_server",
+          "listener_pids_after": [
+            24908
+          ],
+          "external_peers_after": [],
+          "state_readback_available": false
+        },
+        {
+          "enabled": true,
+          "purpose": "episode",
+          "status": "request_accepted_by_owned_local_server",
+          "listener_pids_after": [
+            24908
+          ],
+          "external_peers_after": [],
+          "state_readback_available": false
+        },
+        {
+          "enabled": false,
+          "purpose": "reset_baseline",
+          "status": "request_accepted_by_owned_local_server",
+          "listener_pids_after": [
+            24908
+          ],
+          "external_peers_after": [],
+          "state_readback_available": false
+        },
+        {
+          "enabled": true,
+          "purpose": "episode",
+          "status": "request_accepted_by_owned_local_server",
+          "listener_pids_after": [
+            24908
+          ],
+          "external_peers_after": [],
+          "state_readback_available": false
+        },
+        {
+          "enabled": false,
+          "purpose": "reset_baseline",
+          "status": "request_accepted_by_owned_local_server",
+          "listener_pids_after": [
+            24908
+          ],
+          "external_peers_after": [],
+          "state_readback_available": false
+        },
+        {
+          "enabled": true,
+          "purpose": "episode",
+          "status": "request_accepted_by_owned_local_server",
+          "listener_pids_after": [
+            24908
+          ],
+          "external_peers_after": [],
+          "state_readback_available": false
+        },
+        {
+          "enabled": false,
+          "purpose": "dispose_baseline",
+          "status": "request_accepted_by_owned_local_server",
+          "listener_pids_after": [
+            24908
+          ],
+          "external_peers_after": [],
+          "state_readback_available": false
+        }
+      ],
+      "shutdown_attempted": true,
+      "listener_absence_verified": true,
+      "external_peers_at_disposal": [],
+      "error": null,
+      "required_mode_requests_accepted": true,
+      "episode_exclusive_checks": 3044,
+      "ownership_failures": [],
+      "disposal_mode_request": {
+        "enabled": false,
+        "purpose": "dispose_baseline",
+        "status": "request_accepted_by_owned_local_server",
+        "listener_pids_after": [
+          24908
+        ],
+        "external_peers_after": [],
+        "state_readback_available": false
+      }
+    },
+    "errors": [],
+    "isolation_verified": true,
+    "initial_actor_inventory": {
+      "status": "success",
+      "count": 85,
+      "actor_ids": [
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108
+      ],
+      "type_counts": {
+        "spectator": 1,
+        "traffic.speed_limit.30": 7,
+        "traffic.speed_limit.60": 2,
+        "traffic.speed_limit.90": 2,
+        "traffic.stop": 20,
+        "traffic.traffic_light": 38,
+        "traffic.unknown": 15
+      }
+    }
+  },
+  "completed_utc": "2026-11-30T12:44:46.249337+00:00",
+  "results_summary_path": "results\\carla_marl\\m224\\qmix_town03_bounded_20261130_v1\\results_summary.json"
+}

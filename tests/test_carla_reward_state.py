@@ -108,6 +108,8 @@ class FakeVehicle:
 
 
 class FakeSensor:
+    def __init__(self, actor_id=100):
+        self.id = actor_id
     def listen(self, _callback):
         pass
 
@@ -167,7 +169,8 @@ class FakeWorld:
         return vehicle
 
     def spawn_actor(self, _blueprint, _transform, attach_to=None):
-        sensor = FakeSensor()
+        sensor = FakeSensor(self.next_actor_id)
+        self.next_actor_id += 1
         self.actors.append(sensor)
         return sensor
 
@@ -216,6 +219,24 @@ def test_real_carla_env_reset_and_two_steps_initialize_reward_state(monkeypatch)
     fake_carla.command = SimpleNamespace(DestroyActor=lambda actor_id: actor_id)
     monkeypatch.setitem(sys.modules, "carla", fake_carla)
     carla_env = importlib.import_module("envs.carla_env")
+    class FakeLease:
+        port = 18000
+        tm = FakeTrafficManager()
+        def __init__(self):
+            self.calls = []
+        def set_synchronous_mode(self, enabled, *, purpose):
+            self.calls.append((bool(enabled), purpose))
+            return {"requested": bool(enabled), "purpose": purpose}
+        def verify_exclusive(self):
+            return {"verified": True}
+        def dispose(self):
+            return {"status": "success", "verified": True}
+    fake_lease = FakeLease()
+    monkeypatch.setattr(
+        carla_env.TrafficManagerLease,
+        "acquire",
+        classmethod(lambda cls, client, port, **kwargs: fake_lease),
+    )
     env = carla_env.CarlaMultiAgentEnv(
         town="Town03", n_agents=2, reset_traffic_lights=False
     )

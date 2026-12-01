@@ -70,12 +70,22 @@ def test_selection_summary_reads_environment_selected_scores():
             "missing_slots": 0,
             "strategy": "nearest_k",
             "selected_scores": [4.0, 7.5],
+            "candidate_ids": [101, 102, 103],
+            "candidate_count": 3,
+            "selected_group_size": 2,
+            "selection_seed": 401,
+            "radius_m": 25.0,
         }
     }
     summary = selection_summary_from_info(info)
     assert summary["scores"] == [4.0, 7.5]
     assert summary["selected_ids"] == [101, 102]
     assert summary["pool_size"] == 3
+    assert summary["candidate_ids"] == [101, 102, 103]
+    assert summary["candidate_count"] == 3
+    assert summary["selected_group_size"] == 2
+    assert summary["selection_seed"] == 401
+    assert summary["radius_m"] == 25.0
 
 
 def test_selection_summary_preserves_empty_selected_scores():

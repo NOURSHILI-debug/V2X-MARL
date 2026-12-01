@@ -232,4 +232,5 @@ class LearnedSelector:
             records=tuple(item[4] for item in chosen) + (None,) * (k - take),
             scores=tuple(item[0] for item in chosen) + (None,) * (k - take),
             pool_size=len(validated),
+            candidate_ids=tuple(item[1] for item in validated),
         )
