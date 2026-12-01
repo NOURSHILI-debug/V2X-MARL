@@ -1,18 +1,20 @@
 """Paired teammate-grouping experiment runner for Milestone 9.
 
 Additive infrastructure. Creates a fresh CARLA environment per episode,
-applies explicit per-episode seeds (scenario/selection/V2X), runs both
-strategies under equivalent scenario configuration with the identical
-deterministic observation-conditioned controller, and logs standardized
-artifacts under results/milestone9/.
+applies explicit per-episode seeds (scenario/selection/V2X), runs every
+strategy under equivalent scenario configuration with the identical
+deterministic controller, and logs standardized artifacts. The controller is
+either the observation heuristic (infrastructure pilots) or one frozen
+VDN/QMIX/MAPPO checkpoint (the study).
 
-Safety: does not launch large experiments by default. A single pilot pair is
-executed only when explicitly requested via CLI flags.
+Safety: nothing runs by default. ``--pilot`` runs one pair and ``--run-all``
+runs every configured pair. Runs in held-out towns need a frozen protocol.
 """
 
 from __future__ import annotations
 
 import argparse
+from itertools import permutations
 import json
 import math
 import random
@@ -21,6 +23,7 @@ import traceback
 from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 import numpy as np
@@ -62,6 +65,13 @@ from scripts.milestone9.logging import (
     utc_now_iso,
     v2x_received_from_info,
 )
+from marl.carla_adapter import inactive_agents
+from scripts.milestone9.protocol import (
+    ProtocolError,
+    authorize_paired_run,
+    check_selector_provenance,
+    resolve_path,
+)
 from scripts.milestone9.validate_pair import validate_pair
 
 # CARLA-dependent imports are performed lazily inside runtime functions.
@@ -93,8 +103,11 @@ def _goal_snapshot(goal: Any) -> tuple[Optional[Dict[str, float]], Optional[Dict
 def _route_points(route: Any) -> List[Dict[str, float]]:
     points = []
     for wp in route or []:
-        if hasattr(wp, "x") and hasattr(wp, "y"):
-            points.append({"x": float(wp.x), "y": float(wp.y), "z": float(getattr(wp, "z", 0.0))})
+        # A real carla.Waypoint has no x/y; its position is transform.location.
+        location = wp if hasattr(wp, "x") else _safe_attr(_safe_attr(wp, "transform"), "location")
+        if location is not None and hasattr(location, "x") and hasattr(location, "y"):
+            points.append({"x": float(location.x), "y": float(location.y),
+                           "z": float(getattr(location, "z", 0.0))})
         elif isinstance(wp, Mapping):
             points.append({
                 "x": float(wp.get("x", 0.0)),
@@ -378,6 +391,53 @@ def _candidate_slot_actor_ids(
     return ids + [None] * (M_CANDIDATES - len(ids))
 
 
+def _ego_location(env: Any, agent_id: str) -> Any:
+    """Return a copy of an agent's current position, or None if unavailable."""
+    vehicle = (getattr(env, "vehicles", None) or {}).get(agent_id)
+    get_location = getattr(vehicle, "get_location", None)
+    if callable(get_location):
+        location = get_location()
+    else:
+        get_transform = getattr(vehicle, "get_transform", None)
+        location = _safe_attr(get_transform() if callable(get_transform) else None, "location")
+    if location is None or not all(hasattr(location, key) for key in ("x", "y")):
+        return None
+    return SimpleNamespace(x=float(location.x), y=float(location.y))
+
+
+def summarize_grouping(step_rows: Sequence[Mapping[str, Any]]) -> Dict[str, Any]:
+    """Summarize candidate availability and realized group size for an episode.
+
+    Only agents that were still driving count. The first decision is reported
+    separately: no message can have arrived at reset, so its pool is empty
+    under every strategy.
+    """
+    active = [
+        row for row in step_rows
+        if row.get("decision_active") and row.get("selected_count") is not None
+    ]
+    rows = [row for row in active if not row.get("cold_start")]
+    sizes = [int(row["selected_count"]) for row in rows]
+    pools = [int(row["candidate_pool_size"] or 0) for row in rows]
+
+    def mean(values: Sequence[float]) -> Optional[float]:
+        return float(np.mean(values)) if values else None
+
+    return {
+        "decisions": len(rows),
+        "cold_start_decisions": len(active) - len(rows),
+        "mean_group_size": mean(sizes),
+        "mean_candidate_count": mean(pools),
+        "candidate_availability": mean([pool > 0 for pool in pools]),
+        "selection_frequency": mean([size > 0 for size in sizes]),
+        "group_size_counts": {str(size): sizes.count(size) for size in (0, 1, 2)},
+        "candidate_count_counts": {
+            **{str(count): pools.count(count) for count in (0, 1, 2)},
+            "3+": sum(pool >= 3 for pool in pools),
+        },
+    }
+
+
 def _extract_observation_summary(
     obs: Any,
     *,
@@ -437,6 +497,8 @@ def build_controller(cfg: Milestone9Config):
     mod = __import__(module_name, fromlist=[class_name])
     cls = getattr(mod, class_name)
     params = dict(cfg.controller.parameters)
+    if cfg.controller.is_marl:
+        params["checkpoint_path"] = str(resolve_path(params["checkpoint_path"]))
     return cls(**params)
 
 
@@ -467,6 +529,7 @@ def create_env(cfg: Milestone9Config, strategy: str, scenario_seed: int, selecti
         selection_mode=strategy,
         selection_k=int(cfg.environment.selection_k),
         selection_radius_m=float(cfg.environment.selection_radius_m),
+        group_size_control=cfg.environment.group_size_control,
         selection_seed=int(selection_seed),
         candidate_source=cfg.environment.candidate_source,
         v2x_config=build_v2x_config(cfg),
@@ -482,12 +545,16 @@ def create_env(cfg: Milestone9Config, strategy: str, scenario_seed: int, selecti
 
 def _load_learned_selector(cfg: Milestone9Config):
     """Verify and load the explicitly frozen checkpoint and provenance."""
+    return load_verified_selector(cfg.learned_selector)
+
+
+def load_verified_selector(learned):
+    """Load a trained selector after checking both hashes and its provenance."""
     from grouping import LearnedSelector
 
-    learned = cfg.learned_selector
     learned.validate(required=True)
-    checkpoint = Path(learned.checkpoint_path).resolve()
-    provenance = Path(learned.provenance_path).resolve()
+    checkpoint = resolve_path(learned.checkpoint_path).resolve()
+    provenance = resolve_path(learned.provenance_path).resolve()
     for path, expected, label in (
         (checkpoint, learned.checkpoint_sha256, "checkpoint"),
         (provenance, learned.provenance_sha256, "training provenance"),
@@ -502,6 +569,8 @@ def _load_learned_selector(cfg: Milestone9Config):
     if provenance_record.get("status") != "trained" or provenance_record.get("evaluation_data_used") is not False:
         raise ValueError("learned_k provenance must declare trained status and evaluation_data_used=false")
     selector = LearnedSelector.load(checkpoint)
+    if not np.any(selector.weights):
+        raise ValueError("learned_k checkpoint is untrained: every feature weight is zero")
     return selector, {
         "strategy": "learned_k",
         "checkpoint_path": str(checkpoint),
@@ -570,10 +639,14 @@ def run_episode(
         "episode_id": ep_id,
         "pair_id": p_id,
         "strategy": strategy,
+        # The full training history is stored once, in metadata/learned_selector.json.
         "selector_provenance": (
-            _load_learned_selector(cfg)[1] if strategy == "learned_k" and learned_selector_override is None
+            {key: value for key, value in _load_learned_selector(cfg)[1].items()
+             if key != "training_provenance"}
+            if strategy == "learned_k" and learned_selector_override is None
             else {"strategy": strategy, "source": "training_vector_override" if learned_selector_override is not None else "configured_baseline"}
         ),
+        "group_size_control": cfg.environment.group_size_control,
         "episode_index": int(episode_index),
         "scenario_seed": int(scenario_seed),
         "selection_seed": selection_seed,
@@ -654,8 +727,13 @@ def run_episode(
             decision_obs = obs
             decision_selections = {}
             decision_v2x = {}
+            decision_inactive = set(inactive_agents(env))
+            # The selection used these positions. After the step, the vehicles
+            # have moved, so a later position could reorder the slots.
+            decision_locations = {}
             for aid in episode_record["agents_order"]:
                 decision_v2x[aid] = _decision_v2x_received(env, aid)
+                decision_locations[aid] = _ego_location(env, aid)
             for aid, selected in getattr(env, "_last_selection", {}).items():
                 if selected is None:
                     continue
@@ -671,25 +749,34 @@ def run_episode(
                     "scores": list(selected.scores),
                     "selection_seed": getattr(env, "selection_seed", selection_seed),
                     "radius_m": getattr(getattr(env, "_selector", None), "radius_m", None),
+                    "size_cap": selected.size_cap,
                     "records": selected.selected_records(),
                 }
             actions: Dict[str, int] = {}
             masks: Dict[str, Any] = {}
-            for aid in episode_record["agents_order"]:
-                a_obs = decision_obs.get(aid)
-                mask = None
-                try:
-                    # derive mask from env if available for logging accuracy
-                    env_masks = env.action_masks()
-                    mask = env_masks.get(aid)
-                except Exception:
-                    mask = None
-                masks[aid] = mask
-                actions[aid] = (
-                    int(controller.act(a_obs, action_mask=mask))
-                    if a_obs is not None
-                    else 0
+            if hasattr(controller, "act_team"):
+                # A MARL policy needs every agent at once. Errors are not
+                # hidden: a missing mask must fail the episode, not weaken it.
+                masks = dict(env.action_masks())
+                actions = controller.act_team(
+                    episode_record["agents_order"], decision_obs, masks, decision_inactive
                 )
+            else:
+                for aid in episode_record["agents_order"]:
+                    a_obs = decision_obs.get(aid)
+                    mask = None
+                    try:
+                        # derive mask from env if available for logging accuracy
+                        env_masks = env.action_masks()
+                        mask = env_masks.get(aid)
+                    except Exception:
+                        mask = None
+                    masks[aid] = mask
+                    actions[aid] = (
+                        int(controller.act(a_obs, action_mask=mask))
+                        if a_obs is not None
+                        else 0
+                    )
 
             obs, rewards, terminated, truncated, info = env.step(actions)
             info = dict(info or {})
@@ -708,21 +795,18 @@ def run_episode(
                 if recv is None:
                     recv = v2x_received_from_info(pa)
                 selected_records = sel.get("records", [])
-                vehicle = getattr(env, "vehicles", {}).get(aid)
-                get_location = getattr(vehicle, "get_location", None)
-                if callable(get_location):
-                    ego_location = get_location()
-                else:
-                    get_transform = getattr(vehicle, "get_transform", None)
-                    transform = get_transform() if callable(get_transform) else None
-                    ego_location = _safe_attr(transform, "location")
-                slot_ids = _candidate_slot_actor_ids(selected_records, ego_location)
+                slot_ids = _candidate_slot_actor_ids(selected_records, decision_locations[aid])
                 step_rows.append({
                     "episode_id": ep_id,
                     "pair_id": p_id,
                     "strategy": strategy,
                     "step": int(info.get("steps", step_idx)),
                     "agent_id": aid,
+                    "decision_active": aid not in decision_inactive,
+                    "cold_start": step_idx == 1,
+                    "group_size_control": cfg.environment.group_size_control,
+                    "size_cap": sel.get("size_cap"),
+                    "route_progress": _safe_float(pa.get("route_progress")),
                     "action": int(actions.get(aid, 0)),
                     "action_mask": list(masks.get(aid)) if masks.get(aid) is not None else None,
                     "selected_candidate_ids": sel.get("selected_ids", []),
@@ -765,8 +849,13 @@ def run_episode(
         ending_reason = derive_ending_reason(info, getattr(env, "max_steps", cfg.environment.max_steps))
         team_terminated = bool(terminated) and all(bool(value) for value in terminated.values())
         team_truncated = bool(truncated) and all(bool(value) for value in truncated.values())
+        final_agents = [
+            (info.get("per_agent") or {}).get(aid) or {} for aid in episode_record["agents_order"]
+        ]
+        progress = [_safe_float(agent.get("route_progress")) for agent in final_agents]
         episode_record.update({
             "execution_status": "success",
+            "grouping_metrics": summarize_grouping(step_rows),
             "termination": {
                 "ended": True,
                 "team_terminated": team_terminated,
@@ -786,6 +875,14 @@ def run_episode(
                 "min_ttc_s": _safe_float(info.get("min_ttc")),
                 "jerk_mps3": _safe_float(info.get("jerk")),
                 "duration_steps": int(info.get("steps", 0)),
+                # Mean distance covered along the route. Never mixed with the
+                # all-or-nothing share of agents that reached their goal.
+                "route_progress": (
+                    float(np.mean(progress)) if progress and None not in progress else None
+                ),
+                "agent_goal_fraction": float(
+                    np.mean([bool(agent.get("goal_reached")) for agent in final_agents])
+                ),
             },
             "communication_metrics": {
                 "v2x_episode": info.get("v2x"),
@@ -858,7 +955,9 @@ def run_episode(
                         row[k] = json.dumps(v, sort_keys=True, default=str)
                 csv_rows.append(row)
             fieldnames = list(csv_rows[0].keys()) if csv_rows else [
-                "episode_id", "pair_id", "strategy", "step", "agent_id", "action", "action_mask",
+                "episode_id", "pair_id", "strategy", "step", "agent_id", "decision_active",
+                "cold_start", "group_size_control", "size_cap", "route_progress",
+                "action", "action_mask",
                 "grouping_strategy", "candidate_ids", "candidate_pool_size", "selected_candidate_ids",
                 "selected_scores", "selection_seed", "selection_radius_m", "selected_count",
                 "selected_group_size", "missing_slots",
@@ -945,13 +1044,31 @@ def run_episode(
 def choose_strategy_order(strategies: Sequence[str], rng: random.Random, counterbalanced: bool, pair_index: int) -> List[str]:
     strategies = list(strategies)
     if counterbalanced:
-        # Deterministic alternation/counterbalance by pair index.
-        return strategies if (pair_index % 2 == 0) else list(reversed(strategies))
+        # Cycle through every order. Two strategies simply alternate. With
+        # three, reversing the list would always run the middle one second.
+        orders = list(permutations(strategies))
+        return list(orders[pair_index % len(orders)])
     if rng is not None:
         shuffled = list(strategies)
         rng.shuffle(shuffled)
         return shuffled
     return strategies
+
+
+MAX_PAIR_ATTEMPTS = 3
+MAX_CONSECUTIVE_FAILED_PAIRS = 2
+
+
+def _failed_to_run(pair_record: Mapping[str, Any]) -> bool:
+    """True if any episode of a pair could not be run or saved.
+
+    Only such pairs may be retried, because this does not depend on how well
+    anyone drove. A pair that ran but failed validation is never repeated.
+    """
+    episodes = pair_record.get("episodes") or {}
+    return not episodes or any(
+        episode.get("execution_status") != "success" for episode in episodes.values()
+    )
 
 
 def run_paired_experiment(
@@ -963,22 +1080,55 @@ def run_paired_experiment(
     strategy_order_seed: int = 0,
     counterbalance_order: bool = True,
     layout: Optional[ExperimentLayout] = None,
+    pilot: bool = False,
+    resume: bool = False,
 ) -> Dict[str, Any]:
+    """Run every requested pair and save it as soon as it finishes.
+
+    With ``resume=True``, an existing experiment with the same configuration
+    continues. Finished pairs are kept and pairs that failed to run are
+    retried, up to ``MAX_PAIR_ATTEMPTS`` times. If the experiment does not
+    exist yet, it is started.
+    """
     cfg = cfg.validate() if not isinstance(cfg, Milestone9Config) else cfg
-    if "learned_k" in cfg.strategies:
-        _load_learned_selector(cfg)  # fail before creating output or touching CARLA
-    if experiment_id is None:
-        experiment_id = make_experiment_id(cfg.to_dict(), label=cfg.experiment_label)
-    if layout is None:
-        layout = ExperimentLayout(Path(results_root), experiment_id)
-    # Explicitly mark running state and persist config/metadata.
-    layout.update_status("running", experiment_id=experiment_id, phase="start")
-    layout.save_manifest()
-    cfg_path = layout.paths["metadata"] / "config.json"
-    atomic_write_json(cfg_path, cfg.to_dict())
-    layout.register_file(cfg_path, "config")
+    if pairs is None:
+        pairs = [(int(s), int(ep)) for s in cfg.seeds.scenario_seeds for ep in range(cfg.episodes_per_seed)]
+    if not pairs:
+        raise ValueError("At least one pair (scenario_seed, episode_index) is required")
+    # Every check below runs before any output is created or CARLA is used.
+    frozen = authorize_paired_run(cfg, pairs, pilot=pilot)
+    learned_identity = None
     if "learned_k" in cfg.strategies:
         _, learned_identity = _load_learned_selector(cfg)
+        if frozen is not None:
+            check_selector_provenance(frozen, cfg, learned_identity["training_provenance"])
+    # One controller is reused for all episodes and strategies.
+    controller = build_controller(cfg)
+    if experiment_id is None:
+        if resume:
+            raise ValueError("resuming needs an explicit experiment_id")
+        experiment_id = make_experiment_id(cfg.to_dict(), label=cfg.experiment_label)
+    resuming = False
+    if layout is None:
+        existing = Path(results_root) / experiment_id / "metadata" / "config.json"
+        resuming = bool(resume and existing.is_file())
+        if resuming:
+            saved = json.loads(existing.read_text(encoding="utf-8"))
+            if saved != json.loads(json.dumps(cfg.to_dict())):
+                raise ValueError(
+                    f"cannot resume {experiment_id}: its saved configuration is different"
+                )
+            layout = ExperimentLayout.reopen(Path(results_root), experiment_id)
+        else:
+            layout = ExperimentLayout(Path(results_root), experiment_id)
+    # Explicitly mark running state and persist config/metadata.
+    layout.update_status("running", experiment_id=experiment_id, phase="resume" if resuming else "start")
+    layout.save_manifest()
+    cfg_path = layout.paths["metadata"] / "config.json"
+    if not resuming:
+        atomic_write_json(cfg_path, cfg.to_dict())
+        layout.register_file(cfg_path, "config")
+    if learned_identity is not None and not resuming:
         selector_path = layout.paths["metadata"] / "learned_selector.json"
         atomic_write_json(selector_path, learned_identity)
         layout.register_file(selector_path, "learned_selector_provenance", extra={
@@ -988,25 +1138,31 @@ def run_paired_experiment(
         })
     layout.save_manifest()
 
-    if pairs is None:
-        pairs = [(int(s), int(ep)) for s in cfg.seeds.scenario_seeds for ep in range(cfg.episodes_per_seed)]
-    if not pairs:
-        raise ValueError("At least one pair (scenario_seed, episode_index) is required")
-
     order_rng = random.Random(int(strategy_order_seed))
-    # Single controller instance reused for all episodes/strategies with identical params.
-    controller = build_controller(cfg)
-
     pair_results = []
-    episodes = []
+    consecutive_failures = 0
     interrupted = False
     fatal_error = None
     try:
         for pair_index, (scenario_seed, episode_index) in enumerate(pairs):
             p_id = make_pair_id(experiment_id, scenario_seed, episode_index)
+            # Drawn even for pairs that are kept, so resuming cannot change
+            # the order used by later pairs.
             order = choose_strategy_order(cfg.strategies, order_rng, counterbalance_order, pair_index)
+            attempt = 1
+            if resuming:
+                saved_path = layout.paths["summaries"] / f"{p_id}.json"
+                if saved_path.is_file():
+                    saved_pair = json.loads(saved_path.read_text(encoding="utf-8"))
+                    if (not _failed_to_run(saved_pair)
+                            or int(saved_pair.get("attempt", 1)) >= MAX_PAIR_ATTEMPTS):
+                        pair_results.append(saved_pair)
+                        continue
+                attempt = layout.set_aside_pair(p_id) + 1
+            episodes = []
             pair_record: Dict[str, Any] = {
                 "pair_id": p_id,
+                "attempt": attempt,
                 "scenario_seed": int(scenario_seed),
                 "episode_index": int(episode_index),
                 "strategy_order": list(order),
@@ -1057,6 +1213,12 @@ def run_paired_experiment(
             atomic_write_json(pair_path, pair_record)
             layout.register_file(pair_path, "pair_summary", extra={"pair_id": p_id})
             layout.save_manifest()
+            consecutive_failures = consecutive_failures + 1 if _failed_to_run(pair_record) else 0
+            if consecutive_failures >= MAX_CONSECUTIVE_FAILED_PAIRS and pair_index + 1 < len(pairs):
+                raise RuntimeError(
+                    f"{consecutive_failures} pairs in a row failed to run, so CARLA may have "
+                    "stopped. Restart CARLA, then run the same command with --resume."
+                )
     except Exception as e:
         interrupted = True
         fatal_error = f"{type(e).__name__}: {e}"
@@ -1064,7 +1226,7 @@ def run_paired_experiment(
         all_pairs_processed = len(pair_results) == len(pairs)
         pairs_valid = sum(1 for p in pair_results if p.get("valid_for_analysis"))
         all_pairs_valid = all_pairs_processed and pairs_valid == len(pairs) and len(pairs) > 0
-        all_episode_success = all(ep.get("execution_status") == "success" for ep in episodes) if episodes else False
+        all_episode_success = bool(pair_results) and not any(_failed_to_run(p) for p in pair_results)
         summary = {
             "experiment_id": experiment_id,
             "created_utc": utc_now_iso(),
@@ -1072,7 +1234,8 @@ def run_paired_experiment(
             "config": cfg.to_dict(),
             "pairs_requested": [{"scenario_seed": s, "episode_index": e} for s, e in pairs],
             "pairs": pair_results,
-            "episodes_count": len(episodes),
+            "episodes_count": sum(len(p.get("episodes") or {}) for p in pair_results),
+            "pairs_failed_to_run": sum(1 for p in pair_results if _failed_to_run(p)),
             "pairs_processed": len(pair_results),
             "pairs_valid_for_analysis": pairs_valid,
             "all_pairs_processed": all_pairs_processed,
@@ -1109,17 +1272,26 @@ def run_paired_experiment(
 
 
 def _parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="Run paired teammate-grouping episodes (pilot only when explicitly requested).")
+    p = argparse.ArgumentParser(
+        description="Run paired teammate-grouping episodes. Choose --pilot, --run-all or --dry-run-config."
+    )
     p.add_argument("--config-json", type=str, default=None, help="Path to Milestone9Config JSON. Defaults to baseline config.")
     p.add_argument("--results-root", type=str, default=str(DEFAULT_RESULTS_ROOT), help="Results root (default results/milestone9).")
     p.add_argument("--experiment-id", type=str, default=None, help="Explicit experiment ID (must not exist/non-empty).")
-    p.add_argument("--pilot", action="store_true", help="Run exactly one small pilot pair (requires explicit intent).")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--pilot", action="store_true", help="Run exactly one small pilot pair (requires explicit intent).")
+    mode.add_argument("--run-all", action="store_true", help="Run every pair in the configuration (long; needs CARLA).")
+    mode.add_argument("--dry-run-config", action="store_true", help="Validate and print resolved config/pair plan, do not run CARLA.")
+    p.add_argument("--resume", action="store_true",
+                   help="With --run-all and --experiment-id: continue that experiment, or start it if it does not exist.")
     p.add_argument("--scenario-seed", type=int, default=7, help="Scenario seed for pilot pair.")
     p.add_argument("--episode-index", type=int, default=0, help="Episode index for pilot pair.")
     p.add_argument("--strategy-order-seed", type=int, default=0, help="Seed for strategy-order randomization when not counterbalanced.")
     p.add_argument("--randomize-order", action="store_true", help="Randomize strategy order instead of counterbalancing.")
-    p.add_argument("--dry-run-config", action="store_true", help="Validate and print resolved config/pair plan, do not run CARLA.")
-    return p.parse_args(argv)
+    args = p.parse_args(argv)
+    if args.resume and not (args.run_all and args.experiment_id):
+        p.error("--resume needs --run-all and --experiment-id")
+    return args
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -1133,8 +1305,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     pairs = None
     if args.pilot:
         pairs = [(int(args.scenario_seed), int(args.episode_index))]
-    elif not args.dry_run_config:
-        print("Refusing to run: no explicit pilot requested. Use --pilot for one pair, or --dry-run-config to inspect.", file=sys.stderr)
+    elif not (args.dry_run_config or args.run_all):
+        print("Refusing to run: choose --pilot (one pair), --run-all (every pair) or --dry-run-config.", file=sys.stderr)
         return 2
 
     if args.dry_run_config:
@@ -1146,16 +1318,27 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(json.dumps(plan, indent=2, default=str))
         return 0
 
-    summary = run_paired_experiment(
-        cfg,
-        experiment_id=args.experiment_id,
-        results_root=Path(args.results_root),
-        pairs=pairs,
-        strategy_order_seed=int(args.strategy_order_seed),
-        counterbalance_order=not bool(args.randomize_order),
-    )
-    print(json.dumps({"experiment_id": summary.get("experiment_id"), "pairs_valid_for_analysis": summary.get("pairs_valid_for_analysis"), "episodes_count": summary.get("episodes_count")}, indent=2))
-    return 0
+    try:
+        summary = run_paired_experiment(
+            cfg,
+            experiment_id=args.experiment_id,
+            results_root=Path(args.results_root),
+            pairs=pairs,
+            strategy_order_seed=int(args.strategy_order_seed),
+            counterbalance_order=not bool(args.randomize_order),
+            pilot=bool(args.pilot),
+            resume=bool(args.resume),
+        )
+    except ProtocolError as exc:
+        print(f"Protocol error: {exc}", file=sys.stderr)
+        return 2
+    print(json.dumps({key: summary.get(key) for key in (
+        "experiment_id", "pairs_processed", "pairs_valid_for_analysis",
+        "pairs_failed_to_run", "episodes_count", "fatal_error",
+    )}, indent=2))
+    # Invalid pairs are kept as evidence and excluded by the analysis, so only
+    # an unfinished experiment counts as a failed command.
+    return 0 if summary.get("all_pairs_processed") else 1
 
 
 if __name__ == "__main__":

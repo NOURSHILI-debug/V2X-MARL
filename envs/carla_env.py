@@ -92,7 +92,7 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
                  v2x_broadcasters="cavs_and_background",
                  learned_selector=None,
                  spawn_mode="default", spawn_cluster_max_distance=45.0,
-                 max_steps=None):
+                 max_steps=None, group_size_control="natural"):
         self.town = self._validate_town(town)
         self.n_agents = n_agents
         self.agents = [f"cav_{i}" for i in range(n_agents)]
@@ -121,6 +121,7 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
             selection_seed=selection_seed,
             learned_selector=learned_selector,
             selection_radius_m=selection_radius_m,
+            group_size_control=group_size_control,
         )
 
         # ---- candidate source configuration --------------------------------
@@ -281,19 +282,26 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
         return {int(actor.id) for actor in actors if hasattr(actor, "id")} & set(actor_ids)
 
     # ---- configuration helpers (also used by CARLA-free tests) -----------
-    def _configure_selection(self, selection_mode, selection_k, selection_seed, learned_selector=None, selection_radius_m=25.0):
+    def _configure_selection(self, selection_mode, selection_k, selection_seed,
+                             learned_selector=None, selection_radius_m=25.0,
+                             group_size_control="natural"):
         """Validate and store the teammate-selection configuration.
 
         ``selection_mode="legacy"`` (default) keeps the existing behaviour: the
         full eligible candidate pool is passed straight to build_observation.
         Any other mode routes candidates through a grouping selector first.
+        ``group_size_control`` is described in ``grouping.make_selector``.
         """
         self.selection_mode = selection_mode
         self.selection_k = int(selection_k)
         self.selection_seed = selection_seed
         if self.selection_k < 1:
             raise ValueError("selection_k must be >= 1")
-        self._selector = make_selector(selection_mode, learned_selector=learned_selector, radius_m=selection_radius_m)
+        self.group_size_control = group_size_control
+        self._selector = make_selector(
+            selection_mode, learned_selector=learned_selector,
+            radius_m=selection_radius_m, group_size_control=group_size_control,
+        )
         # Explicit Generator for reproducible random selection; never the
         # global NumPy RNG. reset(seed=...) controls CARLA/background
         # randomness separately from selection_seed.
@@ -318,7 +326,25 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
             "selected_scores": list(selection.scores),
             "selection_seed": self.selection_seed,
             "radius_m": getattr(self._selector, "radius_m", None),
+            "group_size_control": getattr(self, "group_size_control", "natural"),
+            "size_cap": selection.size_cap,
         }
+
+    def _apply_episode_seeds(self, selection_seed=None, v2x_seed=None):
+        """Start this episode's selection and V2X random streams from given seeds.
+
+        With explicit seeds, an episode no longer depends on the episodes that
+        ran before it in the same environment. ``None`` keeps the previous
+        behaviour: the selection stream continues, and the channel replays its
+        construction seed.
+        """
+        if selection_seed is not None:
+            self.selection_seed = int(selection_seed)
+            self._selection_rng = np.random.default_rng(self.selection_seed)
+        if v2x_seed is not None:
+            self._v2x_seed = int(v2x_seed)
+            if getattr(self, "_v2x_channel", None) is not None:
+                self._v2x_channel.reset(seed=self._v2x_seed)
 
     def _configure_candidate_source(
         self,
@@ -879,7 +905,9 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
         )
 
     # ---- API --------------------------------------------------------------
-    def reset(self, seed=None, town=None):
+    def reset(self, seed=None, town=None, *, selection_seed=None, v2x_seed=None):
+        """Start an episode. See ``_apply_episode_seeds`` for the optional seeds."""
+        self._apply_episode_seeds(selection_seed, v2x_seed)
         if seed is not None:
             self.seed = seed
         if town is not None:
@@ -1049,6 +1077,9 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
                     self, "spawn_cluster_max_distance", None
                 ),
                 "route_applied": bool(all(self.route_applied.values())),
+                "selection_seed": getattr(self, "selection_seed", None),
+                "v2x_seed": getattr(self, "_v2x_seed", None),
+                "group_size_control": getattr(self, "group_size_control", "natural"),
                 "per_agent": {
                     agent_id: {"route_applied": applied}
                     for agent_id, applied in self.route_applied.items()
@@ -1168,11 +1199,31 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
             stuck_step_limit=STUCK_STEPS,
             stuck_grace_steps=STUCK_GRACE_STEPS,
         )
+        # A time limit is not a real end state: learners still need the true
+        # last observation to estimate what would have followed. Record it
+        # before the agents are marked finished and zero-filled below.
+        final_observation = None
+        final_inactive_agents = []
+        if result.truncated and not result.terminated:
+            final_inactive_agents = [
+                agent_id for agent_id in self.agents
+                if self.finished.get(agent_id, False)
+            ]
+            final_observation = self._get_obs()
+
         for agent_id in self.agents:
             if result.terminated or result.truncated:
                 self.finished[agent_id] = True
 
-        obs = self._get_obs()
+        if final_observation is None:
+            obs = self._get_obs()
+        else:
+            # Every agent is finished now. Zero-fill directly: another full
+            # pass would advance the V2X channel twice in one decision step.
+            obs = {
+                agent_id: self._finished_agent_observation(agent_id)
+                for agent_id in self.agents
+            }
         rewards = {}
         reward_terms = {}
         for agent_id in self.agents:
@@ -1240,8 +1291,12 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
             ending_reason=result.reason,
         )
         info["team_reward"] = float(team_reward)
+        if final_observation is not None:
+            info["final_observation"] = final_observation
+            info["final_inactive_agents"] = final_inactive_agents
         candidate_source = getattr(self, "candidate_source", "ground_truth")
         for agent_id in self.agents:
+            info["per_agent"][agent_id]["route_progress"] = self._route_progress(agent_id)
             info["per_agent"][agent_id]["reward_terms"] = reward_terms[agent_id]
             acceleration_longitudinal, jerk = step_kinematics.get(agent_id, (0.0, 0.0))
             info["per_agent"][agent_id]["a_long"] = float(acceleration_longitudinal)
@@ -1271,6 +1326,26 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
                 "episode": self._v2x_channel.episode_stats(),
             }
         return obs, rewards, terminated, truncated, info
+
+    def _route_progress(self, agent_id):
+        """Fraction of the start-to-goal route covered so far, in [0, 1].
+
+        This is distance along the route, unlike ``goal_reached``, which is all
+        or nothing. The goal lies ``GOAL_MARGIN`` before the end of the route.
+        """
+        if self.reached.get(agent_id, False):
+            return 1.0
+        route = self.route.get(agent_id) or []
+        length = sum(
+            route[index - 1].transform.location.distance(
+                route[index].transform.location
+            ) for index in range(1, len(route))
+        )
+        goal_arc = length - GOAL_MARGIN
+        if goal_arc <= 0.0:
+            return 0.0
+        covered = float(self.previous_route_arc.get(agent_id, 0.0))
+        return float(min(1.0, max(0.0, covered / goal_arc)))
 
     def _update_goal_and_stuck(self):
         for a, v in self.vehicles.items():
@@ -1770,6 +1845,18 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
             "action_mask": mask,
         }
 
+    def _finished_agent_observation(self, agent_id):
+        """Return a finished agent's zero observation and drop its stale metadata.
+
+        A finished agent makes no selection, so keeping its last one would
+        count it as an active grouping decision on every later step.
+        """
+        for cache_name in ("_last_candidate_meta", "_last_selection"):
+            cache = getattr(self, cache_name, None)
+            if cache is not None:
+                cache.pop(agent_id, None)
+        return np.zeros(OBS_DIM, dtype=np.float32)
+
     def _get_obs(self, advance_v2x=True):
         observations = {}
         # Step the V2X channel exactly once per decision step (not per agent,
@@ -1787,11 +1874,7 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
             self._last_received = received
         for agent_id in self.agents:
             if self.finished.get(agent_id, False):
-                observations[agent_id] = np.zeros(self.obs_dim, dtype=np.float32)
-                self._last_candidate_meta.pop(agent_id, None)
-                last_selection = getattr(self, "_last_selection", None)
-                if last_selection is not None:
-                    last_selection.pop(agent_id, None)
+                observations[agent_id] = self._finished_agent_observation(agent_id)
                 continue
             data = self._extract_observation_inputs(agent_id, received=received)
             observations[agent_id] = build_observation(

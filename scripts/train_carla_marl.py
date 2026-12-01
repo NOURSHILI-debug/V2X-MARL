@@ -1,4 +1,10 @@
-"""Train one existing VDN/QMIX/MAPPO learner in CARLA; dry-run is CARLA-free."""
+"""Train one existing VDN/QMIX/MAPPO learner in CARLA; dry-run is CARLA-free.
+
+Training, validation and Town03 evaluation use separate seeds. Validation picks
+one checkpoint for every training seed, and each of them is evaluated, so
+differences between seeds stay visible. This script never runs the held-out
+towns: use the paired runner after the protocol is frozen.
+"""
 
 from __future__ import annotations
 
@@ -7,6 +13,7 @@ import csv
 import hashlib
 import json
 from pathlib import Path
+import random
 import shutil
 import subprocess
 import sys
@@ -16,11 +23,28 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from envs.towns import SUPPORTED_TOWNS, validate_town
-from marl.carla_adapter import CarlaMARLAdapter
+from envs.towns import validate_town
+from marl.carla_adapter import CarlaMARLAdapter, inactive_agents
+from scripts.milestone9.config import LearnedSelectorConfig, stable_seed
+from scripts.milestone9.logging import atomic_write_json
+from scripts.milestone9.protocol import RUNTIME_SOURCES, content_sha256
+
+SELECTION_MODES = ("nearest_k", "fixed_radius_k", "random_k", "learned_k")
+# Failed evaluation episodes in a row after which CARLA is assumed to have stopped.
+MAX_CONSECUTIVE_FAILURES = 3
 
 
-def validate_training_config(config: dict, *, repo_root: str | Path = ".") -> dict:
+class RunStopped(RuntimeError):
+    """The run cannot continue now, but it can be resumed later."""
+
+    def __init__(self, status: str, message: str):
+        super().__init__(message)
+        self.status = status
+
+
+def validate_training_config(
+    config: dict, *, repo_root: str | Path = ".", resume: bool = False
+) -> dict:
     algorithm = config.get("algorithm")
     if algorithm not in {"vdn", "qmix", "mappo"}:
         raise ValueError("algorithm must be vdn, qmix, or mappo")
@@ -49,8 +73,28 @@ def validate_training_config(config: dict, *, repo_root: str | Path = ".") -> di
     eval_scenarios_per_town = config.get("evaluation_scenarios_per_town")
     if eval_scenarios_per_town is not None and len(evaluation) != int(eval_scenarios_per_town):
         raise ValueError("evaluation seed count must match evaluation_scenarios_per_town")
-    if config.get("selection_mode") != "nearest_k" or config.get("selection_k") != 2:
-        raise ValueError("MARL reproduction protocol fixes the existing nearest_k, k=2 observation treatment")
+    selection_mode = config.get("selection_mode")
+    if selection_mode not in SELECTION_MODES or config.get("selection_k") != 2:
+        raise ValueError(f"selection_mode must be one of {SELECTION_MODES} with selection_k=2")
+    if selection_mode != "nearest_k" and config.get("grouping_study") is not True:
+        raise ValueError(
+            "MARL reproduction protocol fixes the existing nearest_k, k=2 observation treatment; "
+            "training one policy per selector is a separate study and needs grouping_study=true"
+        )
+    if selection_mode == "learned_k":
+        LearnedSelectorConfig(**config.get("learned_selector", {})).validate(required=True)
+    if float(config.get("selection_radius_m", 25.0)) != 25.0:
+        raise ValueError("selection_radius_m must be 25.0")
+    if config.get("run_heldout_evaluation"):
+        raise ValueError(
+            "training never evaluates held-out towns; use scripts.milestone9.study "
+            "and the paired runner after the protocol is frozen"
+        )
+    interval = config.get("checkpoint_interval_steps")
+    if interval is not None and (isinstance(interval, bool) or not isinstance(interval, int) or interval < 1):
+        raise ValueError("checkpoint_interval_steps must be a positive integer")
+    if not 0.0 < float(config.get("minimum_validation_complete_fraction", 1.0)) <= 1.0:
+        raise ValueError("minimum_validation_complete_fraction must be in (0, 1]")
     if config.get("spawn_mode", "cluster") != "cluster":
         raise ValueError("scenario spawn_mode must be cluster")
     if float(config.get("spawn_cluster_max_distance_m", 45.0)) != 45.0:
@@ -68,13 +112,22 @@ def validate_training_config(config: dict, *, repo_root: str | Path = ".") -> di
     if algorithm == "mappo" and config.get("rollout_steps", total_steps + 1) > total_steps:
         raise ValueError("rollout_steps must not exceed total_steps in the bounded run")
     output = Path(repo_root) / config.get("output_dir", "")
-    if not config.get("output_dir") or output.exists():
-        raise ValueError(f"output_dir must be explicit and not already exist: {output}")
+    if not config.get("output_dir"):
+        raise ValueError("output_dir must be explicit")
+    if resume and not (output / "run_state.json").is_file():
+        raise ValueError(f"nothing to resume in {output}")
+    if not resume and output.exists():
+        raise ValueError(
+            f"output_dir must not already exist: {output}. "
+            "Use --resume to continue an interrupted run."
+        )
     return {"algorithm": algorithm, "town": config["town"], "training_seeds": train,
             "validation_seeds": validation, "evaluation_towns": config["evaluation_towns"],
             "observation_dim": 56, "action_count": 6,
             "central_state_dim": 224 if algorithm in {"qmix", "mappo"} else None,
             "town03_evaluation_seeds": town03_evaluation,
+            "heldout_towns_evaluated_by_training": False,
+            "selection_mode": selection_mode,
             "evaluation_scenarios_per_town": len(evaluation),
             "total_steps_per_training_seed": total_steps,
             "checkpoint_selection_rule": config["checkpoint_selection_rule"],
@@ -124,96 +177,124 @@ def _scenario_signature(env, reset_info):
     return signature, hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
-def _validate_checkpoint(learner, env, adapter, seeds, algorithm, *, town="Town03", max_retries=0):
-    results = []
+def _episode_seeds(*parts) -> dict:
+    """Return selection and V2X seeds that depend only on the episode's identity.
+
+    The algorithm and checkpoint are deliberately left out, so every policy
+    meets the same random selections and channel in the same episode.
+    """
+    return {
+        "selection_seed": stable_seed("carla_marl", *parts, "selection"),
+        "v2x_seed": stable_seed("carla_marl", *parts, "v2x"),
+    }
+
+
+def _reset(env, *, seed, town, seeds):
+    observations, reset_info = env.reset(seed=int(seed), town=town, **seeds)
+    if reset_info.get("route_applied") is not True:
+        raise RuntimeError("route_applied was false during reset")
+    return observations, reset_info
+
+
+def _team_outcome(final_info, agent_ids, *, truncated) -> dict:
+    """Return episode-level driving results from the last step's info."""
+    per_agent = final_info.get("per_agent", {}) or {}
+    agents = [per_agent.get(agent) or {} for agent in agent_ids]
+    at_goal = sum(bool(agent.get("goal_reached")) for agent in agents) / len(agent_ids)
+    progress = [agent.get("route_progress") for agent in agents]
+    collision = bool(final_info.get("collision", False)) or any(
+        bool(agent.get("collision")) for agent in agents)
+    timeout = bool(truncated)
+    success = bool(final_info.get("success", False))
+    return {
+        "team_success": success,
+        # Historical column name. It has always meant "share of agents that
+        # reached their goal"; use route_progress for distance covered.
+        "route_completion_fraction": float(at_goal),
+        "agent_goal_fraction": float(at_goal),
+        "route_progress": None if None in progress else float(np.mean(progress)),
+        "collision": collision,
+        "timeout": timeout,
+        "outcome": ("success" if success else "collision" if collision
+                    else "timeout" if timeout else "other"),
+    }
+
+
+def _evaluate_episode(learner, env, adapter, seed, algorithm, town) -> dict:
+    """Run one greedy episode. Simulator errors propagate to the caller."""
+    from marl.checkpoints import greedy_actions
+
+    observations, reset_info = _reset(
+        env, seed=seed, town=town, seeds=_episode_seeds("evaluation", town, int(seed)))
+    signature, signature_sha256 = _scenario_signature(env, reset_info)
+    current = adapter.pack(observations, env.action_masks(), inactive_agents=inactive_agents(env))
+    evidence = _count_selection_evidence(())
+    total, steps = 0.0, 0
+    terminated = truncated = off_road = stuck = False
+    info = {}
+    while steps < env.max_steps and not (terminated or truncated):
+        for key, value in _count_selection_evidence(
+                getattr(env, "_last_selection", {}).values()).items():
+            evidence[key] += value
+        actions = greedy_actions(algorithm, learner, current.observations, current.action_masks)
+        observations, _, term, trunc, info = env.step(adapter.action_dict(actions))
+        per_agent = [(info.get("per_agent", {}) or {}).get(agent) or {} for agent in adapter.agent_ids]
+        off_road = off_road or any(bool(agent.get("off_road")) for agent in per_agent)
+        stuck = stuck or any(bool(agent.get("stuck")) or agent.get("stop_reason") == "stuck"
+                             for agent in per_agent)
+        total += adapter.team_reward(info)
+        steps += 1
+        terminated, truncated = adapter.episode_flags(term, trunc)
+        current = adapter.pack(observations, env.action_masks(), inactive_agents=inactive_agents(env))
+    ended = terminated or truncated
+    return {
+        "seed": int(seed), "town": town,
+        "scenario_signature": json.dumps(signature, sort_keys=True, separators=(",", ":")),
+        "scenario_signature_sha256": signature_sha256,
+        "status": "complete" if ended else "incomplete",
+        "reason": None if ended else "horizon reached without shared team boundary",
+        "team_reward_total": float(total), "steps": steps,
+        **_team_outcome(info, adapter.agent_ids, truncated=truncated),
+        "off_road": bool(off_road), "stuck": bool(stuck),
+        "collision_severity": None, "collision_severity_recorded": False,
+        **evidence,
+    }
+
+
+def _evaluate_seeds(learner, env, adapter, seeds, algorithm, *, town="Town03",
+                    max_retries=0, previous_rows=()):
+    """Evaluate every seed, reusing rows that already completed.
+
+    A row is only repeated when its episode could not be run, so the results
+    themselves can never trigger a repeat.
+    """
+    finished = {row["seed"]: row for row in previous_rows if row["status"] == "complete"}
+    rows, consecutive_failures = [], 0
     for seed in seeds:
-        reset_error = None
-        observations = None
-        retries = 0
-        while retries <= int(max_retries):
-            try:
-                observations, reset_info = env.reset(seed=int(seed), town=town)
-                if reset_info.get("route_applied") is not True:
-                    raise RuntimeError("route_applied was false during validation reset")
-                reset_error = None
-                break
-            except Exception as exc:
-                reset_error = f"{type(exc).__name__}: {exc}"
-                if retries >= int(max_retries):
-                    break
-                retries += 1
-        if reset_error is not None:
-            results.append({"seed": int(seed), "status": "excluded", "reason": reset_error,
-                            "team_reward_total": None, "steps": 0, "town": town, "retries": retries,
-                            "team_success": None, "route_completion_fraction": None,
-                            "collision": None, "timeout": None, "outcome": "excluded",
-                            "candidate_decisions": 0, "candidate_pool_available_steps": 0,
-                            "candidate_pool_size_0": 0, "candidate_pool_size_1": 0,
-                            "candidate_pool_size_2": 0, "candidate_pool_size_3_plus": 0,
-                            "group_size_0": 0, "group_size_1": 0, "group_size_2": 0})
+        if int(seed) in finished:
+            rows.append(finished[int(seed)])
             continue
-        scenario_signature, scenario_signature_sha256 = _scenario_signature(env, reset_info)
-        current = adapter.pack(observations, env.action_masks())
-        total = 0.0
-        steps = 0
-        ended = False
-        final_info = {}
-        any_collision = False
-        any_off_road = False
-        any_stuck = False
-        collision_severity = None
-        selection_evidence = _count_selection_evidence(())
-        while steps < env.max_steps:
-            step_evidence = _count_selection_evidence(
-                getattr(env, "_last_selection", {}).values())
-            for key, value in step_evidence.items():
-                selection_evidence[key] += value
-            if algorithm == "mappo":
-                actions = learner.act(current.observations, current.action_masks, deterministic=True)
-            else:
-                actions = learner.act(current.observations, current.action_masks, epsilon=0.0)
-            next_dict, _, terminated, truncated, info = env.step(adapter.action_dict(actions))
-            final_info = info or {}
-            step_agents = final_info.get("per_agent", {}) or {}
-            any_collision = any_collision or bool(final_info.get("collision", False)) or any(
-                bool((step_agents.get(agent) or {}).get("collision")) for agent in adapter.agent_ids)
-            any_off_road = any_off_road or bool(final_info.get("off_road", False)) or any(
-                bool((step_agents.get(agent) or {}).get("off_road")) for agent in adapter.agent_ids)
-            any_stuck = any_stuck or bool(final_info.get("stuck", False)) or any(
-                bool((step_agents.get(agent) or {}).get("stuck")) or
-                (step_agents.get(agent) or {}).get("stop_reason") == "stuck"
-                for agent in adapter.agent_ids)
-            current = adapter.pack(next_dict, env.action_masks())
-            total += adapter.team_reward(info)
-            term, trunc = adapter.episode_flags(terminated, truncated)
-            steps += 1
-            if term or trunc:
-                ended = True
+        row = None
+        for attempt in range(int(max_retries) + 1):
+            try:
+                row = _evaluate_episode(learner, env, adapter, seed, algorithm, town)
+            except Exception as exc:
+                row = {"seed": int(seed), "town": town, "status": "excluded",
+                       "reason": f"{type(exc).__name__}: {exc}", "steps": 0,
+                       "team_reward_total": None, "outcome": "excluded",
+                       **_count_selection_evidence(())}
+            row["retries"] = attempt
+            if row["status"] != "excluded":
                 break
-        per_agent = final_info.get("per_agent", {}) or {}
-        completion = sum(bool((per_agent.get(agent) or {}).get("goal_reached"))
-                         for agent in adapter.agent_ids) / len(adapter.agent_ids)
-        collision = any_collision or bool(final_info.get("collision", False)) or any(
-            bool((per_agent.get(agent) or {}).get("collision")) for agent in adapter.agent_ids
-        )
-        timeout = bool(trunc) or final_info.get("ending_reason") == "timeout"
-        success = bool(final_info.get("success", False))
-        outcome = "success" if success else "collision" if collision else "timeout" if timeout else "other"
-        results.append({
-            "seed": int(seed), "town": town,
-            "scenario_signature": json.dumps(scenario_signature, sort_keys=True, separators=(",", ":")),
-            "scenario_signature_sha256": scenario_signature_sha256,
-            "status": "complete" if ended else "incomplete",
-            "reason": None if ended else "horizon reached without shared team boundary",
-            "team_reward_total": float(total), "steps": steps, "retries": retries,
-            "team_success": success, "route_completion_fraction": float(completion),
-            "collision": collision, "timeout": bool(timeout), "outcome": outcome,
-            "off_road": bool(any_off_road), "stuck": bool(any_stuck),
-            "collision_severity": collision_severity,
-            "collision_severity_recorded": False,
-            **selection_evidence,
-        })
-    return results
+        rows.append(row)
+        consecutive_failures = consecutive_failures + 1 if row["status"] == "excluded" else 0
+        if consecutive_failures >= MAX_CONSECUTIVE_FAILURES:
+            raise RunStopped(
+                "interrupted",
+                f"{consecutive_failures} evaluation episodes in a row failed, so CARLA may "
+                f"have stopped (last error: {row['reason']})",
+            )
+    return rows
 
 
 def _make_learner(config, device):
@@ -237,19 +318,6 @@ def _make_learner(config, device):
                         ppo_epochs=config["ppo_epochs"], minibatch_size=config["minibatch_size"],
                         seed=config["seed"], device=device)
     return learner
-
-
-def _load_learner_checkpoint(algorithm, path, device="cpu"):
-    if algorithm == "vdn":
-        from marl.vdn import VDN
-        return VDN.from_checkpoint(path, device=device)
-    if algorithm == "qmix":
-        from marl.qmix import QMIX
-        return QMIX.from_checkpoint(path, device=device)
-    if algorithm == "mappo":
-        from marl.mappo import MAPPO
-        return MAPPO.from_checkpoint(path, device=device)
-    raise ValueError(f"unsupported algorithm {algorithm!r}")
 
 
 def _write_csv(path, rows, fieldnames):
@@ -320,292 +388,445 @@ def _code_provenance(repo_root: Path) -> dict:
         ).stdout.strip())
     except Exception:
         revision, dirty = None, None
-    source_paths = [
-        "scripts/train_carla_marl.py", "marl/carla_adapter.py",
-        "marl/vdn.py", "marl/qmix.py", "marl/mappo.py",
-        "envs/carla_env.py", "envs/reward.py", "envs/termination.py",
-        "envs/obs_builder.py", "envs/v2x_channel.py", "envs/v2x_adapter.py",
-        "grouping/base.py", "grouping/radius.py", "grouping/random_sel.py",
-        "grouping/learned_sel.py", "scripts/milestone9/config.py",
-    ]
+    source_paths = ("scripts/train_carla_marl.py", "marl/buffers.py", *RUNTIME_SOURCES)
     return {
         "git_revision": revision,
         "working_tree_dirty": dirty,
+        # Line endings are normalized, so hashes match between computers.
         "source_sha256": {
-            rel: _hash(repo_root / rel) for rel in source_paths
+            rel: content_sha256(repo_root / rel) for rel in source_paths
             if (repo_root / rel).is_file()
         },
     }
 
 
-def _run(config, *, device="cpu"):
-    import torch
-    from envs.carla_env import CarlaMultiAgentEnv
-    from marl.buffers import ReplayBuffer
-    from marl.qmix import QMIXReplayBuffer
-    from marl.mappo import RolloutBuffer
-    from scripts.milestone9.run_paired import build_v2x_config
-    from scripts.milestone9.config import Milestone9Config
+TRAINING_FIELDS = [
+    "algorithm", "training_seed", "episode", "scenario_seed", "total_steps",
+    "steps", "status", "team_reward_total", "team_success", "route_completion_fraction",
+    "agent_goal_fraction", "route_progress", "collision", "timeout", "outcome",
+    "retries", "updates", "exclusion_reason",
+    "candidate_decisions", "candidate_pool_available_steps",
+    "candidate_pool_size_0", "candidate_pool_size_1", "candidate_pool_size_2",
+    "candidate_pool_size_3_plus", "group_size_0", "group_size_1", "group_size_2",
+]
+EVALUATION_FIELDS = [
+    "algorithm", "checkpoint_training_seed", "checkpoint_total_steps", "selected_checkpoint",
+    "seed", "town", "status", "reason", "retries", "steps", "team_reward_total",
+    "team_success", "route_completion_fraction", "agent_goal_fraction", "route_progress",
+    "collision", "collision_severity", "collision_severity_recorded", "off_road", "stuck",
+    "timeout", "outcome", "scenario_signature", "scenario_signature_sha256",
+    "candidate_decisions", "candidate_pool_available_steps",
+    "candidate_pool_size_0", "candidate_pool_size_1", "candidate_pool_size_2",
+    "candidate_pool_size_3_plus", "group_size_0", "group_size_1", "group_size_2",
+]
 
+
+def select_checkpoints(checkpoints, *, required_complete: int) -> dict:
+    """Return the best eligible checkpoint of each training seed.
+
+    Only validation results are used. A checkpoint needs enough completed
+    validation episodes; otherwise one lucky episode could win. Ties go to the
+    earlier checkpoint.
+    """
+    selected: dict = {}
+    for item in checkpoints:
+        if item["validation_mean"] is None or item["validation_complete_count"] < required_complete:
+            continue
+        best = selected.get(item["training_seed"])
+        if best is None or (item["validation_mean"], -item["total_steps"]) > (
+                best["validation_mean"], -best["total_steps"]):
+            selected[item["training_seed"]] = item
+    return selected
+
+
+class _TrainingRun:
+    """One training run and the files it writes."""
+
+    def __init__(self, config, output: Path, record: dict, env, device: str):
+        self.config, self.output, self.record = config, output, record
+        self.env, self.device = env, device
+        self.algorithm = config["algorithm"]
+        self.adapter = CarlaMARLAdapter(list(env.agents))
+
+    # -- saving ------------------------------------------------------------
+    def save(self) -> None:
+        """Save the tables, then the state that a resumed run starts from."""
+        record = self.record
+        _write_csv(self.output / "training_metrics.csv", record["episodes"], TRAINING_FIELDS)
+        _write_csv(self.output / "validation_metrics.csv", record["validation_rows"], EVALUATION_FIELDS)
+        if record["town03_evaluation"]:
+            _write_csv(self.output / "town03_evaluation.csv",
+                       record["town03_evaluation"], EVALUATION_FIELDS)
+        atomic_write_json(self.output / "run_state.json", record)
+
+    def checkpoint_path(self, item) -> Path:
+        return self.output / Path(item["path"]).name
+
+    # -- checkpoints and validation ------------------------------------------
+    def _validate(self, item) -> None:
+        """Validate a saved checkpoint, filling in any episodes that failed to run."""
+        from marl.checkpoints import load_learner_checkpoint
+
+        key = (item["training_seed"], item["total_steps"])
+        previous, others = [], []
+        for row in self.record["validation_rows"]:
+            row_key = (row["checkpoint_training_seed"], row["checkpoint_total_steps"])
+            (previous if row_key == key else others).append(row)
+        learner = load_learner_checkpoint(
+            self.algorithm, self.checkpoint_path(item), device=self.device)
+        item["load_test_passed"] = True
+        rows = _evaluate_seeds(
+            learner, self.env, self.adapter, self.config["validation_seeds"], self.algorithm,
+            max_retries=self.config["max_episode_retries"], previous_rows=previous)
+        returns = [row["team_reward_total"] for row in rows if row["status"] == "complete"]
+        item["validation_mean"] = float(np.mean(returns)) if returns else None
+        item["validation_complete_count"] = len(returns)
+        self.record["validation_rows"] = others + [
+            {**row, "algorithm": self.algorithm, "checkpoint_training_seed": key[0],
+             "checkpoint_total_steps": key[1], "selected_checkpoint": False}
+            for row in rows]
+
+    def validate_pending(self) -> None:
+        """Validate every checkpoint whose validation is missing or unfinished."""
+        for item in self.record["checkpoints"]:
+            if item["validation_complete_count"] < len(self.config["validation_seeds"]):
+                self._validate(item)
+                self.save()
+
+    def _save_checkpoint(self, learner, train_seed: int, total_steps: int, *, final: bool) -> None:
+        """Save a checkpoint without validating it.
+
+        Validation happens after the training seed is recorded as finished. If
+        CARLA then stops, only validation is repeated, not hours of training.
+        """
+        suffix = "" if final else f"_step{total_steps}"
+        path = self.output / f"{self.algorithm}_seed{train_seed}{suffix}.pt"
+        learner.save(path)
+        self.record["checkpoints"].append({
+            "path": str(path), "sha256": _hash(path), "training_seed": int(train_seed),
+            "total_steps": int(total_steps), "final": bool(final), "validation_mean": None,
+            "validation_complete_count": 0, "load_test_passed": False})
+
+    # -- training ------------------------------------------------------------
+    def _make_buffer(self):
+        config = self.config
+        if self.algorithm == "vdn":
+            from marl.buffers import ReplayBuffer
+            return ReplayBuffer(config["replay_capacity"], 4, 56, 6)
+        if self.algorithm == "qmix":
+            from marl.qmix import QMIXReplayBuffer
+            return QMIXReplayBuffer(config["replay_capacity"], 4, 56, 224, 6)
+        from marl.mappo import RolloutBuffer
+        return RolloutBuffer(config["rollout_steps"] * 4, 4, 56, 224, 6)
+
+    def _act(self, learner, current, total_steps):
+        """Return exploratory training actions and MAPPO's log-probs and value."""
+        if self.algorithm == "mappo":
+            return learner.act_with_info(current.observations, current.action_masks, current.state)
+        config = self.config
+        decay_steps = max(1, int(config["epsilon_fraction"] * config["total_steps"]))
+        epsilon = max(float(config["epsilon_end"]), 1.0 - min(1.0, total_steps / decay_steps))
+        return learner.act(current.observations, current.action_masks, epsilon=epsilon), None, None
+
+    def _learn(self, learner, buffer, current, acted, reward, target, terminated, truncated) -> int:
+        """Store one transition, update if it is time, and return the update count."""
+        config = self.config
+        actions, log_probs, value = acted
+        if self.algorithm == "mappo":
+            buffer.add(current.observations, current.state, actions, log_probs, value, reward,
+                       current.action_masks, terminated, truncated, target.state)
+            if len(buffer) < config["rollout_steps"]:
+                return 0
+            learner.update(buffer)
+            buffer.reset()
+            return 1
+        if self.algorithm == "vdn":
+            buffer.add(current.observations, actions, reward, target.observations,
+                       terminated, target.action_masks, current.action_masks)
+        else:
+            buffer.add(current.observations, current.state, actions, reward,
+                       target.observations, target.state, terminated,
+                       target.action_masks, current.action_masks)
+        if len(buffer) < config["warmup"]:
+            return 0
+        learner.update(buffer.sample(config["batch_size"], self.device))
+        return 1
+
+    def _train_episode(self, learner, buffer, train_seed, episode, total_steps) -> dict:
+        """Run one training episode and return its table row."""
+        config, adapter, env = self.config, self.adapter, self.env
+        scenario_seed = int(train_seed) * 100000 + episode
+        row = {"algorithm": self.algorithm, "training_seed": int(train_seed), "episode": episode,
+               "scenario_seed": scenario_seed, "total_steps": total_steps, "steps": 0,
+               "status": "excluded", "team_reward_total": None, "updates": 0,
+               "exclusion_reason": None}
+        observations = None
+        for attempt in range(int(config["max_episode_retries"]) + 1):
+            row["retries"] = attempt
+            try:
+                observations, _ = _reset(
+                    env, seed=scenario_seed, town="Town03",
+                    seeds=_episode_seeds("training", int(train_seed), episode))
+                break
+            except Exception as exc:
+                row["exclusion_reason"] = f"{type(exc).__name__}: {exc}"
+        if observations is None:
+            return row
+        row["exclusion_reason"] = None
+
+        current = adapter.pack(observations, env.action_masks(), inactive_agents=inactive_agents(env))
+        evidence = _count_selection_evidence(())
+        ep_return, steps = 0.0, 0
+        terminated = truncated = False
+        info, error = {}, None
+        while total_steps < int(config["total_steps"]) and not (terminated or truncated):
+            for key, value in _count_selection_evidence(
+                    getattr(env, "_last_selection", {}).values()).items():
+                evidence[key] += value
+            acted = self._act(learner, current, total_steps)
+            # Only simulator errors are tolerated. A learner error is a bug and
+            # must stop the run, not be recorded as a failed episode.
+            try:
+                observations, _, term, trunc, step_info = env.step(adapter.action_dict(acted[0]))
+                masks = env.action_masks()
+                reward = adapter.team_reward(step_info)
+                flags = adapter.episode_flags(term, trunc)
+                following = adapter.pack(observations, masks, inactive_agents=inactive_agents(env))
+            except Exception as exc:
+                error = f"{type(exc).__name__}: {exc}"
+                break
+            info, (terminated, truncated) = step_info, flags
+            target = adapter.transition_target(
+                following, info, masks, truncated=truncated and not terminated)
+            row["updates"] += self._learn(
+                learner, buffer, current, acted, reward, target, terminated, truncated)
+            current = following
+            total_steps += 1
+            steps += 1
+            ep_return += reward
+        if error is not None and self.algorithm == "mappo":
+            buffer.mark_boundary()
+        row.update({
+            "total_steps": total_steps, "steps": steps, "team_reward_total": ep_return,
+            "status": ("failed" if error else "complete" if terminated or truncated
+                       else "incomplete_budget_end"),
+            "exclusion_reason": error, **evidence,
+        })
+        if info:
+            row.update(_team_outcome(info, adapter.agent_ids, truncated=truncated))
+        return row
+
+    def train_seed(self, train_seed: int) -> None:
+        """Train one independent policy and save its checkpoints."""
+        import torch
+
+        config = self.config
+        random.seed(int(train_seed))
+        np.random.seed(int(train_seed))
+        torch.manual_seed(int(train_seed))
+        learner = _make_learner(dict(config, seed=int(train_seed)), self.device)
+        buffer = self._make_buffer()
+        budget = int(config["total_steps"])
+        interval = config.get("checkpoint_interval_steps")
+        next_checkpoint = interval
+        total_steps = episode = failures = updates = 0
+        while total_steps < budget:
+            row = self._train_episode(learner, buffer, train_seed, episode, total_steps)
+            self.record["episodes"].append(row)
+            _write_csv(self.output / "training_metrics.csv", self.record["episodes"], TRAINING_FIELDS)
+            episode += 1
+            total_steps = row["total_steps"]
+            updates += row["updates"]
+            print(f"[{self.algorithm} seed {train_seed}] episode {row['episode']} "
+                  f"steps {total_steps}/{budget} {row['status']} "
+                  f"return={row['team_reward_total']}", flush=True)
+            if row["status"] in ("failed", "excluded"):
+                failures += 1
+                if failures > int(config.get("max_excluded_episodes_per_seed", 3)):
+                    raise RunStopped(
+                        "training_failed_exclusion_limit",
+                        f"{failures} training episodes failed for seed {train_seed} "
+                        f"(last error: {row['exclusion_reason']})")
+            if interval and next_checkpoint <= total_steps < budget:
+                self._save_checkpoint(learner, train_seed, total_steps, final=False)
+                while next_checkpoint <= total_steps:
+                    next_checkpoint += interval
+        if self.algorithm == "mappo" and len(buffer):
+            learner.update(buffer)
+            buffer.reset()
+            updates += 1
+        self._save_checkpoint(learner, train_seed, total_steps, final=True)
+        self.record["training_updates"] += updates
+        self.record["completed_training_seeds"].append(int(train_seed))
+
+    # -- selection and evaluation ----------------------------------------------
+    def select(self) -> dict:
+        """Choose one checkpoint per training seed from validation results only."""
+        config, record = self.config, self.record
+        self.validate_pending()
+        required = int(np.ceil(len(config["validation_seeds"])
+                               * float(config.get("minimum_validation_complete_fraction", 1.0))))
+        selected = select_checkpoints(record["checkpoints"], required_complete=required)
+        missing = [seed for seed in config["training_seeds"] if int(seed) not in selected]
+        if missing:
+            raise RunStopped(
+                "validation_failed",
+                f"no checkpoint of training seeds {missing} completed {required} validation episodes")
+        record["selected_checkpoints_by_training_seed"] = {}
+        for seed, item in selected.items():
+            target = self.output / f"selected_{self.algorithm}_seed{seed}.pt"
+            shutil.copy2(self.checkpoint_path(item), target)
+            record["selected_checkpoints_by_training_seed"][str(seed)] = {
+                **item, "source_path": item["path"], "path": str(target), "sha256": _hash(target)}
+        for row in record["validation_rows"]:
+            chosen = selected[row["checkpoint_training_seed"]]
+            row["selected_checkpoint"] = row["checkpoint_total_steps"] == chosen["total_steps"]
+        # The single best policy is kept for existing tools. It is not used to
+        # estimate performance, because picking the best seed is optimistic.
+        best = max(selected.values(), key=lambda item: (item["validation_mean"], -item["training_seed"]))
+        frozen = self.output / f"selected_{self.algorithm}.pt"
+        shutil.copy2(self.checkpoint_path(best), frozen)
+        record.update({
+            "selected_checkpoint": str(frozen),
+            "selected_checkpoint_sha256": _hash(frozen),
+            "selected_training_seed": best["training_seed"],
+            "checkpoint_selection_rule": config["checkpoint_selection_rule"],
+            "checkpoint_selection_required_complete": required,
+            "checkpoint_selection_candidates": [
+                {key: item[key] for key in ("training_seed", "total_steps", "validation_mean",
+                                            "validation_complete_count")}
+                | {"selected": selected[item["training_seed"]] is item}
+                for item in record["checkpoints"]],
+        })
+        return selected
+
+    def evaluate(self, selected: dict) -> None:
+        """Evaluate every training seed's selected policy in Town03."""
+        from marl.checkpoints import load_learner_checkpoint
+
+        config, record = self.config, self.record
+        seeds = config.get("town03_evaluation_seeds", [])
+        for train_seed, item in selected.items():
+            previous = [row for row in record["town03_evaluation"]
+                        if row["checkpoint_training_seed"] == train_seed]
+            others = [row for row in record["town03_evaluation"]
+                      if row["checkpoint_training_seed"] != train_seed]
+            learner = load_learner_checkpoint(
+                self.algorithm, self.checkpoint_path(item), device=self.device)
+            rows = _evaluate_seeds(
+                learner, self.env, self.adapter, seeds, self.algorithm,
+                max_retries=config["max_episode_retries"], previous_rows=previous)
+            record["town03_evaluation"] = others + [
+                {**row, "algorithm": self.algorithm, "checkpoint_training_seed": train_seed,
+                 "checkpoint_total_steps": item["total_steps"], "selected_checkpoint": True}
+                for row in rows]
+            self.save()
+        complete = sum(row["status"] == "complete" for row in record["town03_evaluation"])
+        expected = len(seeds) * len(selected)
+        record["town03_evaluation_complete_count"] = complete
+        record["town03_evaluation_excluded_count"] = expected - complete
+        record["status"] = (
+            "training_validation_evaluation_complete" if expected and complete == expected
+            else "town03_evaluation_incomplete")
+
+
+def _new_record(config, output: Path, config_path: Path, provenance: dict) -> dict:
+    return {
+        "experiment_id": config.get("experiment_id", output.name),
+        "config": config, "config_path": str(config_path), "config_sha256": _hash(config_path),
+        "algorithm": config["algorithm"], "status": "running",
+        "episodes": [], "validation_rows": [], "town03_evaluation": [],
+        # Always empty: training never runs the held-out towns.
+        "heldout_evaluation": [],
+        "checkpoints": [], "completed_training_seeds": [], "training_updates": 0,
+        "resumes": [], "carla_reproduced": False, "provenance": provenance,
+    }
+
+
+def _resume_record(config, output: Path, provenance: dict) -> dict:
+    """Load a saved run and move the unfinished training seed's files aside.
+
+    Finished training seeds are kept exactly as they are. A seed that was
+    interrupted starts again from its first step, because continuing halfway
+    would need the simulator, replay buffer and random state to be restored.
+    """
+    record = json.loads((output / "run_state.json").read_text(encoding="utf-8"))
+    if record["config"] != config:
+        raise ValueError("cannot resume: the configuration is different from the saved run")
+    saved, current = record["provenance"]["source_sha256"], provenance["source_sha256"]
+    changed = sorted(path for path in set(saved) | set(current) if saved.get(path) != current.get(path))
+    if changed:
+        raise ValueError(f"cannot resume: code changed since the run started: {changed}")
+    kept = set()
+    for item in record["checkpoints"]:
+        path = output / Path(item["path"]).name
+        if not path.is_file() or _hash(path) != item["sha256"]:
+            raise ValueError(f"cannot resume: checkpoint is missing or was modified: {path}")
+        kept.add(path.name)
+    parent = output / "interrupted"
+    folder = parent / f"{sum(1 for _ in parent.iterdir()) + 1 if parent.exists() else 1:03d}"
+    folder.mkdir(parents=True)
+    for path in sorted(output.glob(f"{config['algorithm']}_seed*.pt")):
+        if path.name not in kept:
+            shutil.move(str(path), folder / path.name)
+    for name in ("provenance.json", "training_metrics.csv", "validation_metrics.csv"):
+        if (output / name).is_file():
+            shutil.copy2(output / name, folder / name)
+    record["resumes"].append({
+        "resumed_utc": datetime.now(timezone.utc).isoformat(),
+        "previous_status": record["status"],
+        "previous_failure": record.pop("failure_reason", None),
+        "set_aside": str(folder),
+    })
+    record["status"] = "running"
+    return record
+
+
+def _make_carla_env(config):
+    from envs.carla_env import CarlaMultiAgentEnv
+    from scripts.milestone9.config import Milestone9Config
+    from scripts.milestone9.run_paired import build_v2x_config, load_verified_selector
+
+    kwargs = _environment_kwargs(config, build_v2x_config(Milestone9Config()))
+    if config["selection_mode"] == "learned_k":
+        kwargs["learned_selector"], _ = load_verified_selector(
+            LearnedSelectorConfig(**config["learned_selector"]))
+    return CarlaMultiAgentEnv(**kwargs)
+
+
+def _run(config, *, device="cpu", resume=False, make_env=_make_carla_env):
+    """Train, select and evaluate. ``make_env`` lets tests use a fake simulator."""
     repo_root = Path(__file__).resolve().parents[1]
     output = Path(config["output_dir"])
-    output.mkdir(parents=True, exist_ok=False)
-    config_path = output / "config.json"
-    config_path.write_text(json.dumps(config, indent=2), encoding="utf-8")
-    record = {
-        "experiment_id": config.get("experiment_id", output.name),
-        "config": config,
-        "config_path": str(config_path),
-        "config_sha256": _hash(config_path),
-        "algorithm": config["algorithm"], "status": "running",
-        "episodes": [], "validation": [], "town03_evaluation": [],
-        "checkpoints": [], "carla_reproduced": False,
-        "provenance": _code_provenance(repo_root),
-    }
-    training_path = output / "training_metrics.csv"
-    validation_path = output / "validation_metrics.csv"
-    evaluation_path = output / "town03_evaluation.csv"
-    heldout_evaluation_path = output / "heldout_evaluation.csv"
-    all_evaluation_path = output / "evaluation_metrics.csv"
-    training_fields = [
-        "algorithm", "training_seed", "episode", "scenario_seed", "total_steps",
-        "steps", "status", "team_reward_total", "team_success", "route_completion_fraction",
-        "collision", "timeout", "outcome", "retries", "updates", "exclusion_reason",
-    ]
-    episode_eval_fields = [
-        "algorithm", "checkpoint_training_seed", "selected_checkpoint", "seed", "town",
-        "status", "reason", "retries", "steps", "team_reward_total", "team_success",
-        "route_completion_fraction", "collision", "collision_severity",
-        "collision_severity_recorded", "off_road", "stuck", "timeout", "outcome",
-        "scenario_signature", "scenario_signature_sha256",
-        "candidate_decisions", "candidate_pool_available_steps",
-        "candidate_pool_size_0", "candidate_pool_size_1", "candidate_pool_size_2",
-        "candidate_pool_size_3_plus",
-        "group_size_0", "group_size_1", "group_size_2",
-    ]
-    validation_rows = []
-    evaluation_rows = []
-    cfg_m9 = Milestone9Config()
-    v2x_cfg = build_v2x_config(cfg_m9)
+    provenance = _code_provenance(repo_root)
+    if resume:
+        record = _resume_record(config, output, provenance)
+    else:
+        output.mkdir(parents=True, exist_ok=False)
+        config_path = output / "config.json"
+        config_path.write_text(json.dumps(config, indent=2), encoding="utf-8")
+        record = _new_record(config, output, config_path, provenance)
+        atomic_write_json(output / "run_state.json", record)
+    # If a seed is interrupted, only this state is saved as resumable. The full
+    # record, including the unfinished seed, still goes to provenance.json.
+    resumable = None
     env = None
     try:
-        env = CarlaMultiAgentEnv(**_environment_kwargs(config, v2x_cfg))
-        agents = list(env.agents)
-        adapter = CarlaMARLAdapter(agents)
+        env = make_env(config)
+        run = _TrainingRun(config, output, record, env, device)
         for train_seed in config["training_seeds"]:
-            torch.manual_seed(int(train_seed))
-            np.random.seed(int(train_seed))
-            learner_config = dict(config, seed=int(train_seed))
-            learner = _make_learner(learner_config, device)
-            if config["algorithm"] == "vdn":
-                replay = ReplayBuffer(config["replay_capacity"], 4, 56, 6)
-            elif config["algorithm"] == "qmix":
-                replay = QMIXReplayBuffer(config["replay_capacity"], 4, 56, 224, 6)
-            else:
-                replay = RolloutBuffer(config["rollout_steps"] * 4, 4, 56, 224, 6)
-            total_steps = 0
-            episode = 0
-            excluded_episodes = 0
-            seed_updates = 0
-            while total_steps < int(config["total_steps"]):
-                episode_seed = int(train_seed) * 100000 + episode
-                retry = 0
-                reset_error = None
-                while True:
-                    try:
-                        obs_dict, reset_info = env.reset(seed=episode_seed, town="Town03")
-                        if reset_info.get("route_applied") is not True:
-                            raise RuntimeError("route_applied was false during training reset")
-                        break
-                    except Exception as exc:
-                        if retry >= int(config["max_episode_retries"]):
-                            reset_error = f"{type(exc).__name__}: {exc}"
-                            row = {"algorithm": config["algorithm"], "training_seed": int(train_seed),
-                                "episode": episode, "scenario_seed": episode_seed,
-                                "total_steps": total_steps, "steps": 0, "status": "excluded",
-                                "team_reward_total": None, "retries": retry,
-                                "updates": 0, "exclusion_reason": reset_error}
-                            record["episodes"].append(row)
-                            _write_csv(training_path, record["episodes"], training_fields)
-                            excluded_episodes += 1
-                            episode += 1
-                            obs_dict = None
-                            break
-                        retry += 1
-                if obs_dict is None:
-                    if excluded_episodes > int(config.get("max_excluded_episodes_per_seed", 3)):
-                        record["status"] = "training_failed_exclusion_limit"
-                        break
-                    continue
-                current = adapter.pack(obs_dict, env.action_masks())
-                ep_return = 0.0
-                ep_steps = 0
-                episode_updates = 0
-                final_info = {}
-                terminated = truncated = False
-                episode_error = None
-                while total_steps < int(config["total_steps"]):
-                    try:
-                        if config["algorithm"] == "mappo":
-                            acts, log_probs, value = learner.act_with_info(
-                                current.observations, current.action_masks, current.state)
-                        else:
-                            fraction = min(1.0, total_steps / max(1, int(config["epsilon_fraction"] * config["total_steps"])))
-                            epsilon = max(float(config["epsilon_end"]), 1.0 - fraction)
-                            acts = learner.act(current.observations, current.action_masks, epsilon=epsilon)
-                        next_dict, _, term, trunc, info = env.step(adapter.action_dict(acts))
-                        final_info = info or {}
-                        nxt = adapter.pack(next_dict, env.action_masks())
-                        reward = adapter.team_reward(info)
-                        terminated, truncated = adapter.episode_flags(term, trunc)
-                        if config["algorithm"] == "vdn":
-                            replay.add(current.observations, acts, reward, nxt.observations,
-                                       terminated, nxt.action_masks, current.action_masks)
-                            if len(replay) >= config["warmup"]:
-                                learner.update(replay.sample(config["batch_size"], device))
-                                episode_updates += 1
-                                seed_updates += 1
-                        elif config["algorithm"] == "qmix":
-                            replay.add(current.observations, current.state, acts, reward,
-                                       nxt.observations, nxt.state, terminated, nxt.action_masks,
-                                       current.action_masks)
-                            if len(replay) >= config["warmup"]:
-                                learner.update(replay.sample(config["batch_size"], device))
-                                episode_updates += 1
-                                seed_updates += 1
-                        else:
-                            replay.add(current.observations, current.state, acts,
-                                log_probs, value, reward, current.action_masks, terminated,
-                                truncated, nxt.state)
-                            if len(replay) >= config["rollout_steps"]:
-                                learner.update(replay)
-                                replay.reset()
-                                episode_updates += 1
-                                seed_updates += 1
-                        current = nxt
-                        total_steps += 1
-                        ep_steps += 1
-                        ep_return += reward
-                        if terminated or truncated:
-                            break
-                    except Exception as exc:
-                        episode_error = f"{type(exc).__name__}: {exc}"
-                        break
-                per_agent = final_info.get("per_agent", {}) or {}
-                route_fraction = (
-                    sum(bool((per_agent.get(agent) or {}).get("goal_reached")) for agent in agents) / len(agents)
-                    if per_agent else None
-                )
-                collision = bool(final_info.get("collision", False)) or any(
-                    bool((per_agent.get(agent) or {}).get("collision")) for agent in agents
-                )
-                timeout = bool(truncated) or final_info.get("ending_reason") == "timeout"
-                status = "failed" if episode_error else "complete" if terminated or truncated else "incomplete_budget_end"
-                outcome = "success" if final_info.get("success") else "collision" if collision else "timeout" if timeout else "other"
-                row = {"algorithm": config["algorithm"], "training_seed": int(train_seed),
-                    "episode": episode, "scenario_seed": episode_seed, "total_steps": total_steps,
-                    "steps": ep_steps, "status": status, "team_reward_total": ep_return,
-                    "team_success": bool(final_info.get("success", False)) if final_info else None,
-                    "route_completion_fraction": route_fraction, "collision": collision,
-                    "timeout": timeout, "outcome": outcome, "retries": retry,
-                    "updates": episode_updates, "exclusion_reason": episode_error}
-                record["episodes"].append(row)
-                _write_csv(training_path, record["episodes"], training_fields)
-                excluded_episodes += int(status == "failed")
-                episode += 1
-                if episode_error and excluded_episodes > int(config.get("max_excluded_episodes_per_seed", 3)):
-                    record["status"] = "training_failed_exclusion_limit"
-                    break
-            if record.get("status") == "training_failed_exclusion_limit":
-                break
-            if config["algorithm"] == "mappo" and len(replay):
-                learner.update(replay)
-                replay.reset()
-                seed_updates += 1
-            checkpoint = output / f"{config['algorithm']}_seed{train_seed}.pt"
-            learner.save(checkpoint)
-            loaded = _load_learner_checkpoint(config["algorithm"], checkpoint, device=device)
-            loaded_ok = loaded is not None
-            validation_rows = _validate_checkpoint(learner, env, adapter,
-                config["validation_seeds"], config["algorithm"],
-                max_retries=config["max_episode_retries"])
-            valid_returns = [row["team_reward_total"] for row in validation_rows if row["status"] == "complete"]
-            validation_mean = float(np.mean(valid_returns)) if valid_returns else None
-            record["validation"].append({"training_seed": train_seed, "episodes": validation_rows,
-                "mean_complete_team_reward_total": validation_mean,
-                "complete_count": len(valid_returns),
-                "excluded_count": sum(row["status"] != "complete" for row in validation_rows)})
-            checkpoint_info = {"path": str(checkpoint), "sha256": _hash(checkpoint),
-                "training_seed": int(train_seed), "validation_mean": validation_mean,
-                "validation_complete_count": len(valid_returns), "load_test_passed": loaded_ok}
-            record["checkpoints"].append(checkpoint_info)
-            for row in validation_rows:
-                validation_rows_flat = record.setdefault("validation_rows", [])
-                validation_rows_flat.append({**row, "algorithm": config["algorithm"],
-                    "checkpoint_training_seed": int(train_seed), "selected_checkpoint": False})
-            _write_csv(validation_path, record.get("validation_rows", []), episode_eval_fields)
-            record["training_updates"] = record.get("training_updates", 0) + seed_updates
-        eligible = [item for item in record["checkpoints"] if item["validation_mean"] is not None]
-        if record.get("status") == "training_failed_exclusion_limit":
-            eligible = []
-        if eligible:
-            selected = max(eligible, key=lambda item: (item["validation_mean"], -item["training_seed"]))
-            selected_path = Path(selected["path"])
-            frozen_path = output / f"selected_{config['algorithm']}.pt"
-            shutil.copy2(selected_path, frozen_path)
-            _load_learner_checkpoint(config["algorithm"], frozen_path, device=device)
-            record["selected_checkpoint"] = str(frozen_path)
-            record["selected_checkpoint_sha256"] = _hash(frozen_path)
-            record["selected_training_seed"] = selected["training_seed"]
-            record["checkpoint_selection_rule"] = config["checkpoint_selection_rule"]
-            record["checkpoint_selection_candidates"] = [
-                {"training_seed": item["training_seed"],
-                 "validation_mean": item["validation_mean"],
-                 "validation_complete_count": item["validation_complete_count"],
-                 "selected": item is selected}
-                for item in record["checkpoints"]
-            ]
-            for row in record.get("validation_rows", []):
-                row["selected_checkpoint"] = row["checkpoint_training_seed"] == selected["training_seed"]
-            _write_csv(validation_path, record.get("validation_rows", []), episode_eval_fields)
-            selected_learner = _load_learner_checkpoint(config["algorithm"], frozen_path, device=device)
-            eval_seeds = config.get("town03_evaluation_seeds", [])
-            town03_evaluation = _validate_checkpoint(selected_learner, env, adapter, eval_seeds,
-                config["algorithm"], town="Town03",
-                max_retries=config["max_episode_retries"])
-            heldout_evaluation = []
-            for eval_town in config.get("evaluation_towns", []):
-                heldout_evaluation.extend(_validate_checkpoint(
-                    selected_learner, env, adapter, config.get("evaluation_seeds", []),
-                    config["algorithm"], town=eval_town,
-                    max_retries=config["max_episode_retries"]))
-            record["town03_evaluation"] = town03_evaluation
-            record["heldout_evaluation"] = heldout_evaluation
-            town03_rows = [{**row, "algorithm": config["algorithm"],
-                "checkpoint_training_seed": selected["training_seed"],
-                "selected_checkpoint": True} for row in town03_evaluation]
-            heldout_rows = [{**row, "algorithm": config["algorithm"],
-                "checkpoint_training_seed": selected["training_seed"],
-                "selected_checkpoint": True} for row in heldout_evaluation]
-            evaluation_rows = town03_rows + heldout_rows
-            _write_csv(evaluation_path, town03_rows, episode_eval_fields)
-            _write_csv(heldout_evaluation_path, heldout_rows, episode_eval_fields)
-            _write_csv(all_evaluation_path, evaluation_rows, episode_eval_fields)
-            expected_evaluations = len(eval_seeds) + len(config.get("evaluation_towns", [])) * len(config.get("evaluation_seeds", []))
-            complete_evaluations = sum(row["status"] == "complete" for row in evaluation_rows)
-            record["town03_evaluation_complete_count"] = sum(
-                row["status"] == "complete" for row in town03_evaluation)
-            record["town03_evaluation_excluded_count"] = len(town03_evaluation) - record["town03_evaluation_complete_count"]
-            record["all_town_evaluation_complete_count"] = complete_evaluations
-            record["all_town_evaluation_excluded_count"] = expected_evaluations - complete_evaluations
-            record["status"] = (
-                "training_validation_evaluation_complete"
-                if expected_evaluations > 0 and complete_evaluations == expected_evaluations
-                else "town03_evaluation_incomplete"
-            )
-        else:
-            record["selected_checkpoint"] = None
-            record["status"] = "validation_failed"
+            if int(train_seed) in record["completed_training_seeds"]:
+                continue
+            resumable = json.dumps(record)
+            run.train_seed(int(train_seed))
+            resumable = None
+            run.save()
+            run.validate_pending()
+        run.evaluate(run.select())
+    except RunStopped as exc:
+        record["status"] = exc.status
+        record["failure_reason"] = str(exc)
+        print(f"Run stopped: {exc}\nRestart CARLA if needed, then run the same command with --resume.")
     except Exception as exc:
         record["status"] = "failed"
         record["failure_reason"] = f"{type(exc).__name__}: {exc}"
@@ -623,21 +844,26 @@ def _run(config, *, device="cpu"):
         record["carla_reproduced"] = bool(
             record.get("selected_checkpoint")
             and record.get("status") == "training_validation_evaluation_complete"
-            and record.get("cleanup_diagnostics", {}).get("isolation_verified") is True
+            and (record.get("cleanup_diagnostics") or {}).get("isolation_verified") is True
             and record.get("training_updates", 0) > 0
-            and any(item.get("load_test_passed") for item in record.get("checkpoints", []))
+            and all(item.get("load_test_passed") for item in record["checkpoints"])
         )
-        if not record.get("carla_reproduced") and record.get("status") == "running":
-            record["status"] = "failed"
+        if record["status"] == "running":
+            record["status"] = "interrupted"  # for example Ctrl+C
+        if resumable is None:
+            atomic_write_json(output / "run_state.json", record)
+        else:
+            state = json.loads(resumable)
+            state.update({key: record[key] for key in ("status", "failure_reason") if key in record})
+            atomic_write_json(output / "run_state.json", state)
         (output / "provenance.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
         try:
             from scripts.carla_marl_results import generate_experiment_report
             generate_experiment_report(output)
             record["results_summary_path"] = str(output / "results_summary.json")
-            (output / "provenance.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
         except Exception as exc:
             record["visualization_error"] = f"{type(exc).__name__}: {exc}"
-            (output / "provenance.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
+        (output / "provenance.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
     return record
 
 
@@ -646,17 +872,22 @@ def main(argv=None):
     parser.add_argument("--config", required=True)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--device", default="cpu")
+    parser.add_argument("--resume", action="store_true",
+                        help="Continue an interrupted run. Finished training seeds are kept.")
     args = parser.parse_args(argv)
     config = json.loads(Path(args.config).read_text(encoding="utf-8"))
-    resolved = validate_training_config(config)
+    resolved = validate_training_config(config, resume=args.resume)
     if args.dry_run:
         print(json.dumps({"validation": resolved, "note": "dry-run only; no CARLA or learner instantiated"}, indent=2))
         return 0
-    result = _run(config, device=args.device)
+    result = _run(config, device=args.device, resume=args.resume)
     print(json.dumps({"status": result["status"],
                       "carla_reproduced": result.get("carla_reproduced", False),
                       "experiment_id": result.get("experiment_id"),
-                      "selected_checkpoint": result.get("selected_checkpoint")}, indent=2))
+                      "failure_reason": result.get("failure_reason"),
+                      "selected_checkpoints": {
+                          seed: item["path"] for seed, item in
+                          result.get("selected_checkpoints_by_training_seed", {}).items()}}, indent=2))
     return 0 if result.get("carla_reproduced") else 1
 
 

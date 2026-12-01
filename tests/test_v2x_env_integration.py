@@ -19,7 +19,7 @@ import math
 import numpy as np
 import pytest
 
-from envs.carla_env import KEEP, CarlaMultiAgentEnv
+from carla_stub import import_carla_env
 from envs.obs_builder import (
     CAND,
     CAND_FEATURES,
@@ -33,6 +33,9 @@ from envs.obs_builder import (
     make_action_mask,
 )
 from envs.v2x_channel import ReceivedMessage, V2XChannel, V2XConfig, INTENT
+
+_carla_env = import_carla_env()
+KEEP, CarlaMultiAgentEnv = _carla_env.KEEP, _carla_env.CarlaMultiAgentEnv
 
 # --------------------------------------------------------------------------- #
 # CARLA-free fakes

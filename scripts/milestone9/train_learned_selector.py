@@ -1,7 +1,9 @@
-"""Offline episodic evolution-strategy harness for the M9 learned selector.
+"""Evolution-strategy training for the learned teammate selector (M2.26).
 
-The CLI is dry-run only. Actual episode execution is provided to ``train`` as
-an evaluator callback so CARLA cannot be launched accidentally from this module.
+A frozen driving policy drives while the selector weights change, and the team
+return of whole Town03 episodes is the training signal. ``train`` only sees an
+evaluator callback, so it can be tested without CARLA. On the command line,
+``--dry-run`` checks the configuration and ``--execute`` needs a running CARLA.
 """
 
 from __future__ import annotations
@@ -16,8 +18,28 @@ from typing import Any, Callable, Mapping, Sequence
 
 import numpy as np
 
-from grouping import LearnedSelector
+from grouping import NATURAL, LearnedSelector
 from scripts.milestone9.config import Milestone9Config, default_config
+from scripts.milestone9.logging import atomic_write_text
+from scripts.milestone9.protocol import (
+    TRAINING_TOWN,
+    ProtocolError,
+    find_replicate,
+    load_frozen_protocol,
+    selector_training_settings,
+)
+
+# Failed episodes in a row after which CARLA is assumed to have stopped.
+MAX_CONSECUTIVE_FAILURES = 4
+
+
+class TrainingInterrupted(RuntimeError):
+    """The simulator stopped working, so the current generation is discarded.
+
+    Updating from the vectors that finished before a crash would break the
+    +/- perturbation pairs and bias the update. Resuming repeats the whole
+    generation instead.
+    """
 
 
 @dataclass(frozen=True)
@@ -124,8 +146,8 @@ def _write_json_integrity(path: Path, payload: Mapping[str, Any]) -> None:
     body = dict(payload)
     canonical = json.dumps(body, sort_keys=True, separators=(",", ":"))
     body["state_sha256"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(body, sort_keys=True), encoding="utf-8")
+    # Atomic, so a crash while saving cannot damage the only resume point.
+    atomic_write_text(path, json.dumps(body, sort_keys=True))
 
 
 def _validate_resume_state(saved: Mapping[str, Any], config_hash: str) -> None:
@@ -161,6 +183,8 @@ def _evaluate_vector(
                         attempt=attempt, split=split, step=step,
                         vector_id=vector_id, selection_k=config.selection_k,
                     ))
+                except TrainingInterrupted:
+                    raise
                 except Exception as exc:  # bounded retry handles environment/evaluator failures
                     outcome = {"status": "failed", "complete": False,
                                "failure_reason": f"{type(exc).__name__}: {exc}"}
@@ -268,8 +292,11 @@ def train(
         if resume_path is not None:
             _write_json_integrity(Path(resume_path), state)
 
-    # Validation is used only to select among the initial and generation centers.
+    # Validation is used only to choose between the trained generation centers.
+    # The initial all-zero center is evaluated as a reference, but it can never
+    # be chosen: it ranks teammates by actor ID, so it has learned nothing.
     validation_results = []
+    untrained_reference = None
     best = None
     for index, weights in enumerate(centers):
         vector_id = f"validation-center-{index:04d}"
@@ -277,18 +304,20 @@ def train(
             weights, seeds=config.validation_seeds, split="validation", config=config,
             evaluator=evaluator, step=index, vector_id=vector_id, trace=trace,
         )
-        record = {"vector_id": vector_id, "weights": weights.tolist(), **summary}
+        record = {"vector_id": vector_id, "weights": weights.tolist(),
+                  "untrained_reference": index == 0, **summary}
         validation_results.append(record)
+        if index == 0:
+            untrained_reference = summary
+            continue
         if summary["eligible_for_update"] and (best is None or summary["mean"] > best["validation_mean"]):
             best = {"weights": weights.copy(), "validation_mean": summary["mean"],
                     "validation_summary": summary, "selected_vector_id": vector_id}
     if best is None:
         raise RuntimeError("no validation candidate met the predeclared valid-episode threshold")
 
-    selector = LearnedSelector().load_state_dict({
-        "version": 1, "feature_dim": LearnedSelector.feature_dim,
-        "l2": 1e-6, "weights": best["weights"], "bias": 0.0,
-    })
+    selector = LearnedSelector.from_weights(best["weights"])
+    reference_mean = untrained_reference["mean"] if untrained_reference else None
     checkpoint = Path(config.checkpoint_path)
     checkpoint.parent.mkdir(parents=True, exist_ok=True)
     selector.save(checkpoint)
@@ -301,6 +330,12 @@ def train(
         "evaluation_seeds_reserved_unused": list(config.evaluation_seeds),
         "selected_vector_id": best["selected_vector_id"],
         "selected_validation_summary": best["validation_summary"],
+        "untrained_reference_validation": untrained_reference,
+        # False means training did not help on validation. The selector is
+        # still the pre-declared choice, so report this instead of hiding it.
+        "beats_untrained_reference": (
+            None if reference_mean is None else best["validation_mean"] > reference_mean
+        ),
         "validation_selection_rule": "highest_mean_complete_episode_team_reward_total_among_generation_centers",
         "selection_k": config.selection_k, "feature_dim": LearnedSelector.feature_dim,
         "generations": config.generations, "population_size": config.population_size,
@@ -319,6 +354,7 @@ def train(
                                            for record in trace), encoding="utf-8")
     return {"checkpoint_path": str(checkpoint), "provenance_path": str(provenance_path),
             "trace_path": str(trace_path), "selected_vector_id": best["selected_vector_id"],
+            "beats_untrained_reference": provenance["beats_untrained_reference"],
             "validation_summary": best["validation_summary"], "evaluation_data_used": False}
 
 
@@ -335,6 +371,11 @@ def make_m9_episode_evaluator(
     cfg = (environment_config or default_config()).validate()
     if cfg.environment.selection_k != 2:
         raise ValueError("training adapter requires the frozen M9 k=2 setting")
+    if cfg.environment.town != TRAINING_TOWN:
+        raise ProtocolError(f"the selector may only be trained in {TRAINING_TOWN}")
+    if cfg.environment.group_size_control != NATURAL:
+        raise ProtocolError("the selector is trained with natural group sizes")
+    state: dict[str, Any] = {"controller": None, "failures": 0}
 
     def evaluate(*, weights, seed, repeat, attempt, split, step, vector_id, selection_k):
         if split == "evaluation":
@@ -343,17 +384,23 @@ def make_m9_episode_evaluator(
             raise ValueError("training selection_k differs from M9 environment config")
         from scripts.milestone9.run_paired import build_controller, run_episode
 
-        selector = LearnedSelector().load_state_dict({
-            "version": 1, "feature_dim": LearnedSelector.feature_dim,
-            "l2": 1e-6, "weights": np.asarray(weights, dtype=np.float64), "bias": 0.0,
-        })
+        if state["controller"] is None:
+            state["controller"] = build_controller(cfg)
+        selector = LearnedSelector.from_weights(weights)
         episode_index = int(repeat) * (1 + 1000) + int(attempt)
         record = run_episode(
             cfg, experiment_id=f"{experiment_prefix}_{split}_{step}_{vector_id}",
             scenario_seed=int(seed), episode_index=episode_index, strategy="learned_k",
-            controller=build_controller(cfg), learned_selector_override=selector,
+            controller=state["controller"], learned_selector_override=selector,
         )
         complete = record.get("execution_status") == "success" and bool((record.get("termination") or {}).get("ended"))
+        state["failures"] = 0 if complete else state["failures"] + 1
+        if state["failures"] >= MAX_CONSECUTIVE_FAILURES:
+            raise TrainingInterrupted(
+                f"{state['failures']} episodes in a row failed, so CARLA may have stopped "
+                f"(last error: {record.get('failure_reason')}). Restart CARLA, then run "
+                "the same command with --resume."
+            )
         metrics = record.get("team_metrics") or {}
         return {
             "status": "success" if complete else "failed",
@@ -368,20 +415,91 @@ def make_m9_episode_evaluator(
     return evaluate
 
 
+def planned_episodes(config: SelectorTrainingConfig) -> dict[str, int]:
+    """Number of CARLA episodes the configuration needs, without retries."""
+    training = (config.generations * config.population_size
+                * len(config.training_seeds) * config.repeats_per_seed)
+    validation = ((config.generations + 1) * len(config.validation_seeds)
+                  * config.repeats_per_seed)
+    return {"training": training, "validation": validation, "total": training + validation}
+
+
+def check_training_follows_protocol(
+    config: SelectorTrainingConfig, environment: Milestone9Config
+) -> dict[str, Any] | None:
+    """Compare selector training with the frozen protocol, if one is used."""
+    if environment.frozen_protocol_path is None:
+        return None
+    frozen = load_frozen_protocol(
+        environment.frozen_protocol_path, expected_sha256=environment.frozen_protocol_sha256
+    )
+    expected = selector_training_settings(frozen, find_replicate(frozen, environment))
+    actual = json.loads(json.dumps(asdict(config)))
+    actual["evaluation_seeds"] = sorted(actual["evaluation_seeds"])
+    different = sorted(key for key, value in expected.items() if actual[key] != value)
+    if different:
+        raise ProtocolError(f"selector training differs from the frozen protocol: {different}")
+    return frozen
+
+
+def _with_progress(evaluator: Callable[..., Mapping[str, Any]]) -> Callable[..., Mapping[str, Any]]:
+    """Print one line per episode, because training can take many hours."""
+    def evaluate(**kwargs: Any) -> Mapping[str, Any]:
+        outcome = evaluator(**kwargs)
+        print(f"[{kwargs['split']}] {kwargs['vector_id']} seed={kwargs['seed']} "
+              f"status={outcome['status']} return={outcome['team_reward_total']} "
+              f"ending={outcome['ending_reason']}", flush=True)
+        return outcome
+
+    evaluate.training_metadata = evaluator.training_metadata  # type: ignore[attr-defined]
+    return evaluate
+
+
 def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Validate/dry-run learned selector training config; never launches CARLA.")
-    parser.add_argument("--config-json", required=True)
-    parser.add_argument("--dry-run", action="store_true", required=True)
-    return parser.parse_args(argv)
+    parser = argparse.ArgumentParser(description="Train the learned teammate selector.")
+    parser.add_argument("--config-json", required=True, help="Selector-training settings.")
+    parser.add_argument("--environment-json", default=None,
+                        help="Environment and frozen driving policy. Required with --execute.")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--dry-run", action="store_true", help="Check the settings without CARLA.")
+    mode.add_argument("--execute", action="store_true", help="Run training (long; needs CARLA).")
+    parser.add_argument("--resume", action="store_true",
+                        help="With --execute: continue from the last finished generation.")
+    args = parser.parse_args(argv)
+    if args.execute and args.environment_json is None:
+        parser.error("--execute needs --environment-json, so the driving policy is explicit")
+    if args.resume and not args.execute:
+        parser.error("--resume needs --execute")
+    return args
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parse_args(argv)
     config = SelectorTrainingConfig.from_dict(json.loads(Path(args.config_json).read_text(encoding="utf-8")))
-    print(json.dumps({"config": asdict(config), "feature_dim": LearnedSelector.feature_dim,
-                      "selection_k": config.selection_k, "generations": config.generations,
-                      "episodes_per_vector": len(config.training_seeds) * config.repeats_per_seed,
-                      "note": "dry-run only; no evaluator called and no CARLA launched"}, indent=2))
+    try:
+        environment = None
+        if args.environment_json is not None:
+            environment = Milestone9Config.from_dict(
+                json.loads(Path(args.environment_json).read_text(encoding="utf-8")))
+            check_training_follows_protocol(config, environment)
+        if args.dry_run:
+            print(json.dumps({"config": asdict(config), "feature_dim": LearnedSelector.feature_dim,
+                              "selection_k": config.selection_k, "generations": config.generations,
+                              "episodes_per_vector": len(config.training_seeds) * config.repeats_per_seed,
+                              "planned_carla_episodes": planned_episodes(config),
+                              "driving_policy": environment.controller.identity() if environment else None,
+                              "note": "dry-run only; no evaluator called and no CARLA launched"}, indent=2))
+            return 0
+        resume_path = Path(config.checkpoint_path).with_name("resume_state.json")
+        if resume_path.exists() and not args.resume:
+            print(f"Unfinished training found ({resume_path}). Add --resume to continue it.")
+            return 1
+        result = train(config, _with_progress(make_m9_episode_evaluator(environment)),
+                       resume_path=resume_path)
+    except (ProtocolError, TrainingInterrupted, FileExistsError) as exc:
+        print(f"Selector training stopped: {exc}")
+        return 1
+    print(json.dumps(result, indent=2))
     return 0
 
 

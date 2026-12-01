@@ -174,6 +174,60 @@ class ExperimentLayout:
         # write initial manifest atomically
         atomic_write_json(self.manifest_path, self._manifest)
 
+    @classmethod
+    def reopen(cls, root: Path, experiment_id: str) -> "ExperimentLayout":
+        """Open an existing experiment to resume it, keeping its manifest."""
+        layout = cls.__new__(cls)
+        layout.root = Path(root)
+        layout.experiment_id = str(experiment_id)
+        layout.base = layout.root / layout.experiment_id
+        layout.paths = {name: layout.base / name for name in SUBDIRS}
+        layout.manifest_path = layout.paths["metadata"] / "manifest.json"
+        if not layout.manifest_path.is_file():
+            raise FileNotFoundError(f"no experiment to resume at {layout.base}")
+        layout._manifest = json.loads(layout.manifest_path.read_text(encoding="utf-8"))
+        layout._manifest.setdefault("resumes", []).append(
+            {"utc": utc_now_iso(), "git_sha": git_sha_short()}
+        )
+        for path in layout.paths.values():
+            ensure_dir(path)
+        return layout
+
+    def set_aside_pair(self, pair_id: str) -> int:
+        """Move an unfinished or failed attempt of a pair out of the way.
+
+        Nothing is deleted. Files go to ``interrupted/NNN`` (a short name, to
+        stay within Windows path limits) and are listed in the manifest.
+        Returns how many attempts of this pair have been set aside so far.
+        """
+        attempts = self._manifest.setdefault("interrupted_attempts", [])
+        # The "__" suffix stops "ep1" from also matching "ep10".
+        files = [
+            path for name in ("episodes", "raw")
+            for path in sorted(self.paths[name].glob(f"{pair_id}__*"))
+        ]
+        summary = self.paths["summaries"] / f"{pair_id}.json"
+        if summary.is_file():
+            files.append(summary)
+        if files:
+            folder = self.base / "interrupted" / f"{len(attempts) + 1:03d}"
+            moved = {self.rel(path) for path in files}
+            for path in files:
+                ensure_dir(folder / path.parent.name)
+                os.replace(path, folder / path.parent.name / path.name)
+            self._manifest["files"] = [
+                item for item in self._manifest.get("files", []) if item.get("path") not in moved
+            ]
+            self._manifest["episodes"] = [
+                item for item in self._manifest.get("episodes", []) if item.get("pair_id") != pair_id
+            ]
+            attempts.append({
+                "pair_id": pair_id, "folder": self.rel(folder),
+                "files": len(files), "set_aside_utc": utc_now_iso(),
+            })
+            self.save_manifest()
+        return sum(item["pair_id"] == pair_id for item in attempts)
+
     def rel(self, path: Path) -> str:
         try:
             return str(Path(path).resolve().relative_to(self.base.resolve()))
@@ -191,7 +245,10 @@ class ExperimentLayout:
         }
         if extra:
             rec.update(dict(extra))
-        self._manifest.setdefault("files", []).append(rec)
+        # A file that is written again (for example on resume) keeps one
+        # record, so the manifest never lists an outdated hash.
+        files = [item for item in self._manifest.get("files", []) if item.get("path") != rec["path"]]
+        self._manifest["files"] = [*files, rec]
         return rec
 
     def register_episode(self, record: Mapping[str, Any]) -> None:

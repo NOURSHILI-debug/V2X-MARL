@@ -336,7 +336,7 @@ def validate_pair(
     for field in (
         "town", "n_agents", "max_steps", "spawn_mode",
         "spawn_cluster_max_distance_m", "candidate_source",
-        "selection_k", "selection_radius_m",
+        "selection_k", "selection_radius_m", "group_size_control",
     ):
         va = _get(cfg_a, ["environment", field], cfg_a.get(field))
         vb = _get(cfg_b, ["environment", field], cfg_b.get(field))
@@ -460,6 +460,21 @@ def validate_pair(
     for agent_id in list(agents_a):
         pa = state_a.get(agent_id, {})
         pb = state_b.get(agent_id, {})
+        # Two empty routes look identical. Require every waypoint to be
+        # recorded, otherwise the route comparison below proves nothing.
+        for label, state in (("a", pa), ("b", pb)):
+            expected = state.get("route_length_points")
+            recorded = len(state.get("route") or [])
+            report.checked_fields.append(f"initial_state.{agent_id}.route_recorded.{label}")
+            if expected is not None and recorded != expected:
+                _add_issue(
+                    report,
+                    "infrastructure_failure",
+                    f"initial_state.{agent_id}.route_recorded.{label}",
+                    f"Only {recorded} of {expected} route points were recorded in episode {label}",
+                    recorded=recorded,
+                    expected=expected,
+                )
         _compare_point(report, f"initial_state.{agent_id}.position", pa.get("position"), pb.get("position"), tol["position_m"], "initial_scenario_mismatch")
         _compare_orientation(report, f"initial_state.{agent_id}.orientation", pa.get("orientation") or pa.get("rotation"), pb.get("orientation") or pb.get("rotation"), tol["orientation_deg"], "initial_scenario_mismatch")
         speed_a = pa.get("speed_mps", pa.get("speed"))

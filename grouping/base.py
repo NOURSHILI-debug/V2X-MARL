@@ -31,6 +31,8 @@ class Selection:
         pool_size: Number of eligible candidates in the input pool.
         candidate_ids: Actor IDs in that eligible pool, before strategy ranking
             or sampling. Used to audit that strategies saw the same choices.
+        size_cap: Largest group size allowed at this decision by the
+            group-size-matched condition, or ``None`` when only ``k`` applies.
     """
 
     strategy: str
@@ -41,6 +43,7 @@ class Selection:
     scores: tuple[float | None, ...]
     pool_size: int
     candidate_ids: tuple[Any, ...] = ()
+    size_cap: int | None = None
 
     @property
     def selected_count(self) -> int:

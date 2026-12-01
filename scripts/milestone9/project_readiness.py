@@ -1,4 +1,9 @@
-"""CARLA-free project/training readiness gate for grouping studies."""
+"""CARLA-free project/training readiness gate for grouping studies.
+
+An algorithm only counts as reproduced in CARLA if its ``evidence`` folder is a
+finished training run that passed its own checks. Changing the flag in the
+configuration is not enough.
+"""
 
 from __future__ import annotations
 
@@ -13,6 +18,22 @@ REQUIRED_VARIANTS = {"fixed_radius_k", "random_k", "learned_k"}
 CHECKPOINT_RULE = "highest_mean_complete_episode_team_reward_total_among_generation_centers"
 REQUIRED_REPRODUCTIONS = {"vdn", "qmix", "mappo"}
 SUPPORTED_RUNNER_TOWNS = set(SUPPORTED_TOWNS)
+
+
+def reproduction_problem(algorithm: str, status: Mapping[str, Any], root: Path) -> str | None:
+    """Return why an algorithm's CARLA reproduction is not shown, or None."""
+    if status.get("carla_reproduced") is not True:
+        return "CARLA reproduction is a project requirement and remains incomplete"
+    evidence = status.get("evidence")
+    if not isinstance(evidence, str) or not evidence:
+        return "carla_reproduced is true, but no evidence folder is given"
+    path = root / evidence / "provenance.json"
+    if not path.is_file():
+        return f"evidence not found: {path}"
+    record = json.loads(path.read_text(encoding="utf-8"))
+    if record.get("algorithm") != algorithm or record.get("carla_reproduced") is not True:
+        return f"{path} is not a verified CARLA run of {algorithm}"
+    return None
 
 
 def check_readiness(config: Mapping[str, Any], *, repo_root: str | Path = ".") -> dict[str, Any]:
@@ -72,10 +93,9 @@ def check_readiness(config: Mapping[str, Any], *, repo_root: str | Path = ".") -
         status = algorithms.get(algorithm, {})
         if status.get("implementation") not in ("available_highway_only", "carla_adapter_added"):
             inaccurate.append(f"{algorithm}: report implementation as available_highway_only or carla_adapter_added")
-        if status.get("carla_reproduced") is not False:
-            inaccurate.append(f"{algorithm}: carla_reproduced must remain false until CARLA evidence exists")
-        elif status.get("required_for_project") is True:
-            inaccurate.append(f"{algorithm}: CARLA reproduction is a project requirement and remains incomplete")
+        problem = reproduction_problem(algorithm, status, root)
+        if problem is not None:
+            inaccurate.append(f"{algorithm}: {problem}")
         if status.get("required_for_project") is not True:
             inaccurate.append(f"{algorithm}: required_for_project status is missing")
     issues.extend(inaccurate)

@@ -16,22 +16,41 @@ from typing import Any, Optional
 
 import numpy as np
 
-from envs.obs_builder import CANDIDATE_RANGE, V_MAX
+from envs.obs_builder import CANDIDATE_RANGE, V_MAX, to_ego_frame
 
 from .base import Selection, _id_sort_key, _validate_pool
+
+# Version 1 used world-frame offsets and no distance. Its choices depended on
+# how the road happened to be oriented on the map, so it cannot be reused.
+STATE_VERSION = 2
+FEATURE_SCHEMA = "ego_frame_v2"
+FEATURE_NAMES: tuple[str, ...] = (
+    "forward_offset",
+    "right_offset",
+    "distance",
+    "relative_forward_velocity",
+    "relative_right_velocity",
+    "sin_relative_heading",
+    "cos_relative_heading",
+)
 
 
 class LearnedSelector:
     """A fitted, deterministic linear scorer over relative candidate features.
 
-    Features are relative position, relative velocity, and sine/cosine of
-    relative heading. ``fit`` uses deterministic ridge regression against
-    explicit scalar utilities. This creates the selector infrastructure without
-    inventing a training signal or using evaluation data for fitting.
+    Features (``FEATURE_NAMES``) are the candidate's position, distance, velocity
+    and heading relative to the ego vehicle, all in the **ego frame**. They use
+    only fields carried by V2X messages plus the ego vehicle's own state. Turning
+    the whole scene on the map leaves them unchanged, which is required for a
+    selector trained in one town to be meaningful in another.
+
+    ``fit`` uses deterministic ridge regression against explicit scalar
+    utilities. This creates the selector infrastructure without inventing a
+    training signal or using evaluation data for fitting.
     """
 
     name = "learned_k"
-    feature_dim = 7
+    feature_dim = len(FEATURE_NAMES)
 
     def __init__(self, *, l2: float = 1e-6):
         l2 = float(l2)
@@ -83,18 +102,36 @@ class LearnedSelector:
             raise ValueError("candidate features must be numeric") from exc
         if not all(math.isfinite(value) for value in (cx, cy, cvx, cvy, cyaw)):
             raise ValueError("candidate features must be finite")
-        heading = math.atan2(math.sin(cyaw - eyaw), math.cos(cyaw - eyaw))
+        forward, right = to_ego_frame(cx, cy, ex, ey, eyaw)
+        forward_velocity, right_velocity = to_ego_frame(
+            cvx - evx, cvy - evy, 0.0, 0.0, eyaw
+        )
+        heading = cyaw - eyaw
         return np.asarray(
             (
-                (cx - ex) / CANDIDATE_RANGE,
-                (cy - ey) / CANDIDATE_RANGE,
-                (cvx - evx) / V_MAX,
-                (cvy - evy) / V_MAX,
+                forward / CANDIDATE_RANGE,
+                right / CANDIDATE_RANGE,
+                math.hypot(cx - ex, cy - ey) / CANDIDATE_RANGE,
+                forward_velocity / V_MAX,
+                right_velocity / V_MAX,
                 math.sin(heading),
                 math.cos(heading),
-                1.0,
             ),
             dtype=np.float64,
+        )
+
+    @classmethod
+    def from_weights(cls, weights: Sequence[float], *, bias: float = 0.0) -> "LearnedSelector":
+        """Build a ready-to-use selector from explicit feature weights."""
+        return cls().load_state_dict(
+            {
+                "version": STATE_VERSION,
+                "feature_schema": FEATURE_SCHEMA,
+                "feature_dim": cls.feature_dim,
+                "l2": 1e-6,
+                "weights": weights,
+                "bias": bias,
+            }
         )
 
     def fit(
@@ -154,7 +191,8 @@ class LearnedSelector:
         if not self._fitted:
             raise RuntimeError("cannot export an unfitted learned selector")
         return {
-            "version": 1,
+            "version": STATE_VERSION,
+            "feature_schema": FEATURE_SCHEMA,
             "feature_dim": self.feature_dim,
             "l2": self.l2,
             "weights": self._weights.copy(),
@@ -164,10 +202,15 @@ class LearnedSelector:
     def load_state_dict(self, state: Mapping[str, Any]) -> "LearnedSelector":
         """Load a validated fitted checkpoint state."""
         if (
-            int(state.get("version", 0)) != 1
+            int(state.get("version", 0)) != STATE_VERSION
+            or str(state.get("feature_schema")) != FEATURE_SCHEMA
             or int(state.get("feature_dim", 0)) != self.feature_dim
         ):
-            raise ValueError("unsupported learned selector state")
+            raise ValueError(
+                "unsupported learned selector state: expected feature schema "
+                f"{FEATURE_SCHEMA!r} (version {STATE_VERSION}). Older selectors "
+                "used world-frame features and must be retrained."
+            )
         weights = np.asarray(state.get("weights"), dtype=np.float64)
         bias = float(state.get("bias"))
         if (

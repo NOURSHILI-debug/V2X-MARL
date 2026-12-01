@@ -1,0 +1,118 @@
+{
+  "protocol_id": "grouping_v1",
+  "status": "DRAFT: review with the team after the M2.24b Town03 results, then freeze",
+  "research_question": "Does intelligent V2X teammate selection improve cooperative driving beyond the effect of group size alone?",
+  "policies": {
+    "algorithms": [
+      "vdn",
+      "qmix",
+      "mappo"
+    ],
+    "training_town": "Town03",
+    "training_seeds": [
+      2311,
+      2321
+    ],
+    "selection_mode": "nearest_k",
+    "training_configs": {
+      "vdn": "configs/m224b_main_vdn.json",
+      "qmix": "configs/m224b_main_qmix.json",
+      "mappo": "configs/m224b_main_mappo.json"
+    }
+  },
+  "grouping": {
+    "strategies": [
+      "learned_k",
+      "fixed_radius_k",
+      "random_k"
+    ],
+    "selection_k": 2,
+    "fixed_radius_m": 25.0,
+    "candidate_range_m": 50.0,
+    "group_size_controls": [
+      "natural",
+      "matched_fixed_radius"
+    ],
+    "primary_control": "matched_fixed_radius"
+  },
+  "v2x": {
+    "communication_range_m": 50.0,
+    "packet_loss": 0.0,
+    "delay_steps": 0,
+    "broadcasters": "cavs_and_background"
+  },
+  "selector_training": {
+    "training_seeds": [
+      2711,
+      2712,
+      2713,
+      2714
+    ],
+    "validation_seeds": [
+      2721,
+      2722,
+      2723,
+      2724
+    ],
+    "repeats_per_seed": 1,
+    "generations": 5,
+    "population_size": 4,
+    "sigma": 0.2,
+    "learning_rate": 0.05,
+    "max_retries": 1,
+    "min_valid_fraction": 0.75,
+    "optimizer_seed_base": 27000
+  },
+  "evaluation": {
+    "development_town": "Town03",
+    "development_seeds": [
+      2811,
+      2812,
+      2813,
+      2814,
+      2815,
+      2816,
+      2817,
+      2818,
+      2819,
+      2820
+    ],
+    "heldout_towns": [
+      "Town04",
+      "Town05"
+    ],
+    "heldout_seeds": [
+      2611,
+      2612,
+      2613,
+      2614,
+      2615,
+      2616,
+      2617,
+      2618,
+      2619,
+      2620,
+      2621,
+      2622,
+      2623,
+      2624,
+      2625,
+      2626,
+      2627,
+      2628,
+      2629,
+      2630
+    ],
+    "episodes_per_seed": 1
+  },
+  "analysis": {
+    "primary_metric": "team_success",
+    "alpha": 0.05,
+    "multiple_comparison_correction": "holm",
+    "bootstrap_resamples": 10000,
+    "random_seed": 2900,
+    "group_size_tolerance": 0.1,
+    "minimum_replicates_confirmatory": 5,
+    "minimum_scenarios_confirmatory": 20
+  }
+}

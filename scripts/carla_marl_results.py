@@ -23,7 +23,7 @@ ALGORITHM_ORDER = ("VDN", "QMIX", "MAPPO")
 ALGORITHM_COLORS = {"VDN": "#3973ac", "QMIX": "#e07a21", "MAPPO": "#3b8f5a"}
 FIGURE_DESCRIPTIONS = {
     "figure1_training_learning_curve": "Raw training episode returns and rolling mean across training seeds.",
-    "figure2_validation_performance": "Selected checkpoint validation success, route completion, and team return; separate panels retain metric units.",
+    "figure2_validation_performance": "Selected checkpoint validation success, share of agents that reached their goal, and team return, averaged over every training seed's selected checkpoint.",
     "figure3_safety_reliability": "Town03 evaluation collision/timeout rates among completed episodes plus valid and excluded counts.",
     "figure4_realized_group_size": "Agent-decision group-size proportions for selected_count 0, 1, and 2 and candidate-pool availability.",
     "figure5_episode_outcomes": "Town03 evaluation outcomes from recorded terminal fields, including excluded episodes.",
@@ -107,6 +107,17 @@ def _count(value: Any) -> int:
     return max(0, int(number)) if math.isfinite(number) else 0
 
 
+def _evaluation_by_training_seed(run: dict[str, Any]) -> dict[str, Any]:
+    """Summarize each independently trained policy, so variation is visible."""
+    seeds = sorted({row.get("checkpoint_training_seed") or "unknown" for row in run["evaluation"]})
+    return {
+        seed: _evaluation_summary({**run, "evaluation": [
+            row for row in run["evaluation"]
+            if (row.get("checkpoint_training_seed") or "unknown") == seed]})
+        for seed in seeds
+    }
+
+
 def _evaluation_summary(run: dict[str, Any]) -> dict[str, Any]:
     rows = run["evaluation"]
     complete = [row for row in rows if row.get("status") == "complete"]
@@ -116,6 +127,7 @@ def _evaluation_summary(run: dict[str, Any]) -> dict[str, Any]:
     collision = [_bool(row.get("collision")) for row in complete]
     timeout = [_bool(row.get("timeout")) for row in complete]
     route = [_num(row.get("route_completion_fraction")) for row in complete]
+    progress = [_num(row.get("route_progress")) for row in complete]
     returns = [_num(row.get("team_reward_total")) for row in complete]
     decision_count = sum(_count(row.get("candidate_decisions")) for row in complete)
     pool_available = sum(_count(row.get("candidate_pool_available_steps")) for row in complete)
@@ -132,7 +144,11 @@ def _evaluation_summary(run: dict[str, Any]) -> dict[str, Any]:
         "failed_or_incomplete_episodes": len(excluded),
         "team_success_rate": _metric(success_values),
         "team_success_denominator": len(success_values),
+        # "Route completion" is the historical name for the share of agents
+        # that reached their goal. "Route progress" is distance covered.
         "mean_route_completion_fraction": _metric(route),
+        "mean_route_progress": _metric(progress),
+        "route_progress_denominator": sum(math.isfinite(value) for value in progress),
         "route_completion_denominator": sum(math.isfinite(value) for value in route),
         "collision_rate_among_valid_episodes": _metric(collision_values),
         "collision_rate_denominator": len(collision_values),
@@ -206,7 +222,8 @@ def _render_figures(runs: list[dict[str, Any]], figure_dir: Path) -> dict[str, l
     fig, axes = plt.subplots(1, 3, figsize=(10.2, 4.4))
     metric_specs = [
         ("team_success", "Team success rate", (0, 1)),
-        ("route_completion_fraction", "Mean route completion", (0, 1)),
+        # This historical column is the share of agents that reached their goal.
+        ("route_completion_fraction", "Share of agents at goal", (0, 1)),
         ("team_reward_total", "Mean team return", None),
     ]
     for ax, (field, title, ylim) in zip(axes, metric_specs):
@@ -349,6 +366,7 @@ def generate_experiment_report(experiment_dir: str | Path) -> dict[str, Any]:
         "evaluation_metrics_reference": str(run["root"] / "town03_evaluation.csv"),
         "selected_checkpoint": run["provenance"].get("selected_checkpoint"),
         "evaluation_metrics": _evaluation_summary(run),
+        "evaluation_metrics_by_training_seed": _evaluation_by_training_seed(run),
         "training_episode_count": len(run["training"]),
         "training_failed_or_excluded_count": sum(row.get("status") in {"failed", "excluded"} for row in run["training"]),
         "validation_episode_count": len(run["validation"]),

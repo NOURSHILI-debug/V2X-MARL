@@ -9,6 +9,8 @@ Public API:
     NearestSelector    -- nearest-k selection (strategy "nearest_k")
     RandomSelector     -- random-k selection without replacement (strategy "random_k")
     LearnedSelector    -- fitted deterministic learned scorer (strategy "learned_k")
+    FixedRadiusSelector -- up to k nearest inside a radius (strategy "fixed_radius_k")
+    SizeMatchedSelector -- limits any strategy to the fixed-radius group size
     make_selector      -- factory returning a selector for a configured mode
 """
 
@@ -20,6 +22,12 @@ from .base import Selection
 from .learned_sel import LearnedSelector
 from .random_sel import RandomSelector
 from .radius import FixedRadiusSelector, NearestSelector
+from .size_matched import (
+    GROUP_SIZE_CONTROLS,
+    MATCHED_FIXED_RADIUS,
+    NATURAL,
+    SizeMatchedSelector,
+)
 
 _SELECTORS: dict[str, object] = {
     "nearest_k": NearestSelector,
@@ -37,6 +45,38 @@ def make_selector(
     *,
     learned_selector: Optional[LearnedSelector] = None,
     radius_m: float = 25.0,
+    group_size_control: str = NATURAL,
+) -> Optional[
+    NearestSelector
+    | FixedRadiusSelector
+    | RandomSelector
+    | LearnedSelector
+    | SizeMatchedSelector
+]:
+    """Return a selector, with the requested group-size control applied.
+
+    ``group_size_control="natural"`` (default) returns the strategy unchanged.
+    ``"matched_fixed_radius"`` limits each decision to the number of teammates
+    the fixed-radius rule (``radius_m``) would select from the same pool.
+    """
+    if group_size_control not in GROUP_SIZE_CONTROLS:
+        raise ValueError(
+            f"unknown group_size_control {group_size_control!r}; "
+            f"expected one of {GROUP_SIZE_CONTROLS}"
+        )
+    selector = _make_strategy(mode, learned_selector=learned_selector, radius_m=radius_m)
+    if group_size_control == NATURAL:
+        return selector
+    if selector is None:
+        raise ValueError("group-size control requires an active selection mode")
+    return SizeMatchedSelector(selector, FixedRadiusSelector(radius_m=radius_m))
+
+
+def _make_strategy(
+    mode: Optional[str],
+    *,
+    learned_selector: Optional[LearnedSelector],
+    radius_m: float,
 ) -> Optional[NearestSelector | FixedRadiusSelector | RandomSelector | LearnedSelector]:
     """Return a selector instance for the configured selection ``mode``.
 
@@ -76,10 +116,14 @@ def make_selector(
 
 
 __all__ = [
+    "GROUP_SIZE_CONTROLS",
     "LearnedSelector",
     "FixedRadiusSelector",
+    "MATCHED_FIXED_RADIUS",
+    "NATURAL",
     "NearestSelector",
     "RandomSelector",
     "Selection",
+    "SizeMatchedSelector",
     "make_selector",
 ]

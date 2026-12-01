@@ -195,6 +195,19 @@ class RolloutBuffer:
     def reset(self) -> None:
         self.size = 0
 
+    def mark_boundary(self) -> None:
+        """Close an episode that stopped without a done flag.
+
+        Used when a simulator error interrupts an episode. The last stored
+        transition is valid, so it still bootstraps from its next state, but
+        GAE must not continue into the next, unrelated episode. A transition
+        that already ends an episode is left unchanged.
+        """
+        if self.size and not (
+            self.terminated[self.size - 1] or self.truncated[self.size - 1]
+        ):
+            self.truncated[self.size - 1] = True
+
     def compute_gae(
         self,
         gamma: float,
@@ -522,8 +535,14 @@ class MAPPO:
                 self.critic(self._normalize_states(next_states)).cpu().numpy()
             )
         scaled_rewards = buffer.rewards[:size].astype(np.float64) * self.reward_scale
-        advantages, returns = buffer.compute_gae(
-            self.gamma, self.gae_lambda, next_values
+        advantages, returns = compute_gae(
+            scaled_rewards,
+            buffer.values[:size],
+            next_values,
+            buffer.terminated[:size],
+            buffer.truncated[:size],
+            self.gamma,
+            self.gae_lambda,
         )
         advantages = (advantages - advantages.mean()) / (advantages.std() + 1e-8)
 
@@ -680,7 +699,9 @@ class MAPPO:
         if "optimizer" in checkpoint:
             self.optimizer.load_state_dict(checkpoint["optimizer"])
         if checkpoint.get("generator") is not None:
-            self.generator.set_state(checkpoint["generator"])
+            # map_location may have moved this to the GPU, but PyTorch only
+            # accepts generator state as a CPU tensor.
+            self.generator.set_state(checkpoint["generator"].cpu())
         serialized_normalizer = checkpoint.get("state_mean")
         if serialized_normalizer is not None:
             if self.state_normalizer is None:

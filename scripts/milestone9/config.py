@@ -10,8 +10,9 @@ Seed policy (explicit, never silently shared across subsystems):
 - selection_seed: controls random-k teammate selection RNG only.
 - v2x_seed: controls V2X channel RNG only (relevant if stochastic V2X enabled).
 
-For each paired episode, scenario_seed is identical across strategies; selection
-seeds are explicit and reproducible per episode/strategy; v2x seeds are explicit.
+For each paired episode, scenario_seed and v2x_seed are identical across
+strategies, so every arm starts from the same scenario and channel randomness.
+Selection seeds are explicit and reproducible per episode/strategy.
 """
 
 from __future__ import annotations
@@ -21,6 +22,8 @@ import json
 from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence
 
+from grouping.size_matched import GROUP_SIZE_CONTROLS, MATCHED_FIXED_RADIUS, NATURAL
+
 SCENARIO_SEEDS_DEFAULT: tuple[int, ...] = (7, 17, 27, 37, 47)
 STRATEGIES_DEFAULT: tuple[str, ...] = ("nearest_k", "random_k")
 SUPPORTED_STRATEGIES: frozenset[str] = frozenset(("nearest_k", "random_k", "learned_k", "fixed_radius_k"))
@@ -29,6 +32,18 @@ TM_EXPERIMENT_PORT_MAX = 18999
 
 CONTROLLER_MODULE = "controllers.observation_heuristic"
 CONTROLLER_CLASS = "ObservationHeuristicController"
+# A frozen VDN, QMIX or MAPPO checkpoint that drives in every paired arm.
+MARL_CONTROLLER_MODULE = "controllers.marl_team"
+MARL_CONTROLLER_CLASS = "MARLTeamController"
+MARL_ALGORITHMS: tuple[str, ...] = ("vdn", "qmix", "mappo")
+
+
+def is_sha256(value: Any) -> bool:
+    return (
+        isinstance(value, str)
+        and len(value) == 64
+        and all(char in "0123456789abcdefABCDEF" for char in value)
+    )
 
 
 def _validate_positive_int(name: str, value: Any, *, minimum: int = 1) -> int:
@@ -77,6 +92,8 @@ class EnvironmentConfig:
     candidate_radius_m: float = 50.0
     selection_k: int = 2
     selection_radius_m: float = 25.0
+    # "natural" or "matched_fixed_radius"; see grouping.size_matched.
+    group_size_control: str = NATURAL
     max_steps: int = 300  # decision steps (5 Hz), 60 s baseline
     sim_hz: int = 20
     decision_hz: int = 5
@@ -102,6 +119,12 @@ class EnvironmentConfig:
             raise ValueError("environment.selection_k must be 2")
         if not (0.0 < float(self.selection_radius_m) < float(self.candidate_radius_m)):
             raise ValueError("environment.selection_radius_m must be > 0 and below candidate_radius_m")
+        if self.group_size_control not in GROUP_SIZE_CONTROLS:
+            raise ValueError(
+                f"environment.group_size_control must be one of {GROUP_SIZE_CONTROLS}"
+            )
+        if self.group_size_control == MATCHED_FIXED_RADIUS and float(self.selection_radius_m) != 25.0:
+            raise ValueError("matched_fixed_radius requires environment.selection_radius_m=25.0")
         _validate_positive_int("environment.max_steps", self.max_steps)
         if self.max_steps != 300:
             raise ValueError("environment.max_steps must be 300 for baseline protocol")
@@ -140,14 +163,40 @@ class ControllerConfig:
     parameters: Mapping[str, Any] = field(default_factory=dict)
 
     def validate(self) -> "ControllerConfig":
-        if self.module != CONTROLLER_MODULE or self.class_name != CONTROLLER_CLASS:
+        supported = (
+            (CONTROLLER_MODULE, CONTROLLER_CLASS),
+            (MARL_CONTROLLER_MODULE, MARL_CONTROLLER_CLASS),
+        )
+        if (self.module, self.class_name) not in supported:
             raise ValueError(
-                "controller must be controllers.observation_heuristic.ObservationHeuristicController"
+                "controller must be one of: "
+                + ", ".join(f"{module}.{name}" for module, name in supported)
             )
         if self.parameters is None or not isinstance(self.parameters, Mapping):
             raise ValueError("controller.parameters must be a mapping")
+        if self.is_marl:
+            self._validate_marl_parameters()
         # Parameters must be identical for both strategies (enforced by single config).
         return self
+
+    @property
+    def is_marl(self) -> bool:
+        return (self.module, self.class_name) == (MARL_CONTROLLER_MODULE, MARL_CONTROLLER_CLASS)
+
+    def _validate_marl_parameters(self) -> None:
+        params = self.parameters
+        required = {"algorithm", "checkpoint_path", "checkpoint_sha256", "training_seed"}
+        missing = sorted(required - set(params))
+        unknown = sorted(set(params) - required - {"device"})
+        if missing or unknown:
+            raise ValueError(f"MARL controller parameters: missing={missing}, unknown={unknown}")
+        if params["algorithm"] not in MARL_ALGORITHMS:
+            raise ValueError(f"MARL controller algorithm must be one of {MARL_ALGORITHMS}")
+        if not isinstance(params["checkpoint_path"], str) or not params["checkpoint_path"].strip():
+            raise ValueError("MARL controller checkpoint_path must be a non-empty string")
+        if not is_sha256(params["checkpoint_sha256"]):
+            raise ValueError("MARL controller checkpoint_sha256 must be a SHA-256 hex digest")
+        _validate_non_negative_int("MARL controller training_seed", params["training_seed"])
 
     def identity(self) -> Dict[str, Any]:
         return {
@@ -185,7 +234,7 @@ class LearnedSelectorConfig:
                 raise ValueError(f"learned_selector.{name} must be a non-empty string or null")
         for name in ("checkpoint_sha256", "provenance_sha256"):
             value = values[name]
-            if value is not None and (len(value) != 64 or any(char not in "0123456789abcdefABCDEF" for char in value)):
+            if value is not None and not is_sha256(value):
                 raise ValueError(f"learned_selector.{name} must be a 64-character SHA-256 hex digest")
         return self
 
@@ -239,6 +288,10 @@ class Milestone9Config:
     # Reserved per-experiment TM range; 8000 is the shared CARLA default.
     tm_port: int = TM_EXPERIMENT_PORT_MIN
     carla_version: str = "0.9.16"
+    # Frozen study protocol this run follows (see scripts.milestone9.protocol).
+    # Required for every analysis run in a held-out town.
+    frozen_protocol_path: Optional[str] = None
+    frozen_protocol_sha256: Optional[str] = None
 
     def validate(self) -> "Milestone9Config":
         strategies = tuple(self.strategies)
@@ -256,6 +309,10 @@ class Milestone9Config:
         self.controller.validate()
         self.learned_selector.validate(required="learned_k" in strategies)
         self.seeds.validate()
+        if (self.frozen_protocol_path is None) != (self.frozen_protocol_sha256 is None):
+            raise ValueError("frozen_protocol_path and frozen_protocol_sha256 must be set together")
+        if self.frozen_protocol_sha256 is not None and not is_sha256(self.frozen_protocol_sha256):
+            raise ValueError("frozen_protocol_sha256 must be a SHA-256 hex digest")
         _validate_positive_int("port", self.port)
         _validate_positive_int("tm_port", self.tm_port)
         if self.host.strip().lower() not in {"localhost", "127.0.0.1"}:
@@ -321,6 +378,8 @@ class Milestone9Config:
             port=int(data.get("port", 2000)),
             tm_port=int(data.get("tm_port", TM_EXPERIMENT_PORT_MIN)),
             carla_version=str(data.get("carla_version", "0.9.16")),
+            frozen_protocol_path=data.get("frozen_protocol_path"),
+            frozen_protocol_sha256=data.get("frozen_protocol_sha256"),
         )
         return cfg.validate()
 
@@ -344,11 +403,16 @@ def derive_selection_seed(cfg: Milestone9Config, scenario_seed: int, episode_ind
 
 
 def derive_v2x_seed(cfg: Milestone9Config, scenario_seed: int, episode_index: int, strategy: str) -> int:
+    """Return the V2X channel seed, shared by every strategy in a pair.
+
+    ``strategy`` is only used to look up an explicit override. If it changed the
+    derived seed, arms of one pair would face different packet loss, and channel
+    luck would be mixed into the strategy effect.
+    """
     key = seed_key(scenario_seed, episode_index, strategy)
     if key in cfg.seeds.explicit_v2x_seeds:
         return int(cfg.seeds.explicit_v2x_seeds[key])
-    # V2X channel RNG is independent of selection RNG; include strategy for explicit per-run identity.
-    return stable_seed(cfg.seeds.v2x_seed_base, scenario_seed, episode_index, strategy, "v2x")
+    return stable_seed(cfg.seeds.v2x_seed_base, scenario_seed, episode_index, "v2x")
 
 
 def pair_id(experiment_id: str, scenario_seed: int, episode_index: int) -> str:
@@ -370,6 +434,9 @@ __all__ = [
     "ControllerConfig",
     "EnvironmentConfig",
     "LearnedSelectorConfig",
+    "MARL_ALGORITHMS",
+    "MARL_CONTROLLER_CLASS",
+    "MARL_CONTROLLER_MODULE",
     "Milestone9Config",
     "SCENARIO_SEEDS_DEFAULT",
     "STRATEGIES_DEFAULT",
@@ -380,6 +447,7 @@ __all__ = [
     "derive_selection_seed",
     "derive_v2x_seed",
     "episode_id",
+    "is_sha256",
     "pair_id",
     "seed_key",
     "stable_seed",
