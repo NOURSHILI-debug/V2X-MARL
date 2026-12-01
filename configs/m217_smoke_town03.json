@@ -53,6 +53,6 @@
   },
   "host": "localhost",
   "port": 2000,
-  "tm_port": 8000,
+  "tm_port": 18000,
   "carla_version": "0.9.16"
 }

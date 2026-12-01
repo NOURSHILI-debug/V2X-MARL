@@ -29,6 +29,8 @@ class Selection:
         scores: Distance (nearest-k) or score when available, or ``None`` for
             padding / strategies without a meaningful score.
         pool_size: Number of eligible candidates in the input pool.
+        candidate_ids: Actor IDs in that eligible pool, before strategy ranking
+            or sampling. Used to audit that strategies saw the same choices.
     """
 
     strategy: str
@@ -38,6 +40,7 @@ class Selection:
     records: tuple[Mapping[str, Any] | None, ...]
     scores: tuple[float | None, ...]
     pool_size: int
+    candidate_ids: tuple[Any, ...] = ()
 
     @property
     def selected_count(self) -> int:

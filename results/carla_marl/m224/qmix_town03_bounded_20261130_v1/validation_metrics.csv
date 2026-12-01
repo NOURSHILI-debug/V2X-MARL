@@ -1,0 +1,5 @@
+algorithm,checkpoint_training_seed,selected_checkpoint,seed,town,status,reason,retries,steps,team_reward_total,team_success,route_completion_fraction,collision,timeout,outcome,candidate_decisions,candidate_pool_available_steps,group_size_0,group_size_1,group_size_2
+qmix,307,False,357,Town03,complete,,0,300,-37.02433398670975,False,0.0,False,True,timeout,1200,0,1200,0,0
+qmix,307,False,367,Town03,complete,,0,80,-10.122665680588339,False,0.0,False,False,other,320,0,320,0,0
+qmix,317,True,357,Town03,complete,,0,72,-9.205480614300825,False,0.0,False,False,other,288,0,288,0,0
+qmix,317,True,367,Town03,complete,,0,71,-11.609232399907642,False,0.0,False,False,other,284,0,284,0,0

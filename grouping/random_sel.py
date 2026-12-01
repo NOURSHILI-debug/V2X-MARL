@@ -97,4 +97,5 @@ class RandomSelector:
             records=records,
             scores=scores,
             pool_size=n,
+            candidate_ids=tuple(item[1] for item in validated),
         )

@@ -1,0 +1,55 @@
+{
+  "algorithm": "mappo",
+  "experiment_id": "m224_mappo_town03_bounded_20261130_v1",
+  "town": "Town03",
+  "scenario": "clustered_4cav_v2x50_seeded_v1",
+  "training_seeds": [
+    307,
+    317
+  ],
+  "validation_seeds": [
+    357,
+    367
+  ],
+  "town03_evaluation_seeds": [
+    377,
+    387
+  ],
+  "evaluation_towns": [
+    "Town04",
+    "Town05"
+  ],
+  "evaluation_seeds": [
+    407,
+    417,
+    427,
+    437
+  ],
+  "n_agents": 4,
+  "obs_dim": 56,
+  "state_dim": 224,
+  "n_actions": 6,
+  "central_state": "ordered_concatenation_of_all_four_56d_local_observations",
+  "max_steps": 300,
+  "selection_mode": "nearest_k",
+  "selection_k": 2,
+  "candidate_source": "v2x",
+  "total_steps": 1200,
+  "rollout_steps": 256,
+  "ppo_epochs": 4,
+  "minibatch_size": 128,
+  "learning_rate": 0.0003,
+  "gamma": 0.99,
+  "gae_lambda": 0.95,
+  "clip_ratio": 0.2,
+  "entropy_coef": 0.01,
+  "value_coef": 0.5,
+  "hidden_dim": 128,
+  "seed": 28103,
+  "checkpoint_selection_rule": "highest_mean_team_reward_on_complete_validation_episodes",
+  "max_episode_retries": 1,
+  "max_excluded_episodes_per_seed": 3,
+  "exclude_after_retries": true,
+  "checkpoint_format": "existing_mappo_torch_checkpoint_plus_json_provenance",
+  "output_dir": "results/carla_marl/m224/mappo_town03_bounded_20261130_v1"
+}

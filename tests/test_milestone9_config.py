@@ -54,6 +54,25 @@ def test_fixed_radius_strategy_configuration_is_supported():
     assert cfg.environment.selection_radius_m == 25.0
 
 
+def test_three_grouping_variants_share_fixed_k_configuration():
+    d = default_config().to_dict()
+    d["strategies"] = ["learned_k", "fixed_radius_k", "random_k"]
+    d["learned_selector"] = {
+        "checkpoint_path": "frozen.npz",
+        "checkpoint_sha256": "a" * 64,
+        "provenance_path": "training.json",
+        "provenance_sha256": "b" * 64,
+    }
+    cfg = Milestone9Config.from_dict(d)
+    assert cfg.environment.selection_k == 2
+    assert cfg.environment.selection_radius_m == 25.0
+    assert tuple(cfg.strategies) == ("learned_k", "fixed_radius_k", "random_k")
+
+    d["environment"]["selection_radius_m"] = 20.0
+    with pytest.raises(ValueError, match="fixed_radius_k requires"):
+        Milestone9Config.from_dict(d)
+
+
 @pytest.mark.parametrize("town", ["Town03", "Town04", "Town05"])
 def test_runner_config_accepts_supported_training_or_heldout_towns(town):
     data = default_config().to_dict()

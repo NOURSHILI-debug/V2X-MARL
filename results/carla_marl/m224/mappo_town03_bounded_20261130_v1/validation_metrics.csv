@@ -1,0 +1,5 @@
+algorithm,checkpoint_training_seed,selected_checkpoint,seed,town,status,reason,retries,steps,team_reward_total,team_success,route_completion_fraction,collision,timeout,outcome,candidate_decisions,candidate_pool_available_steps,group_size_0,group_size_1,group_size_2
+mappo,307,False,357,Town03,complete,,0,300,-8.894586363563183,False,0.75,False,True,timeout,1200,0,1200,0,0
+mappo,307,False,367,Town03,complete,,0,300,-27.876158985405006,False,0.5,False,True,timeout,1200,474,726,474,0
+mappo,317,True,357,Town03,complete,,0,300,-1.5866992164096878,False,0.75,False,True,timeout,1200,0,1200,0,0
+mappo,317,True,367,Town03,complete,,0,300,-9.189324066618733,False,0.5,False,True,timeout,1200,258,942,258,0

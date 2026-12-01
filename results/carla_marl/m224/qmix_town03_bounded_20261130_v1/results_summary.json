@@ -1,0 +1,96 @@
+{
+  "experiment_id": "m224_qmix_town03_bounded_20261130_v1",
+  "algorithm": "QMIX",
+  "training_seeds": [
+    307,
+    317
+  ],
+  "validation_seeds": [
+    357,
+    367
+  ],
+  "scenario": "clustered_4cav_v2x50_seeded_v1",
+  "town": "Town03",
+  "config_reference": "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224\\qmix_town03_bounded_20261130_v1\\config.json",
+  "provenance_reference": "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224\\qmix_town03_bounded_20261130_v1\\provenance.json",
+  "training_metrics_reference": "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224\\qmix_town03_bounded_20261130_v1\\training_metrics.csv",
+  "validation_metrics_reference": "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224\\qmix_town03_bounded_20261130_v1\\validation_metrics.csv",
+  "evaluation_metrics_reference": "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224\\qmix_town03_bounded_20261130_v1\\town03_evaluation.csv",
+  "selected_checkpoint": "results\\carla_marl\\m224\\qmix_town03_bounded_20261130_v1\\selected_qmix.pt",
+  "evaluation_metrics": {
+    "attempted_episodes": 2,
+    "valid_episodes": 2,
+    "failed_or_incomplete_episodes": 0,
+    "team_success_rate": 0.0,
+    "team_success_denominator": 2,
+    "mean_route_completion_fraction": 0.0,
+    "route_completion_denominator": 2,
+    "collision_rate_among_valid_episodes": 0.0,
+    "collision_rate_denominator": 2,
+    "timeout_rate_among_valid_episodes": 0.0,
+    "timeout_rate_denominator": 2,
+    "mean_team_reward_total": -7.889982623893687,
+    "team_reward_denominator": 2,
+    "candidate_decisions": 484,
+    "candidate_pool_available_agent_decisions": 0,
+    "candidate_pool_availability_rate": 0.0,
+    "group_size_agent_decisions": {
+      "0": 484,
+      "1": 0,
+      "2": 0
+    },
+    "group_size_proportions": {
+      "0": 1.0,
+      "1": 0.0,
+      "2": 0.0
+    },
+    "exclusion_reasons": []
+  },
+  "training_episode_count": 9,
+  "training_failed_or_excluded_count": 0,
+  "validation_episode_count": 4,
+  "validation_failed_or_excluded_count": 0,
+  "generated_figures": [
+    {
+      "key": "figure1_training_learning_curve",
+      "description": "Raw training episode returns and rolling mean across training seeds.",
+      "files": [
+        "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224\\qmix_town03_bounded_20261130_v1\\figures\\figure1_training_learning_curve.png",
+        "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224\\qmix_town03_bounded_20261130_v1\\figures\\figure1_training_learning_curve.pdf"
+      ]
+    },
+    {
+      "key": "figure2_validation_performance",
+      "description": "Selected checkpoint validation success, route completion, and team return; separate panels retain metric units.",
+      "files": [
+        "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224\\qmix_town03_bounded_20261130_v1\\figures\\figure2_validation_performance.png",
+        "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224\\qmix_town03_bounded_20261130_v1\\figures\\figure2_validation_performance.pdf"
+      ]
+    },
+    {
+      "key": "figure3_safety_reliability",
+      "description": "Town03 evaluation collision/timeout rates among completed episodes plus valid and excluded counts.",
+      "files": [
+        "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224\\qmix_town03_bounded_20261130_v1\\figures\\figure3_safety_reliability.png",
+        "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224\\qmix_town03_bounded_20261130_v1\\figures\\figure3_safety_reliability.pdf"
+      ]
+    },
+    {
+      "key": "figure4_realized_group_size",
+      "description": "Agent-decision group-size proportions for selected_count 0, 1, and 2 and candidate-pool availability.",
+      "files": [
+        "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224\\qmix_town03_bounded_20261130_v1\\figures\\figure4_realized_group_size.png",
+        "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224\\qmix_town03_bounded_20261130_v1\\figures\\figure4_realized_group_size.pdf"
+      ]
+    },
+    {
+      "key": "figure5_episode_outcomes",
+      "description": "Town03 evaluation outcomes from recorded terminal fields, including excluded episodes.",
+      "files": [
+        "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224\\qmix_town03_bounded_20261130_v1\\figures\\figure5_episode_outcomes.png",
+        "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224\\qmix_town03_bounded_20261130_v1\\figures\\figure5_episode_outcomes.pdf"
+      ]
+    }
+  ],
+  "limitations": []
+}

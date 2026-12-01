@@ -11,6 +11,7 @@ import pytest
 from scripts.milestone9.config import Milestone9Config, default_config
 from scripts.milestone9.logging import ExperimentLayout
 from envs.obs_builder import CAND, CAND_FEATURES, EGO, MASK, OBS_DIM, ROUTE, build_observation
+from grouping import NearestSelector
 from scripts.milestone9.run_paired import (
     _episode_ended,
     _candidate_slot_actor_ids,
@@ -509,7 +510,7 @@ def test_route_invalid_in_reset_info_invalidates_episode(tmp_path: Path, monkeyp
     assert manifest["status"] == "failed"
 
 
-def test_successful_mocked_pair_completes_and_records_lifecycle(tmp_path: Path, monkeypatch):
+def test_successful_mocked_episodes_do_not_pass_live_isolation_pair_gate(tmp_path: Path, monkeypatch):
     cfg = default_config()
     _patch_runtime(monkeypatch, lambda *a, **k: FakeEnv())
     layout = ExperimentLayout(tmp_path / "results", "exp_ok")
@@ -520,10 +521,10 @@ def test_successful_mocked_pair_completes_and_records_lifecycle(tmp_path: Path, 
         pairs=[(7, 0)],
         layout=layout,
     )
-    assert summary["pairs_valid_for_analysis"] == 1
-    assert summary["all_pairs_valid_for_analysis"] is True
+    assert summary["pairs_valid_for_analysis"] == 0
+    assert summary["all_pairs_valid_for_analysis"] is False
     manifest = json.loads((layout.manifest_path).read_text(encoding="utf-8"))
-    assert manifest["status"] == "completed"
+    assert manifest["status"] == "failed"
     # episode artifacts preserved
     ep_files = list((layout.paths["episodes"]).glob("*.json"))
     assert ep_files
@@ -538,6 +539,56 @@ def test_successful_mocked_pair_completes_and_records_lifecycle(tmp_path: Path, 
     with step_csv.open(newline="", encoding="utf-8") as handle:
         row = next(csv.DictReader(handle))
     assert json.loads(row["selected_scores"]) == [2.5]
+
+
+def test_runner_logs_selection_used_for_decision_not_refreshed_next_observation(monkeypatch):
+    class SelectionTraceEnv(FakeEnv):
+        def __init__(self):
+            super().__init__()
+            self.selection_seed = 707
+            self.candidate_source = "v2x"
+            self._last_candidate_meta = {}
+            first_pool = [
+                {"actor_id": 501, "x": 2.0, "y": 0.0, "valid": True},
+                {"actor_id": 502, "x": 3.0, "y": 0.0, "valid": True},
+            ]
+            next_pool = [{"actor_id": 599, "x": 1.0, "y": 0.0, "valid": True}]
+            self._first_selection = NearestSelector().select(first_pool, k=2)
+            self._next_selection = NearestSelector().select(next_pool, k=2)
+            self._last_selection = {}
+
+        def reset(self, seed=None):
+            obs, info = super().reset(seed=seed)
+            self._last_selection = {aid: self._first_selection for aid in self.agents}
+            self._last_candidate_meta = {
+                aid: {"received_count": 2, "received_ids": [501, 502], "received_ages": [0, 0]}
+                for aid in self.agents
+            }
+            return obs, info
+
+        def step(self, actions):
+            result = super().step(actions)
+            self._last_selection = {aid: self._next_selection for aid in self.agents}
+            self._last_candidate_meta = {
+                aid: {"received_count": 1, "received_ids": [599], "received_ages": [0]}
+                for aid in self.agents
+            }
+            return result
+
+    env = SelectionTraceEnv()
+    _patch_runtime(monkeypatch, lambda *args, **kwargs: env)
+    result = run_episode(default_config(), experiment_id="selection_trace", scenario_seed=31,
+        episode_index=0, strategy="nearest_k", controller=FakeController())
+    decision_rows = result["steps"]
+    assert decision_rows
+    assert {tuple(row["candidate_ids"]) for row in decision_rows} == {(501, 502)}
+    assert {tuple(row["selected_candidate_ids"]) for row in decision_rows} == {(501, 502)}
+    assert {row["candidate_pool_size"] for row in decision_rows} == {2}
+    assert {row["selected_group_size"] for row in decision_rows} == {2}
+    assert {row["selection_seed"] for row in decision_rows} == {707}
+    assert {row["grouping_strategy"] for row in decision_rows} == {"nearest_k"}
+    assert {row["v2x_received_count"] for row in decision_rows} == {2}
+    assert {tuple(row["v2x_received_ids"]) for row in decision_rows} == {(501, 502)}
 
 
 def test_persistence_failure_invalidates_episode(tmp_path: Path, monkeypatch):

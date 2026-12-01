@@ -489,6 +489,24 @@ def test_v2x_empty_inbox_pads_missing_candidate_slots():
     assert selection.missing_slots == 2
 
 
+def test_finished_agent_selection_is_removed_instead_of_recounted_as_a_live_decision():
+    from scripts.train_carla_marl import _count_selection_evidence
+
+    env = _make_env(n_agents=2, selection_mode="nearest_k", selection_k=2)
+    env._get_obs()
+    assert env._last_selection["cav_1"].selected_count == 1
+
+    env.finished["cav_1"] = True
+    observations = env._get_obs()
+
+    assert np.array_equal(observations["cav_1"], np.zeros(OBS_DIM, dtype=np.float32))
+    assert "cav_1" not in env._last_selection
+    evidence = _count_selection_evidence(env._last_selection.values())
+    assert evidence["candidate_decisions"] == 1
+    assert evidence["group_size_1"] == 0
+    assert evidence["group_size_0"] == 1
+
+
 # --------------------------------------------------------------------------- #
 # 11. numeric actor / sender ids
 # --------------------------------------------------------------------------- #

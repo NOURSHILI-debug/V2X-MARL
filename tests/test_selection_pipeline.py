@@ -13,7 +13,7 @@ from envs.v2x_adapter import received_to_candidates
 from envs.v2x_channel import ReceivedMessage
 from grouping import LearnedSelector, NearestSelector, RandomSelector, make_selector
 from scripts.milestone9.config import LearnedSelectorConfig, Milestone9Config
-from scripts.milestone9.run_paired import _load_learned_selector
+from scripts.milestone9.run_paired import _load_learned_selector, create_env
 
 
 def _ego():
@@ -128,3 +128,33 @@ def test_learned_factory_requires_explicit_checkpoint_and_baselines_unchanged():
     pool = [{"actor_id": 1, "x": 1.0, "y": 0.0}, {"actor_id": 2, "x": 2.0, "y": 0.0}]
     assert NearestSelector().select(pool, 1).ids == (1,)
     assert RandomSelector().select(pool, 1, rng=np.random.default_rng(4)).ids == (2,)
+
+
+def test_paired_runner_routes_all_grouping_variants_through_one_env_contract(monkeypatch):
+    from types import SimpleNamespace
+    import sys
+
+    calls = []
+
+    class FakeEnv:
+        def __init__(self, **kwargs):
+            calls.append(kwargs)
+
+    monkeypatch.setitem(sys.modules, "envs.carla_env", SimpleNamespace(CarlaMultiAgentEnv=FakeEnv))
+    cfg = Milestone9Config(
+        strategies=("learned_k", "fixed_radius_k", "random_k"),
+        learned_selector=LearnedSelectorConfig("frozen.npz", "a" * 64, "train.json", "b" * 64),
+    ).validate()
+    learned = LearnedSelector().fit([[{"actor_id": 9, "x": 3.0, "y": 0.0}]], [[1.0]])
+    for strategy in cfg.strategies:
+        create_env(
+            cfg, strategy, 7, 70, 700,
+            learned_selector_override=learned if strategy == "learned_k" else None,
+        )
+    assert [call["selection_mode"] for call in calls] == list(cfg.strategies)
+    assert {call["selection_k"] for call in calls} == {2}
+    assert {call["selection_radius_m"] for call in calls} == {25.0}
+    assert {call["candidate_source"] for call in calls} == {cfg.environment.candidate_source}
+    assert calls[0]["learned_selector"] is learned
+    assert calls[1]["learned_selector"] is None
+    assert calls[2]["learned_selector"] is None

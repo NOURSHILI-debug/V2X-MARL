@@ -73,6 +73,31 @@ def test_equivalent_pair_is_valid():
     assert report.issues == []
 
 
+def test_pair_validation_rejects_inconsistent_group_cap_or_radius():
+    a = _episode("learned_k")
+    b = _episode("fixed_radius_k")
+    a["config"]["environment"].update({"selection_k": 2, "selection_radius_m": 25.0})
+    b["config"]["environment"].update({"selection_k": 1, "selection_radius_m": 30.0})
+    report = validate_pair(a, b)
+    assert report.valid is False
+    fields = {issue.field for issue in report.issues}
+    assert "config.selection_k" in fields
+    assert "config.selection_radius_m" in fields
+
+
+def test_runner_pair_gate_requires_live_isolation_for_analysis():
+    a = _episode("nearest_k")
+    b = _episode("random_k")
+    a["lifecycle"] = {"cleanup_status": "success", "live_carla_isolation_verified": False}
+    b["lifecycle"] = {"cleanup_status": "success", "live_carla_isolation_verified": False}
+    report = validate_pair(a, b, require_live_isolation=True)
+    assert report.valid is False
+    assert any(
+        issue.field == "lifecycle.a.live_carla_isolation_verified"
+        for issue in report.issues
+    )
+
+
 def test_float_tolerance_allows_small_differences():
     a = _episode("nearest_k")
     b = _episode("random_k")

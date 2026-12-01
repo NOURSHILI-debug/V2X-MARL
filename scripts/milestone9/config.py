@@ -24,6 +24,8 @@ from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence
 SCENARIO_SEEDS_DEFAULT: tuple[int, ...] = (7, 17, 27, 37, 47)
 STRATEGIES_DEFAULT: tuple[str, ...] = ("nearest_k", "random_k")
 SUPPORTED_STRATEGIES: frozenset[str] = frozenset(("nearest_k", "random_k", "learned_k", "fixed_radius_k"))
+TM_EXPERIMENT_PORT_MIN = 18000
+TM_EXPERIMENT_PORT_MAX = 18999
 
 CONTROLLER_MODULE = "controllers.observation_heuristic"
 CONTROLLER_CLASS = "ObservationHeuristicController"
@@ -234,7 +236,8 @@ class Milestone9Config:
     seeds: SeedConfig = field(default_factory=SeedConfig)
     host: str = "localhost"
     port: int = 2000
-    tm_port: int = 8000
+    # Reserved per-experiment TM range; 8000 is the shared CARLA default.
+    tm_port: int = TM_EXPERIMENT_PORT_MIN
     carla_version: str = "0.9.16"
 
     def validate(self) -> "Milestone9Config":
@@ -245,12 +248,25 @@ class Milestone9Config:
             raise ValueError(f"strategies must be drawn from {sorted(SUPPORTED_STRATEGIES)}")
         _validate_positive_int("episodes_per_seed", self.episodes_per_seed)
         self.environment.validate()
+        if "fixed_radius_k" in strategies and float(self.environment.selection_radius_m) != 25.0:
+            raise ValueError(
+                "fixed_radius_k requires environment.selection_radius_m=25.0"
+            )
         self.v2x.validate()
         self.controller.validate()
         self.learned_selector.validate(required="learned_k" in strategies)
         self.seeds.validate()
         _validate_positive_int("port", self.port)
         _validate_positive_int("tm_port", self.tm_port)
+        if self.host.strip().lower() not in {"localhost", "127.0.0.1"}:
+            raise ValueError(
+                "TM ownership verification requires host localhost or 127.0.0.1"
+            )
+        if not TM_EXPERIMENT_PORT_MIN <= self.tm_port <= TM_EXPERIMENT_PORT_MAX:
+            raise ValueError(
+                f"tm_port must use the dedicated experiment range "
+                f"[{TM_EXPERIMENT_PORT_MIN}, {TM_EXPERIMENT_PORT_MAX}]"
+            )
         if self.environment.candidate_radius_m != self.v2x.communication_range_m:
             # Baseline protocol keeps candidate observation radius and comm range aligned.
             raise ValueError("candidate_radius_m and v2x.communication_range_m must match")
@@ -303,7 +319,7 @@ class Milestone9Config:
             seeds=seeds,
             host=str(data.get("host", "localhost")),
             port=int(data.get("port", 2000)),
-            tm_port=int(data.get("tm_port", 8000)),
+            tm_port=int(data.get("tm_port", TM_EXPERIMENT_PORT_MIN)),
             carla_version=str(data.get("carla_version", "0.9.16")),
         )
         return cfg.validate()

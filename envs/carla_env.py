@@ -49,6 +49,10 @@ from envs.termination import (
     update_off_road_steps,
 )
 from envs.towns import SUPPORTED_TOWNS, validate_town
+from envs.traffic_manager_ownership import (
+    TrafficManagerLease,
+    TrafficManagerOwnershipError,
+)
 
 # ---- spec constants -------------------------------------------------------
 N_AGENTS = 4
@@ -80,7 +84,7 @@ logger = logging.getLogger(__name__)
 
 class CarlaMultiAgentEnv(MultiAgentEnv):
     def __init__(self, town="Town03", n_agents=N_AGENTS, host="localhost",
-                 port=2000, tm_port=8000, seed=0, reset_traffic_lights=True,
+                 port=2000, tm_port=18000, seed=0, reset_traffic_lights=True,
                  light_cycle=True, selection_mode="legacy", selection_k=2,
                  selection_seed=None, candidate_source="ground_truth",
                  selection_radius_m=25.0,
@@ -94,6 +98,7 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
         self.agents = [f"cav_{i}" for i in range(n_agents)]
         self.seed = seed
         self.tm_port = tm_port
+        self.port = int(port)
         self.obs_dim = OBS_DIM
         self.n_actions = N_ACTIONS
         # Backward compatible: default preserves existing MAX_STEPS behavior.
@@ -139,15 +144,28 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
         self.client = carla.Client(host, port)
         self._carla_timeout_seconds = 30.0
         self.client.set_timeout(self._carla_timeout_seconds)
+        if str(host).strip().lower() not in {"localhost", "127.0.0.1"}:
+            raise RuntimeError(
+                "experiment-owned TM and CARLA client isolation checks require "
+                "CARLA host localhost or 127.0.0.1"
+            )
         self.world = self._load_town(town)
         self._original_world_settings = self._capture_world_settings()
         self._initial_actor_inventory = self._capture_actor_inventory()
-        self._set_sync(True)
-
-        self.tm = self.client.get_trafficmanager(tm_port)
-        tm_get_sync = getattr(self.tm, "get_synchronous_mode", None)
-        self._original_tm_sync_mode = bool(tm_get_sync()) if callable(tm_get_sync) else None
-        self.tm.set_synchronous_mode(True)
+        # Acquire and verify an experiment-owned local TM server before changing
+        # global world settings. A TM-client proxy is rejected without setters.
+        self.tm_lease = TrafficManagerLease.acquire(self.client, tm_port, rpc_port=port)
+        self.tm = self.tm_lease.tm
+        try:
+            self.tm_lease.set_synchronous_mode(False, purpose="initialize")
+            self._set_sync(True)
+            self.tm_lease.set_synchronous_mode(True, purpose="episode")
+        except Exception:
+            try:
+                self._restore_world_settings()
+            finally:
+                self.tm_lease.dispose()
+            raise
 
         self.vehicles = {}        # agent_id -> carla.Vehicle
         self.target_speed = {}    # agent_id -> m/s
@@ -272,6 +290,7 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
         """
         self.selection_mode = selection_mode
         self.selection_k = int(selection_k)
+        self.selection_seed = selection_seed
         if self.selection_k < 1:
             raise ValueError("selection_k must be >= 1")
         self._selector = make_selector(selection_mode, learned_selector=learned_selector, radius_m=selection_radius_m)
@@ -282,6 +301,24 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
         # Selection result per agent from the most recent _get_obs() call,
         # used to write per-agent selection metadata into info.
         self._last_selection = {}
+
+    def _selection_metadata(self, selection):
+        """Serialize one selector result without dropping pool or padding evidence."""
+        return {
+            "strategy": selection.strategy,
+            "k": selection.k,
+            "candidate_source": getattr(self, "candidate_source", "ground_truth"),
+            "candidate_ids": list(selection.candidate_ids),
+            "candidate_count": selection.pool_size,
+            "pool_size": selection.pool_size,
+            "selected_count": selection.selected_count,
+            "selected_group_size": selection.selected_count,
+            "missing_slots": selection.missing_slots,
+            "selected_ids": list(selection.ids),
+            "selected_scores": list(selection.scores),
+            "selection_seed": self.selection_seed,
+            "radius_m": getattr(self._selector, "radius_m", None),
+        }
 
     def _configure_candidate_source(
         self,
@@ -434,6 +471,7 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
             "errors": [],
         }
         owned_ids = set(self._owned_actors)
+        monitor_destroyed_ids = set()
         try:
             if self.monitor is not None:
                 monitor_result = self.monitor.destroy()
@@ -445,6 +483,11 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
                 for monitor_error in monitor_result.get("errors", []):
                     diagnostics["errors"].append(f"collision monitor: {monitor_error}")
                 owned_ids.update(int(actor_id) for actor_id in monitor_result.get("sensor_actor_ids", []))
+                monitor_destroyed_ids.update(
+                    int(result["actor_id"])
+                    for result in monitor_result.get("destroy_results", [])
+                    if result.get("actor_id") is not None and result.get("result") is True
+                )
         except Exception as exc:
             diagnostics["monitor"] = {"status": "destroy_failed", "error": f"{type(exc).__name__}: {exc}"}
             diagnostics["errors"].append(f"collision monitor destroy: {type(exc).__name__}: {exc}")
@@ -461,6 +504,12 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
         commands = []
         command_actor_ids = []
         for actor_id in sorted(present_before):
+            # CollisionMonitor.destroy() already sent CARLA destroy requests for
+            # successful sensor destroys. CARLA's actor inventory can remain
+            # stale until the next tick, so resubmitting those IDs yields
+            # "unable to destroy actor: not found" despite successful cleanup.
+            if actor_id in monitor_destroyed_ids:
+                continue
             try:
                 commands.append(carla.command.DestroyActor(actor_id))
                 command_actor_ids.append(actor_id)
@@ -534,51 +583,58 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
         return diagnostics
 
     def close(self):
-        return self._stop_sync_and_destroy()
+        return self._stop_sync_and_destroy(dispose_tm=True)
 
-    def _stop_sync_and_destroy(self):
+    def _stop_sync_and_destroy(self, *, dispose_tm=False):
         actor_report = None
         errors = []
         try:
             actor_report = self._destroy_actors()
+            if actor_report.get("status") != "success":
+                errors.append("owned actor cleanup or absence verification did not pass")
         except Exception as exc:
             errors.append(f"actor cleanup: {type(exc).__name__}: {exc}")
         world_settings_report = self._restore_world_settings()
         if world_settings_report.get("status") != "success":
             errors.append("world settings restoration was not verified")
 
-        # CARLA 0.9.16's Python TrafficManager API exposes the setter but no
-        # getter for synchronous mode. Never guess that the prior mode was
-        # asynchronous and never change a shared TM port to a guessed value.
         tm_report = {
-            "before": self._original_tm_sync_mode,
-            "requested_during_episode": True,
-            "after": None,
-            "restoration_attempted": False,
-            "status": "unverifiable_api_has_no_getter",
+            "port": getattr(getattr(self, "tm_lease", None), "port", self.tm_port),
+            "status": "failed",
             "verified": False,
+            "state_readback_available": False,
+            "disposal_requested": bool(dispose_tm),
         }
-        if self._original_tm_sync_mode is not None:
+        lease = getattr(self, "tm_lease", None)
+        if lease is None:
+            tm_report["error"] = "no experiment-owned TM lease exists"
+        elif dispose_tm:
+            tm_report.update(lease.dispose())
+            tm_report["verified"] = tm_report.get("status") == "success"
+        else:
             try:
-                self.tm.set_synchronous_mode(self._original_tm_sync_mode)
-                getter = getattr(self.tm, "get_synchronous_mode", None)
-                if callable(getter):
-                    after = bool(getter())
-                    tm_report.update(after=after, restoration_attempted=True,
-                                     status="success" if after == self._original_tm_sync_mode else "failed",
-                                     verified=after == self._original_tm_sync_mode)
-                else:
-                    tm_report["restoration_attempted"] = True
-                    tm_report["status"] = "restore_sent_but_unverifiable"
+                mode_request = lease.set_synchronous_mode(
+                    False, purpose="reset_baseline"
+                )
+                tm_report.update(
+                    status="owned_baseline_requested",
+                    verified=False,
+                    mode_request=mode_request,
+                )
             except Exception as exc:
-                tm_report.update(status="failed", error=f"{type(exc).__name__}: {exc}")
+                tm_report.update(
+                    status="failed", error=f"{type(exc).__name__}: {exc}"
+                )
         isolation_verified = bool(
             actor_report and actor_report.get("status") == "success"
             and world_settings_report.get("verified") is True
             and tm_report.get("verified") is True
         )
         if tm_report.get("verified") is not True:
-            errors.append("Traffic Manager synchronous-mode restoration cannot be verified with the installed CARLA API")
+            errors.append(
+                "Traffic Manager ownership/state disposal was not verified"
+                if dispose_tm else "Traffic Manager reset baseline was not verified"
+            )
         report = {
             "cleanup_status": "success" if not errors else "unverified",
             "actor_cleanup": actor_report,
@@ -838,9 +894,11 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
             self.world = self._load_town(town)
             self._original_world_settings = self._capture_world_settings()
             self._initial_actor_inventory = self._capture_actor_inventory()
-            self.tm = self.client.get_trafficmanager(self.tm_port)
-            tm_get_sync = getattr(self.tm, "get_synchronous_mode", None)
-            self._original_tm_sync_mode = bool(tm_get_sync()) if callable(tm_get_sync) else None
+            self.tm_lease = TrafficManagerLease.acquire(
+                self.client, self.tm_port, rpc_port=self.port
+            )
+            self.tm = self.tm_lease.tm
+            self.tm_lease.set_synchronous_mode(False, purpose="initialize")
 
         # Reward state belongs to an episode and must exist before any route or
         # step path can read it, including failed/partial resets.
@@ -851,7 +909,13 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
         self.previous_route_arc = {agent_id: 0.0 for agent_id in self.agents}
         self.arrival_step = {agent_id: None for agent_id in self.agents}
 
-        reset_cleanup = self._stop_sync_and_destroy()
+        if getattr(getattr(self, "tm_lease", None), "_disposed", False):
+            self.tm_lease = TrafficManagerLease.acquire(
+                self.client, self.tm_port, rpc_port=self.port
+            )
+            self.tm = self.tm_lease.tm
+            self.tm_lease.set_synchronous_mode(False, purpose="initialize")
+        reset_cleanup = self._stop_sync_and_destroy(dispose_tm=False)
         if (
             (reset_cleanup.get("actor_cleanup") or {}).get("status") != "success"
             or (reset_cleanup.get("world_settings") or {}).get("verified") is not True
@@ -861,7 +925,7 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
                 f"world-settings restoration was not verified: {reset_cleanup}"
             )
         self._set_sync(True)
-        self.tm.set_synchronous_mode(True)
+        self.tm_lease.set_synchronous_mode(True, purpose="episode")
         reset_complete = False
         try:
             self.tm.set_random_device_seed(self.seed)
@@ -1005,16 +1069,7 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
                 for agent_id in self.agents:
                     selection = self._last_selection.get(agent_id)
                     if selection is not None:
-                        reset_info["per_agent"][agent_id]["selection"] = {
-                            "strategy": selection.strategy,
-                            "k": selection.k,
-                            "candidate_source": candidate_source,
-                            "pool_size": selection.pool_size,
-                            "selected_count": selection.selected_count,
-                            "missing_slots": selection.missing_slots,
-                            "selected_ids": [i for i in selection.ids],
-                            "selected_scores": [s for s in selection.scores],
-                        }
+                        reset_info["per_agent"][agent_id]["selection"] = self._selection_metadata(selection)
             reset_complete = True
             return observations, reset_info
         finally:
@@ -1023,6 +1078,9 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
 
     def step(self, actions):
         """actions: dict agent_id -> int in [0, 5]"""
+        # Detect a lost TM owner or a newly attached client before ticking a
+        # world whose autopilot state could now be shared or uncontrolled.
+        self.tm_lease.verify_exclusive()
         if not isinstance(actions, dict) or set(actions) != set(self.agents):
             raise ValueError("actions must contain exactly the configured agent ids")
         for action in actions.values():
@@ -1201,16 +1259,7 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
                 if last_sel is not None:
                     selection = last_sel.get(agent_id)
                     if selection is not None:
-                        info["per_agent"][agent_id]["selection"] = {
-                            "strategy": selection.strategy,
-                            "k": selection.k,
-                            "candidate_source": candidate_source,
-                            "pool_size": selection.pool_size,
-                            "selected_count": selection.selected_count,
-                            "missing_slots": selection.missing_slots,
-                            "selected_ids": [i for i in selection.ids],
-                            "selected_scores": [s for s in selection.scores],
-                        }
+                        info["per_agent"][agent_id]["selection"] = self._selection_metadata(selection)
         if (
             candidate_source == "v2x"
             and getattr(self, "_v2x_stats", None) is not None
@@ -1740,6 +1789,9 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
             if self.finished.get(agent_id, False):
                 observations[agent_id] = np.zeros(self.obs_dim, dtype=np.float32)
                 self._last_candidate_meta.pop(agent_id, None)
+                last_selection = getattr(self, "_last_selection", None)
+                if last_selection is not None:
+                    last_selection.pop(agent_id, None)
                 continue
             data = self._extract_observation_inputs(agent_id, received=received)
             observations[agent_id] = build_observation(

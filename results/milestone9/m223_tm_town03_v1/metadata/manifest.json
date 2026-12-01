@@ -1,0 +1,118 @@
+{
+  "experiment_id": "m223_tm_town03_v1",
+  "created_utc": "2026-11-30T12:04:49.005976+00:00",
+  "git_sha": "5bc4b4e",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.12.10",
+  "files": [
+    {
+      "path": "metadata\\config.json",
+      "kind": "config",
+      "size_bytes": 1251,
+      "sha256": "4af7132890e9e59441dd2050b971612425bbd3e0515fe65b2f7d82e9858632a3",
+      "registered_utc": "2026-11-30T12:04:49.621104+00:00"
+    },
+    {
+      "path": "episodes\\m223_tm_town03_v1__seed9324__ep0__nearest_k.json",
+      "kind": "episode",
+      "size_bytes": 70456,
+      "sha256": "9a7e3d7ec8bf8cf9c2ed65b68e7ca576b8b246d41df74f75a5119b3f78aa6e79",
+      "registered_utc": "2026-11-30T12:05:26.685735+00:00",
+      "episode_id": "m223_tm_town03_v1__seed9324__ep0__nearest_k",
+      "pair_id": "m223_tm_town03_v1__seed9324__ep0",
+      "strategy": "nearest_k"
+    },
+    {
+      "path": "episodes\\m223_tm_town03_v1__seed9324__ep0__nearest_k_steps.csv",
+      "kind": "episode_steps",
+      "size_bytes": 498773,
+      "sha256": "f39bc18fbbd1ab750edec315569f27acee60c0db9d5fc58411c8e52c6955aa46",
+      "registered_utc": "2026-11-30T12:05:26.702872+00:00",
+      "episode_id": "m223_tm_town03_v1__seed9324__ep0__nearest_k",
+      "rows": 436
+    },
+    {
+      "path": "raw\\m223_tm_town03_v1__seed9324__ep0__nearest_k_raw.json",
+      "kind": "raw_episode",
+      "size_bytes": 70456,
+      "sha256": "9a7e3d7ec8bf8cf9c2ed65b68e7ca576b8b246d41df74f75a5119b3f78aa6e79",
+      "registered_utc": "2026-11-30T12:05:26.720893+00:00",
+      "episode_id": "m223_tm_town03_v1__seed9324__ep0__nearest_k",
+      "status": "success"
+    },
+    {
+      "path": "episodes\\m223_tm_town03_v1__seed9324__ep0__random_k.json",
+      "kind": "episode",
+      "size_bytes": 70414,
+      "sha256": "0cae03a3c9fb4c26e5fdf26c7e253ef5dae98e86bcdd6e75615ff5a7c13547ef",
+      "registered_utc": "2026-11-30T12:05:39.720853+00:00",
+      "episode_id": "m223_tm_town03_v1__seed9324__ep0__random_k",
+      "pair_id": "m223_tm_town03_v1__seed9324__ep0",
+      "strategy": "random_k"
+    },
+    {
+      "path": "episodes\\m223_tm_town03_v1__seed9324__ep0__random_k_steps.csv",
+      "kind": "episode_steps",
+      "size_bytes": 491271,
+      "sha256": "c1a9a2a0163bac3dd3b3db613ac4f88892de0de1e752226d78f3204ad0e03001",
+      "registered_utc": "2026-11-30T12:05:39.741900+00:00",
+      "episode_id": "m223_tm_town03_v1__seed9324__ep0__random_k",
+      "rows": 436
+    },
+    {
+      "path": "raw\\m223_tm_town03_v1__seed9324__ep0__random_k_raw.json",
+      "kind": "raw_episode",
+      "size_bytes": 70414,
+      "sha256": "0cae03a3c9fb4c26e5fdf26c7e253ef5dae98e86bcdd6e75615ff5a7c13547ef",
+      "registered_utc": "2026-11-30T12:05:39.763956+00:00",
+      "episode_id": "m223_tm_town03_v1__seed9324__ep0__random_k",
+      "status": "success"
+    },
+    {
+      "path": "summaries\\m223_tm_town03_v1__seed9324__ep0.json",
+      "kind": "pair_summary",
+      "size_bytes": 5618,
+      "sha256": "9192b0dadc3e338055fa2f6132ed1d51fe4d985871a368e3b63fcf21c710f23b",
+      "registered_utc": "2026-11-30T12:05:39.847766+00:00",
+      "pair_id": "m223_tm_town03_v1__seed9324__ep0"
+    },
+    {
+      "path": "summaries\\experiment_summary.json",
+      "kind": "experiment_summary",
+      "size_bytes": 8015,
+      "sha256": "f426b7c437bb47c9ee80f43e37ddb11748cc504873f5c1ab9f12757187b809ce",
+      "registered_utc": "2026-11-30T12:05:39.880864+00:00"
+    }
+  ],
+  "episodes": [
+    {
+      "episode_id": "m223_tm_town03_v1__seed9324__ep0__nearest_k",
+      "pair_id": "m223_tm_town03_v1__seed9324__ep0",
+      "strategy": "nearest_k",
+      "scenario_seed": 9324,
+      "episode_index": 0,
+      "execution_status": "success",
+      "ending_reason": "goal",
+      "steps": 109,
+      "persistence_status": "success",
+      "cleanup_status": "success"
+    },
+    {
+      "episode_id": "m223_tm_town03_v1__seed9324__ep0__random_k",
+      "pair_id": "m223_tm_town03_v1__seed9324__ep0",
+      "strategy": "random_k",
+      "scenario_seed": 9324,
+      "episode_index": 0,
+      "execution_status": "success",
+      "ending_reason": "goal",
+      "steps": 109,
+      "persistence_status": "success",
+      "cleanup_status": "success"
+    }
+  ],
+  "status": "completed",
+  "updated_utc": "2026-11-30T12:05:39.880864+00:00",
+  "phase": "start",
+  "pairs": 1,
+  "all_pairs_valid_for_analysis": true
+}

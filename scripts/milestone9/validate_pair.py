@@ -250,6 +250,7 @@ def validate_pair(
     episode_b: Mapping[str, Any],
     *,
     tolerances: Optional[Mapping[str, float]] = None,
+    require_live_isolation: bool = False,
 ) -> PairValidationReport:
     """Validate that two paired episodes started from equivalent scenarios/config.
 
@@ -316,11 +317,27 @@ def validate_pair(
                 artifacts_present=persistence.get("artifacts_present"),
                 episode_id=ep.get("episode_id"),
             )
+        if require_live_isolation:
+            live_verified = lifecycle.get("live_carla_isolation_verified") is True
+            report.checked_fields.append(f"lifecycle.{label}.live_carla_isolation_verified")
+            if not live_verified:
+                _add_issue(
+                    report,
+                    "infrastructure_failure",
+                    f"lifecycle.{label}.live_carla_isolation_verified",
+                    f"Episode {label} has not passed live CARLA isolation verification",
+                    value=lifecycle.get("live_carla_isolation_verified"),
+                    episode_id=ep.get("episode_id"),
+                )
 
     # Config equivalence (must be identical except strategy and strategy-specific selection seed)
     cfg_a = episode_a.get("config", {}) or {}
     cfg_b = episode_b.get("config", {}) or {}
-    for field in ("town", "n_agents", "max_steps", "spawn_mode", "spawn_cluster_max_distance_m", "candidate_source"):
+    for field in (
+        "town", "n_agents", "max_steps", "spawn_mode",
+        "spawn_cluster_max_distance_m", "candidate_source",
+        "selection_k", "selection_radius_m",
+    ):
         va = _get(cfg_a, ["environment", field], cfg_a.get(field))
         vb = _get(cfg_b, ["environment", field], cfg_b.get(field))
         # fallback top-level
@@ -332,6 +349,7 @@ def validate_pair(
 
     _compare_scalar(report, "config.v2x", cfg_a.get("v2x", episode_a.get("v2x_config")), cfg_b.get("v2x", episode_b.get("v2x_config")), "initial_scenario_mismatch")
     _compare_scalar(report, "config.controller", cfg_a.get("controller", episode_a.get("controller")), cfg_b.get("controller", episode_b.get("controller")), "initial_scenario_mismatch")
+    _compare_scalar(report, "config.strategies", cfg_a.get("strategies"), cfg_b.get("strategies"), "initial_scenario_mismatch")
 
     # Strict route-validity precondition: required, actual bool, and True for both members.
     route_a_ok = _validate_route_applied(report, "a", episode_a)
