@@ -1,0 +1,60 @@
+{
+  "algorithm": "qmix",
+  "experiment_id": "m224b_pilot_qmix_s2301_20261130_v1",
+  "town": "Town03",
+  "scenario": "clustered_4cav_v2x50_seeded_v2",
+  "spawn_mode": "cluster",
+  "spawn_cluster_max_distance_m": 45.0,
+  "candidate_source": "v2x",
+  "v2x_broadcasters": "cavs_and_background",
+  "selection_radius_m": 25.0,
+  "training_seeds": [
+    2301
+  ],
+  "minimum_training_seeds": 1,
+  "validation_seeds": [
+    2401,
+    2402,
+    2403
+  ],
+  "town03_evaluation_seeds": [
+    2501,
+    2502
+  ],
+  "evaluation_towns": [
+    "Town04",
+    "Town05"
+  ],
+  "evaluation_seeds": [
+    2601,
+    2602
+  ],
+  "evaluation_scenarios_per_town": 2,
+  "n_agents": 4,
+  "obs_dim": 56,
+  "state_dim": 224,
+  "n_actions": 6,
+  "central_state": "ordered_concatenation_of_all_four_56d_local_observations",
+  "max_steps": 300,
+  "selection_mode": "nearest_k",
+  "selection_k": 2,
+  "total_steps": 6000,
+  "replay_capacity": 12000,
+  "warmup": 512,
+  "batch_size": 64,
+  "learning_rate": 0.0003,
+  "gamma": 0.99,
+  "tau": 0.01,
+  "hidden_dim": 128,
+  "mixing_dim": 32,
+  "hypernet_dim": 64,
+  "epsilon_end": 0.05,
+  "epsilon_fraction": 0.8,
+  "seed": 29302,
+  "checkpoint_selection_rule": "highest_mean_team_reward_on_complete_validation_episodes",
+  "max_episode_retries": 1,
+  "max_excluded_episodes_per_seed": 3,
+  "exclude_after_retries": true,
+  "checkpoint_format": "existing_qmix_torch_checkpoint_plus_json_provenance",
+  "output_dir": "results/carla_marl/m224b/pilot/qmix_seed2301_20261130_v1"
+}

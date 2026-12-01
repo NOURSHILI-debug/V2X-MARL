@@ -1,0 +1,162 @@
+{
+  "comparison_id": "comparison_v1",
+  "experiments": [
+    {
+      "experiment_id": "m224b_pilot_vdn_s2301_20261130_v1",
+      "algorithm": "VDN",
+      "config_reference": "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224b\\pilot\\vdn_seed2301_20261130_v1\\config.json",
+      "provenance_reference": "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224b\\pilot\\vdn_seed2301_20261130_v1\\provenance.json",
+      "evaluation_metrics_reference": "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224b\\pilot\\vdn_seed2301_20261130_v1\\town03_evaluation.csv",
+      "evaluation_metrics": {
+        "attempted_episodes": 2,
+        "valid_episodes": 2,
+        "failed_or_incomplete_episodes": 0,
+        "team_success_rate": 0.0,
+        "team_success_denominator": 2,
+        "mean_route_completion_fraction": 0.0,
+        "mean_route_progress": 0.15045703373904687,
+        "route_progress_denominator": 2,
+        "route_completion_denominator": 2,
+        "collision_rate_among_valid_episodes": 0.0,
+        "collision_rate_denominator": 2,
+        "timeout_rate_among_valid_episodes": 0.0,
+        "timeout_rate_denominator": 2,
+        "mean_team_reward_total": -17.37177502944729,
+        "team_reward_denominator": 2,
+        "candidate_decisions": 712,
+        "candidate_pool_available_agent_decisions": 612,
+        "candidate_pool_availability_rate": 0.8595505617977528,
+        "group_size_agent_decisions": {
+          "0": 100,
+          "1": 5,
+          "2": 607
+        },
+        "group_size_proportions": {
+          "0": 0.1404494382022472,
+          "1": 0.007022471910112359,
+          "2": 0.8525280898876404
+        },
+        "exclusion_reasons": []
+      }
+    },
+    {
+      "experiment_id": "m224b_pilot_qmix_s2301_20261130_v1",
+      "algorithm": "QMIX",
+      "config_reference": "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224b\\pilot\\qmix_seed2301_20261130_v1\\config.json",
+      "provenance_reference": "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224b\\pilot\\qmix_seed2301_20261130_v1\\provenance.json",
+      "evaluation_metrics_reference": "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224b\\pilot\\qmix_seed2301_20261130_v1\\town03_evaluation.csv",
+      "evaluation_metrics": {
+        "attempted_episodes": 2,
+        "valid_episodes": 2,
+        "failed_or_incomplete_episodes": 0,
+        "team_success_rate": 0.0,
+        "team_success_denominator": 2,
+        "mean_route_completion_fraction": 0.125,
+        "mean_route_progress": 0.2633141121161516,
+        "route_progress_denominator": 2,
+        "route_completion_denominator": 2,
+        "collision_rate_among_valid_episodes": 0.0,
+        "collision_rate_denominator": 2,
+        "timeout_rate_among_valid_episodes": 1.0,
+        "timeout_rate_denominator": 2,
+        "mean_team_reward_total": -38.386543850995906,
+        "team_reward_denominator": 2,
+        "candidate_decisions": 2173,
+        "candidate_pool_available_agent_decisions": 2131,
+        "candidate_pool_availability_rate": 0.98067188219052,
+        "group_size_agent_decisions": {
+          "0": 42,
+          "1": 26,
+          "2": 2105
+        },
+        "group_size_proportions": {
+          "0": 0.019328117809479982,
+          "1": 0.011965025310630465,
+          "2": 0.9687068568798896
+        },
+        "exclusion_reasons": []
+      }
+    },
+    {
+      "experiment_id": "m224b_pilot_mappo_s2301_20261130_v1",
+      "algorithm": "MAPPO",
+      "config_reference": "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224b\\pilot\\mappo_seed2301_20261130_v1\\config.json",
+      "provenance_reference": "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224b\\pilot\\mappo_seed2301_20261130_v1\\provenance.json",
+      "evaluation_metrics_reference": "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224b\\pilot\\mappo_seed2301_20261130_v1\\town03_evaluation.csv",
+      "evaluation_metrics": {
+        "attempted_episodes": 2,
+        "valid_episodes": 2,
+        "failed_or_incomplete_episodes": 0,
+        "team_success_rate": 0.5,
+        "team_success_denominator": 2,
+        "mean_route_completion_fraction": 0.75,
+        "mean_route_progress": 0.8611909920798688,
+        "route_progress_denominator": 2,
+        "route_completion_denominator": 2,
+        "collision_rate_among_valid_episodes": 0.0,
+        "collision_rate_denominator": 2,
+        "timeout_rate_among_valid_episodes": 0.5,
+        "timeout_rate_denominator": 2,
+        "mean_team_reward_total": -12.780892854962335,
+        "team_reward_denominator": 2,
+        "candidate_decisions": 1208,
+        "candidate_pool_available_agent_decisions": 899,
+        "candidate_pool_availability_rate": 0.7442052980132451,
+        "group_size_agent_decisions": {
+          "0": 309,
+          "1": 717,
+          "2": 182
+        },
+        "group_size_proportions": {
+          "0": 0.25579470198675497,
+          "1": 0.5935430463576159,
+          "2": 0.15066225165562913
+        },
+        "exclusion_reasons": []
+      }
+    }
+  ],
+  "generated_figures": [
+    {
+      "key": "figure1_training_learning_curve",
+      "description": "Raw training episode returns and rolling mean across training seeds.",
+      "files": [
+        "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224b\\pilot\\comparison_v1\\figures\\figure1_training_learning_curve.png",
+        "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224b\\pilot\\comparison_v1\\figures\\figure1_training_learning_curve.pdf"
+      ]
+    },
+    {
+      "key": "figure2_validation_performance",
+      "description": "Selected checkpoint validation success, share of agents that reached their goal, and team return, averaged over every training seed's selected checkpoint.",
+      "files": [
+        "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224b\\pilot\\comparison_v1\\figures\\figure2_validation_performance.png",
+        "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224b\\pilot\\comparison_v1\\figures\\figure2_validation_performance.pdf"
+      ]
+    },
+    {
+      "key": "figure3_safety_reliability",
+      "description": "Town03 evaluation collision/timeout rates among completed episodes plus valid and excluded counts.",
+      "files": [
+        "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224b\\pilot\\comparison_v1\\figures\\figure3_safety_reliability.png",
+        "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224b\\pilot\\comparison_v1\\figures\\figure3_safety_reliability.pdf"
+      ]
+    },
+    {
+      "key": "figure4_realized_group_size",
+      "description": "Agent-decision group-size proportions for selected_count 0, 1, and 2 and candidate-pool availability.",
+      "files": [
+        "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224b\\pilot\\comparison_v1\\figures\\figure4_realized_group_size.png",
+        "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224b\\pilot\\comparison_v1\\figures\\figure4_realized_group_size.pdf"
+      ]
+    },
+    {
+      "key": "figure5_episode_outcomes",
+      "description": "Town03 evaluation outcomes from recorded terminal fields, including excluded episodes.",
+      "files": [
+        "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224b\\pilot\\comparison_v1\\figures\\figure5_episode_outcomes.png",
+        "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\m224b\\pilot\\comparison_v1\\figures\\figure5_episode_outcomes.pdf"
+      ]
+    }
+  ],
+  "note": "Derived automatically from source JSON/CSV; no values are entered manually."
+}
