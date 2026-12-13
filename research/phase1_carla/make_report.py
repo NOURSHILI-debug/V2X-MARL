@@ -92,7 +92,7 @@ FEATURE_ANNOTATIONS = {
         "feature": "Upcoming road curvature",
         "api": "waypoint.next(15 m) list, yaw differences",
         "already": "No",
-        "normalization": "Sum |dyaw| over 15 m, divide by pi/2, clip",
+        "normalization": "Sum of absolute dyaw over 15 m, divide by pi/2, clip",
         "leakage": "Map geometry only; no future agent state",
         "usefulness": 3,
         "complexity": 3,
