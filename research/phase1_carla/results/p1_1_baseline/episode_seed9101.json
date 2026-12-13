@@ -1,0 +1,103 @@
+{
+  "actions_tail": {
+    "cav_0": 1,
+    "cav_1": 1,
+    "cav_2": 1,
+    "cav_3": 1
+  },
+  "collision_any": false,
+  "collision_events": {
+    "cav_0": [],
+    "cav_1": [],
+    "cav_2": [],
+    "cav_3": []
+  },
+  "controller_timing": {
+    "max_ms": 56.37160001788288,
+    "mean_ms": 0.2458248144488179,
+    "n": 544,
+    "p50_ms": 0.12119999155402184,
+    "p95_ms": 0.20429992582648993
+  },
+  "decisions_per_second": 14.176119184269723,
+  "ending_reason": null,
+  "episode_wall_seconds": 13.991960200364701,
+  "exit_reason": "goal",
+  "goal_reached": true,
+  "initial_cavs": [
+    {
+      "actor_id": 109,
+      "agent_id": "cav_0",
+      "x": 234.32366943359375,
+      "y": 27.49382209777832,
+      "yaw": 91.39328002929688
+    },
+    {
+      "actor_id": 110,
+      "agent_id": "cav_1",
+      "x": 241.69525146484375,
+      "y": 17.510042190551758,
+      "yaw": -88.60674285888672
+    },
+    {
+      "actor_id": 111,
+      "agent_id": "cav_2",
+      "x": 227.2574005126953,
+      "y": -1.5858988761901855,
+      "yaw": -179.1442108154297
+    },
+    {
+      "actor_id": 112,
+      "agent_id": "cav_3",
+      "x": 207.0811309814453,
+      "y": -5.189955711364746,
+      "yaw": -179.1441650390625
+    }
+  ],
+  "per_agent_collision": {
+    "cav_0": false,
+    "cav_1": false,
+    "cav_2": false,
+    "cav_3": false
+  },
+  "per_agent_stop_reason": {
+    "cav_0": "goal",
+    "cav_1": "goal",
+    "cav_2": "goal",
+    "cav_3": "goal"
+  },
+  "pool": {
+    "agent_decisions": 365,
+    "all_three_cavs_pct": 10.684931506849315,
+    "max_pool": 3,
+    "pool_0": 213,
+    "pool_0_pct": 58.35616438356164,
+    "pool_1": 87,
+    "pool_1_pct": 23.835616438356166,
+    "pool_2": 26,
+    "pool_2_pct": 7.123287671232877,
+    "pool_3_plus": 39,
+    "pool_3_plus_pct": 10.684931506849315,
+    "selected_0": 213,
+    "selected_1": 87,
+    "selected_2": 65,
+    "with_background_candidate_pct": 0.0
+  },
+  "reset_seconds": 4.398361400002614,
+  "reset_selection_seed": 9101,
+  "reset_v2x_seed": 9101,
+  "route_applied": true,
+  "seed": 9101,
+  "sim_seconds": 27.200000000000003,
+  "sim_seconds_per_wall_second": 2.835223836853945,
+  "sim_ticks": 544,
+  "step_timing": {
+    "max_ms": 145.33960004337132,
+    "mean_ms": 70.54116764972123,
+    "n": 136,
+    "p50_ms": 74.1775999777019,
+    "p95_ms": 79.17090004775673
+  },
+  "step_wall_seconds": 9.593598800362088,
+  "steps": 136
+}

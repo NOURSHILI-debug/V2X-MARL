@@ -1,0 +1,205 @@
+{
+  "metadata": {
+    "background_blueprint": "vehicle.audi.a2",
+    "candidate_range_m": 50.0,
+    "carla": {
+      "client_version": "f06817e84",
+      "exe": "C:\\Users\\souro\\Downloads\\CARLA_Latest\\CarlaUE4.exe",
+      "map": "Carla/Maps/Town03",
+      "server_version": "f06817e84"
+    },
+    "controller": "controllers.observation_heuristic.ObservationHeuristicController",
+    "controller_scope": "env runtime measurement only; not a policy-performance claim",
+    "created_utc": "2026-12-13T20:25:47.104521+00:00",
+    "decision_dt_s": 0.2,
+    "git_branch": "main",
+    "git_commit": "ff28a017d89800ddcefd373a0e91e6ea47fc00c2",
+    "git_status_porcelain": "?? research/",
+    "max_steps": 300,
+    "n_actions": 6,
+    "n_agents": 4,
+    "note": "Query costs include CARLA RPC overhead. Composite rows measure the full code path needed to obtain the feature.",
+    "obs_dim": 56,
+    "python": "C:\\Users\\souro\\venvs\\v2x-carla312\\Scripts\\python.exe",
+    "python_version": "3.12.10",
+    "repeats": 200,
+    "selection_k": 2,
+    "selection_mode": "nearest_k",
+    "selection_radius_m": 25.0,
+    "sim_dt_s": 0.05,
+    "source_hashes": {
+      "common.py": "2ac9553ee5cb62bdd1c87282b81727f0b39a30658943db3b7b43b8d882493c3d",
+      "make_report.py": "d78039e16ac0712e60039ca96bbadfdc18e6816b953deeb5c603748ed333886c",
+      "run_baseline.py": "56654343d4742fab9df106f626718761034eb647a6420bb59b14b58947cfab9d",
+      "run_density.py": "8912eb0177448f9bcee4bc984bca4a91f21160e728deabd42d7b968c9d9e2f2f",
+      "run_road_features.py": "0e326d9cfbb8ed2adba98cfa8d29317ef0b75c1ce6bc6d49e96e1734b5e94f35"
+    },
+    "stage": "P1.3 road-feature feasibility",
+    "study_config": "configs\\m224b_main_mappo.json",
+    "study_config_sha256": "381c841d78bcbab3f5eaa52e3419546a23e96dec946fe872e7a2a6b7814552bb",
+    "ticks_per_step": 4,
+    "town": "Town03"
+  },
+  "rows": [
+    {
+      "max_ms": 0.2388,
+      "mean_ms": 0.0683135,
+      "n": 200,
+      "name": "map.get_waypoint(project_to_road=True)",
+      "p50_ms": 0.0645,
+      "p95_ms": 0.08449999999999999
+    },
+    {
+      "max_ms": 0.0014,
+      "mean_ms": 0.0005614999999999999,
+      "n": 200,
+      "name": "waypoint.transform",
+      "p50_ms": 0.0005,
+      "p95_ms": 0.0007999999999999999
+    },
+    {
+      "max_ms": 0.001,
+      "mean_ms": 0.000611,
+      "n": 200,
+      "name": "waypoint.lane_width",
+      "p50_ms": 0.0006,
+      "p95_ms": 0.0007
+    },
+    {
+      "max_ms": 0.0007,
+      "mean_ms": 0.0004285,
+      "n": 200,
+      "name": "waypoint.lane_id",
+      "p50_ms": 0.00039999999999999996,
+      "p95_ms": 0.0005
+    },
+    {
+      "max_ms": 0.0007999999999999999,
+      "mean_ms": 0.00048099999999999993,
+      "n": 200,
+      "name": "waypoint.is_junction",
+      "p50_ms": 0.0005,
+      "p95_ms": 0.0005
+    },
+    {
+      "max_ms": 0.023,
+      "mean_ms": 0.0006774999999999999,
+      "n": 200,
+      "name": "waypoint.get_junction()",
+      "p50_ms": 0.0006,
+      "p95_ms": 0.0007
+    },
+    {
+      "max_ms": 0.0042,
+      "mean_ms": 0.0032205,
+      "n": 200,
+      "name": "waypoint.get_left_lane()",
+      "p50_ms": 0.0031999999999999997,
+      "p95_ms": 0.0035
+    },
+    {
+      "max_ms": 0.0045000000000000005,
+      "mean_ms": 0.0032005000000000002,
+      "n": 200,
+      "name": "waypoint.get_right_lane()",
+      "p50_ms": 0.0031999999999999997,
+      "p95_ms": 0.0035
+    },
+    {
+      "max_ms": 0.0069,
+      "mean_ms": 0.0040195000000000005,
+      "n": 200,
+      "name": "waypoint.next(5.0)",
+      "p50_ms": 0.004,
+      "p95_ms": 0.0044
+    },
+    {
+      "max_ms": 0.087,
+      "mean_ms": 0.010843,
+      "n": 200,
+      "name": "waypoint.next_until_lane_end(5.0)",
+      "p50_ms": 0.0096,
+      "p95_ms": 0.0109
+    },
+    {
+      "max_ms": 0.0172,
+      "mean_ms": 0.0012180000000000001,
+      "n": 200,
+      "name": "vehicle.get_speed_limit()",
+      "p50_ms": 0.0011,
+      "p95_ms": 0.0014
+    },
+    {
+      "max_ms": 0.13119999999999998,
+      "mean_ms": 0.0038715,
+      "n": 200,
+      "name": "vehicle.get_traffic_light_state()",
+      "p50_ms": 0.0029000000000000002,
+      "p95_ms": 0.0040999999999999995
+    },
+    {
+      "max_ms": 0.0017000000000000001,
+      "mean_ms": 0.0010925,
+      "n": 200,
+      "name": "vehicle.is_at_traffic_light()",
+      "p50_ms": 0.0011,
+      "p95_ms": 0.0012
+    },
+    {
+      "max_ms": 0.0034000000000000002,
+      "mean_ms": 0.0025320000000000004,
+      "n": 200,
+      "name": "ego heading_error (pure math)",
+      "p50_ms": 0.0025,
+      "p95_ms": 0.0028
+    },
+    {
+      "max_ms": 0.005,
+      "mean_ms": 0.0026045,
+      "n": 200,
+      "name": "ego lateral_offset (pure math)",
+      "p50_ms": 0.0026,
+      "p95_ms": 0.0031
+    },
+    {
+      "max_ms": 0.11610000000000001,
+      "mean_ms": 0.028509500000000004,
+      "n": 200,
+      "name": "distance_to_next_junction (5 m chain, <=300 m)",
+      "p50_ms": 0.0268,
+      "p95_ms": 0.0309
+    },
+    {
+      "max_ms": 0.041,
+      "mean_ms": 0.0055045,
+      "n": 200,
+      "name": "upcoming_curvature (next(15 m))",
+      "p50_ms": 0.005,
+      "p95_ms": 0.0058000000000000005
+    },
+    {
+      "max_ms": 2.6586000000000003,
+      "mean_ms": 0.7458385,
+      "n": 200,
+      "name": "env._extract_observation_inputs(cav_0)",
+      "p50_ms": 0.6891999999999999,
+      "p95_ms": 1.1306
+    },
+    {
+      "max_ms": 5.8975,
+      "mean_ms": 3.3503870000000004,
+      "n": 100,
+      "name": "env._extract_observation_inputs(all 4 agents)",
+      "p50_ms": 3.0762,
+      "p95_ms": 5.1258
+    },
+    {
+      "max_ms": 9.0525,
+      "mean_ms": 4.876008000000001,
+      "n": 100,
+      "name": "env._get_obs() full step observation (4 agents + V2X)",
+      "p50_ms": 4.4919,
+      "p95_ms": 7.1028
+    }
+  ]
+}

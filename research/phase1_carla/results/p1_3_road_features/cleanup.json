@@ -1,0 +1,516 @@
+{
+  "actor_cleanup": {
+    "actor_absence_verified": true,
+    "already_absent_actor_ids": [
+      487,
+      488,
+      489,
+      490
+    ],
+    "batch_responses": [
+      {
+        "actor_id": 483,
+        "error": null,
+        "response_actor_id": 483,
+        "status": "accepted"
+      },
+      {
+        "actor_id": 484,
+        "error": null,
+        "response_actor_id": 484,
+        "status": "accepted"
+      },
+      {
+        "actor_id": 485,
+        "error": null,
+        "response_actor_id": 485,
+        "status": "accepted"
+      },
+      {
+        "actor_id": 486,
+        "error": null,
+        "response_actor_id": 486,
+        "status": "accepted"
+      }
+    ],
+    "errors": [],
+    "inventory_after": {
+      "actor_ids": [
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108
+      ],
+      "count": 85,
+      "status": "success",
+      "type_counts": {
+        "spectator": 1,
+        "traffic.speed_limit.30": 7,
+        "traffic.speed_limit.60": 2,
+        "traffic.speed_limit.90": 2,
+        "traffic.stop": 20,
+        "traffic.traffic_light": 38,
+        "traffic.unknown": 15
+      }
+    },
+    "inventory_before": {
+      "actor_ids": [
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        483,
+        484,
+        485,
+        486
+      ],
+      "count": 89,
+      "status": "success",
+      "type_counts": {
+        "spectator": 1,
+        "traffic.speed_limit.30": 7,
+        "traffic.speed_limit.60": 2,
+        "traffic.speed_limit.90": 2,
+        "traffic.stop": 20,
+        "traffic.traffic_light": 38,
+        "traffic.unknown": 15,
+        "vehicle.tesla.model3": 4
+      }
+    },
+    "monitor": {
+      "destroy_diagnostics": {
+        "destroy_errors": [],
+        "destroy_results": [
+          {
+            "actor_id": 487,
+            "agent_id": "cav_0",
+            "result": true
+          },
+          {
+            "actor_id": 488,
+            "agent_id": "cav_1",
+            "result": true
+          },
+          {
+            "actor_id": 489,
+            "agent_id": "cav_2",
+            "result": true
+          },
+          {
+            "actor_id": 490,
+            "agent_id": "cav_3",
+            "result": true
+          }
+        ],
+        "errors": [],
+        "sensor_actor_ids": [
+          487,
+          488,
+          489,
+          490
+        ],
+        "stop_errors": []
+      },
+      "sensor_actor_ids": [
+        487,
+        488,
+        489,
+        490
+      ],
+      "status": "success",
+      "verified_absent": true
+    },
+    "owned_actors": [
+      {
+        "actor_id": 483,
+        "kind": "controlled_vehicle"
+      },
+      {
+        "actor_id": 484,
+        "kind": "controlled_vehicle"
+      },
+      {
+        "actor_id": 485,
+        "kind": "controlled_vehicle"
+      },
+      {
+        "actor_id": 486,
+        "kind": "controlled_vehicle"
+      },
+      {
+        "actor_id": 487,
+        "kind": "collision_sensor"
+      },
+      {
+        "actor_id": 488,
+        "kind": "collision_sensor"
+      },
+      {
+        "actor_id": 489,
+        "kind": "collision_sensor"
+      },
+      {
+        "actor_id": 490,
+        "kind": "collision_sensor"
+      }
+    ],
+    "post_cleanup_actor_ids_present": [],
+    "status": "success"
+  },
+  "cleanup_status": "unverified",
+  "errors": [
+    "Traffic Manager ownership/state disposal was not verified"
+  ],
+  "initial_actor_inventory": {
+    "actor_ids": [
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      97,
+      98,
+      99,
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108
+    ],
+    "count": 85,
+    "status": "success",
+    "type_counts": {
+      "spectator": 1,
+      "traffic.speed_limit.30": 7,
+      "traffic.speed_limit.60": 2,
+      "traffic.speed_limit.90": 2,
+      "traffic.stop": 20,
+      "traffic.traffic_light": 38,
+      "traffic.unknown": 15
+    }
+  },
+  "isolation_verified": false,
+  "traffic_manager": {
+    "disposal_mode_request": {
+      "enabled": false,
+      "external_peers_after": [],
+      "listener_pids_after": [
+        25716
+      ],
+      "purpose": "dispose_baseline",
+      "state_readback_available": false,
+      "status": "request_accepted_by_owned_local_server"
+    },
+    "disposal_requested": true,
+    "episode_exclusive_checks": 0,
+    "error": "required initialize-false and episode-true requests, an in-episode exclusive ownership check, or an RPC-success condition was missing",
+    "external_peers_at_disposal": [],
+    "listener_absence_verified": true,
+    "mode_calls": [
+      {
+        "enabled": false,
+        "external_peers_after": [],
+        "listener_pids_after": [
+          25716
+        ],
+        "purpose": "initialize",
+        "state_readback_available": false,
+        "status": "request_accepted_by_owned_local_server"
+      },
+      {
+        "enabled": true,
+        "external_peers_after": [],
+        "listener_pids_after": [
+          25716
+        ],
+        "purpose": "episode",
+        "state_readback_available": false,
+        "status": "request_accepted_by_owned_local_server"
+      },
+      {
+        "enabled": false,
+        "external_peers_after": [],
+        "listener_pids_after": [
+          25716
+        ],
+        "purpose": "reset_baseline",
+        "state_readback_available": false,
+        "status": "request_accepted_by_owned_local_server"
+      },
+      {
+        "enabled": true,
+        "external_peers_after": [],
+        "listener_pids_after": [
+          25716
+        ],
+        "purpose": "episode",
+        "state_readback_available": false,
+        "status": "request_accepted_by_owned_local_server"
+      },
+      {
+        "enabled": false,
+        "external_peers_after": [],
+        "listener_pids_after": [
+          25716
+        ],
+        "purpose": "dispose_baseline",
+        "state_readback_available": false,
+        "status": "request_accepted_by_owned_local_server"
+      }
+    ],
+    "owner_pid": 25716,
+    "ownership_failures": [],
+    "port": 18000,
+    "required_mode_requests_accepted": false,
+    "shutdown_attempted": true,
+    "state_readback_available": false,
+    "status": "failed",
+    "verified": false
+  },
+  "world_settings": {
+    "after": {
+      "fixed_delta_seconds": null,
+      "synchronous_mode": false
+    },
+    "before": {
+      "fixed_delta_seconds": null,
+      "synchronous_mode": false
+    },
+    "status": "success",
+    "verified": true
+  }
+}

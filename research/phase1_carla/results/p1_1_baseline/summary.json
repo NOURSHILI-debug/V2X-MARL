@@ -1,0 +1,616 @@
+{
+  "all_runs_complete": true,
+  "cleanup": {
+    "actor_cleanup": {
+      "actor_absence_verified": true,
+      "already_absent_actor_ids": [],
+      "batch_responses": [
+        {
+          "actor_id": 141,
+          "error": null,
+          "response_actor_id": 141,
+          "status": "accepted"
+        },
+        {
+          "actor_id": 142,
+          "error": null,
+          "response_actor_id": 142,
+          "status": "accepted"
+        },
+        {
+          "actor_id": 143,
+          "error": null,
+          "response_actor_id": 143,
+          "status": "accepted"
+        },
+        {
+          "actor_id": 144,
+          "error": null,
+          "response_actor_id": 144,
+          "status": "accepted"
+        }
+      ],
+      "errors": [],
+      "inventory_after": {
+        "actor_ids": [
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          72,
+          73,
+          74,
+          75,
+          76,
+          77,
+          78,
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95,
+          96,
+          97,
+          98,
+          99,
+          100,
+          101,
+          102,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108
+        ],
+        "count": 85,
+        "status": "success",
+        "type_counts": {
+          "spectator": 1,
+          "traffic.speed_limit.30": 7,
+          "traffic.speed_limit.60": 2,
+          "traffic.speed_limit.90": 2,
+          "traffic.stop": 20,
+          "traffic.traffic_light": 38,
+          "traffic.unknown": 15
+        }
+      },
+      "inventory_before": {
+        "actor_ids": [
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          72,
+          73,
+          74,
+          75,
+          76,
+          77,
+          78,
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95,
+          96,
+          97,
+          98,
+          99,
+          100,
+          101,
+          102,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108,
+          141,
+          142,
+          143,
+          144,
+          145,
+          146,
+          147,
+          148
+        ],
+        "count": 93,
+        "status": "success",
+        "type_counts": {
+          "sensor.other.collision": 4,
+          "spectator": 1,
+          "traffic.speed_limit.30": 7,
+          "traffic.speed_limit.60": 2,
+          "traffic.speed_limit.90": 2,
+          "traffic.stop": 20,
+          "traffic.traffic_light": 38,
+          "traffic.unknown": 15,
+          "vehicle.tesla.model3": 4
+        }
+      },
+      "monitor": {
+        "destroy_diagnostics": {
+          "destroy_errors": [],
+          "destroy_results": [
+            {
+              "actor_id": 145,
+              "agent_id": "cav_0",
+              "result": true
+            },
+            {
+              "actor_id": 146,
+              "agent_id": "cav_1",
+              "result": true
+            },
+            {
+              "actor_id": 147,
+              "agent_id": "cav_2",
+              "result": true
+            },
+            {
+              "actor_id": 148,
+              "agent_id": "cav_3",
+              "result": true
+            }
+          ],
+          "errors": [],
+          "sensor_actor_ids": [
+            145,
+            146,
+            147,
+            148
+          ],
+          "stop_errors": []
+        },
+        "sensor_actor_ids": [
+          145,
+          146,
+          147,
+          148
+        ],
+        "status": "success",
+        "verified_absent": true
+      },
+      "owned_actors": [
+        {
+          "actor_id": 141,
+          "kind": "controlled_vehicle"
+        },
+        {
+          "actor_id": 142,
+          "kind": "controlled_vehicle"
+        },
+        {
+          "actor_id": 143,
+          "kind": "controlled_vehicle"
+        },
+        {
+          "actor_id": 144,
+          "kind": "controlled_vehicle"
+        },
+        {
+          "actor_id": 145,
+          "kind": "collision_sensor"
+        },
+        {
+          "actor_id": 146,
+          "kind": "collision_sensor"
+        },
+        {
+          "actor_id": 147,
+          "kind": "collision_sensor"
+        },
+        {
+          "actor_id": 148,
+          "kind": "collision_sensor"
+        }
+      ],
+      "post_cleanup_actor_ids_present": [],
+      "status": "success"
+    },
+    "cleanup_status": "success",
+    "errors": [],
+    "initial_actor_inventory": {
+      "actor_ids": [
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108
+      ],
+      "count": 85,
+      "status": "success",
+      "type_counts": {
+        "spectator": 1,
+        "traffic.speed_limit.30": 7,
+        "traffic.speed_limit.60": 2,
+        "traffic.speed_limit.90": 2,
+        "traffic.stop": 20,
+        "traffic.traffic_light": 38,
+        "traffic.unknown": 15
+      }
+    },
+    "isolation_verified": true,
+    "traffic_manager": {
+      "disposal_mode_request": {
+        "enabled": false,
+        "external_peers_after": [],
+        "listener_pids_after": [
+          5760
+        ],
+        "purpose": "dispose_baseline",
+        "state_readback_available": false,
+        "status": "request_accepted_by_owned_local_server"
+      },
+      "disposal_requested": true,
+      "episode_exclusive_checks": 796,
+      "error": null,
+      "external_peers_at_disposal": [],
+      "listener_absence_verified": true,
+      "mode_calls": [
+        {
+          "enabled": false,
+          "external_peers_after": [],
+          "listener_pids_after": [
+            5760
+          ],
+          "purpose": "initialize",
+          "state_readback_available": false,
+          "status": "request_accepted_by_owned_local_server"
+        },
+        {
+          "enabled": true,
+          "external_peers_after": [],
+          "listener_pids_after": [
+            5760
+          ],
+          "purpose": "episode",
+          "state_readback_available": false,
+          "status": "request_accepted_by_owned_local_server"
+        },
+        {
+          "enabled": false,
+          "external_peers_after": [],
+          "listener_pids_after": [
+            5760
+          ],
+          "purpose": "reset_baseline",
+          "state_readback_available": false,
+          "status": "request_accepted_by_owned_local_server"
+        },
+        {
+          "enabled": true,
+          "external_peers_after": [],
+          "listener_pids_after": [
+            5760
+          ],
+          "purpose": "episode",
+          "state_readback_available": false,
+          "status": "request_accepted_by_owned_local_server"
+        },
+        {
+          "enabled": false,
+          "external_peers_after": [],
+          "listener_pids_after": [
+            5760
+          ],
+          "purpose": "reset_baseline",
+          "state_readback_available": false,
+          "status": "request_accepted_by_owned_local_server"
+        },
+        {
+          "enabled": true,
+          "external_peers_after": [],
+          "listener_pids_after": [
+            5760
+          ],
+          "purpose": "episode",
+          "state_readback_available": false,
+          "status": "request_accepted_by_owned_local_server"
+        },
+        {
+          "enabled": false,
+          "external_peers_after": [],
+          "listener_pids_after": [
+            5760
+          ],
+          "purpose": "reset_baseline",
+          "state_readback_available": false,
+          "status": "request_accepted_by_owned_local_server"
+        },
+        {
+          "enabled": true,
+          "external_peers_after": [],
+          "listener_pids_after": [
+            5760
+          ],
+          "purpose": "episode",
+          "state_readback_available": false,
+          "status": "request_accepted_by_owned_local_server"
+        },
+        {
+          "enabled": false,
+          "external_peers_after": [],
+          "listener_pids_after": [
+            5760
+          ],
+          "purpose": "reset_baseline",
+          "state_readback_available": false,
+          "status": "request_accepted_by_owned_local_server"
+        },
+        {
+          "enabled": true,
+          "external_peers_after": [],
+          "listener_pids_after": [
+            5760
+          ],
+          "purpose": "episode",
+          "state_readback_available": false,
+          "status": "request_accepted_by_owned_local_server"
+        },
+        {
+          "enabled": false,
+          "external_peers_after": [],
+          "listener_pids_after": [
+            5760
+          ],
+          "purpose": "reset_baseline",
+          "state_readback_available": false,
+          "status": "request_accepted_by_owned_local_server"
+        },
+        {
+          "enabled": true,
+          "external_peers_after": [],
+          "listener_pids_after": [
+            5760
+          ],
+          "purpose": "episode",
+          "state_readback_available": false,
+          "status": "request_accepted_by_owned_local_server"
+        },
+        {
+          "enabled": false,
+          "external_peers_after": [],
+          "listener_pids_after": [
+            5760
+          ],
+          "purpose": "dispose_baseline",
+          "state_readback_available": false,
+          "status": "request_accepted_by_owned_local_server"
+        }
+      ],
+      "owner_pid": 5760,
+      "ownership_failures": [],
+      "port": 18000,
+      "required_mode_requests_accepted": true,
+      "shutdown_attempted": true,
+      "state_readback_available": false,
+      "status": "success",
+      "verified": true
+    },
+    "world_settings": {
+      "after": {
+        "fixed_delta_seconds": null,
+        "synchronous_mode": false
+      },
+      "before": {
+        "fixed_delta_seconds": null,
+        "synchronous_mode": false
+      },
+      "status": "success",
+      "verified": true
+    }
+  },
+  "decisions_per_second": {
+    "max": 14.176119184269723,
+    "mean": 13.548724120303572,
+    "min": 13.069956913073483,
+    "stdev": 0.3953849286115484
+  },
+  "episode_wall_seconds": {
+    "max": 24.713242301368155,
+    "mean": 14.143719700560904,
+    "min": 8.056085800053552,
+    "stdev": 5.8790293759723
+  },
+  "reset_seconds": {
+    "max": 4.398361400002614,
+    "mean": 2.29032119999174,
+    "min": 1.7458024999359623,
+    "stdev": 1.0540963104932173
+  },
+  "runs": 5
+}

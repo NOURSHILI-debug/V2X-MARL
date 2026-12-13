@@ -1,0 +1,48 @@
+{
+  "background_blueprint": "vehicle.audi.a2",
+  "background_density": 0,
+  "candidate_range_m": 50.0,
+  "carla": {
+    "client_version": "f06817e84",
+    "exe": "C:\\Users\\souro\\Downloads\\CARLA_Latest\\CarlaUE4.exe",
+    "map": "Carla/Maps/Town03",
+    "server_version": "f06817e84"
+  },
+  "controller": "controllers.observation_heuristic.ObservationHeuristicController",
+  "controller_scope": "env runtime measurement only; not a policy-performance claim",
+  "created_utc": "2026-12-13T20:21:32.987729+00:00",
+  "decision_dt_s": 0.2,
+  "git_branch": "main",
+  "git_commit": "ff28a017d89800ddcefd373a0e91e6ea47fc00c2",
+  "git_status_porcelain": "?? research/",
+  "max_steps": 300,
+  "n_actions": 6,
+  "n_agents": 4,
+  "obs_dim": 56,
+  "python": "C:\\Users\\souro\\venvs\\v2x-carla312\\Scripts\\python.exe",
+  "python_version": "3.12.10",
+  "repeats": 5,
+  "seeds": [
+    9101,
+    9102,
+    9103,
+    9104,
+    9105
+  ],
+  "selection_k": 2,
+  "selection_mode": "nearest_k",
+  "selection_radius_m": 25.0,
+  "sim_dt_s": 0.05,
+  "source_hashes": {
+    "common.py": "2ac9553ee5cb62bdd1c87282b81727f0b39a30658943db3b7b43b8d882493c3d",
+    "make_report.py": "d78039e16ac0712e60039ca96bbadfdc18e6816b953deeb5c603748ed333886c",
+    "run_baseline.py": "56654343d4742fab9df106f626718761034eb647a6420bb59b14b58947cfab9d",
+    "run_density.py": "8912eb0177448f9bcee4bc984bca4a91f21160e728deabd42d7b968c9d9e2f2f",
+    "run_road_features.py": "0e326d9cfbb8ed2adba98cfa8d29317ef0b75c1ce6bc6d49e96e1734b5e94f35"
+  },
+  "stage": "P1.1 baseline runtime",
+  "study_config": "configs\\m224b_main_mappo.json",
+  "study_config_sha256": "381c841d78bcbab3f5eaa52e3419546a23e96dec946fe872e7a2a6b7814552bb",
+  "ticks_per_step": 4,
+  "town": "Town03"
+}

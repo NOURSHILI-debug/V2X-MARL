@@ -1,0 +1,114 @@
+{
+  "background_collision_events": [],
+  "background_collisions": {
+    "background": 0,
+    "cav": 0,
+    "other": 0
+  },
+  "cav_collision_events": [],
+  "cav_collisions": {
+    "background": 0,
+    "cav": 0,
+    "other": 0
+  },
+  "collision_any": false,
+  "controller_timing": {
+    "max_ms": 2.2513000294566154,
+    "mean_ms": 0.14886516670230776,
+    "n": 1200,
+    "p50_ms": 0.12660003267228603,
+    "p95_ms": 0.2351000439375639
+  },
+  "decisions_per_second": 12.89629348000082,
+  "density": 0,
+  "ending_reason": null,
+  "episode_wall_seconds": 24.971427900251,
+  "exit_reason": "max_steps",
+  "fixed_delta_seconds": 0.05,
+  "goal_reached": false,
+  "initial_background_transforms": [],
+  "initial_cavs": [
+    {
+      "actor_id": 157,
+      "agent_id": "cav_0",
+      "x": -9.441488265991211,
+      "y": 91.99429321289062,
+      "yaw": 89.63746643066406
+    },
+    {
+      "actor_id": 158,
+      "agent_id": "cav_1",
+      "x": -6.448509216308594,
+      "y": 61.04201889038086,
+      "yaw": 89.63746643066406
+    },
+    {
+      "actor_id": 159,
+      "agent_id": "cav_2",
+      "x": 4.997698783874512,
+      "y": 55.38755798339844,
+      "yaw": -88.8912353515625
+    },
+    {
+      "actor_id": 160,
+      "agent_id": "cav_3",
+      "x": -10.073487281799316,
+      "y": 51.42851257324219,
+      "yaw": 89.63746643066406
+    }
+  ],
+  "per_agent_stop_reason": {
+    "cav_0": "none",
+    "cav_1": "none",
+    "cav_2": "goal",
+    "cav_3": "none"
+  },
+  "pool": {
+    "agent_decisions": 1149,
+    "all_three_cavs_pct": 3.742384682332463,
+    "max_pool": 3,
+    "pool_0": 235,
+    "pool_0_pct": 20.452567449956483,
+    "pool_1": 9,
+    "pool_1_pct": 0.783289817232376,
+    "pool_2": 862,
+    "pool_2_pct": 75.02175805047868,
+    "pool_3_plus": 43,
+    "pool_3_plus_pct": 3.742384682332463,
+    "selected_0": 235,
+    "selected_1": 9,
+    "selected_2": 905,
+    "with_background_candidate_pct": 0.0
+  },
+  "reset_seconds": 1.7089270999422297,
+  "seed": 9102,
+  "sim_seconds": 60.0,
+  "sim_seconds_per_wall_second": 2.579258696000164,
+  "sim_ticks": 1200,
+  "spawn": {
+    "initial_transforms": [],
+    "requested": 0,
+    "spawn_failure_details": [],
+    "spawn_failures": 0,
+    "spawned": 0
+  },
+  "spawn_seconds": 2.900022082030773e-06,
+  "step_timing": {
+    "max_ms": 156.5888999029994,
+    "mean_ms": 77.5416596676223,
+    "n": 300,
+    "p50_ms": 75.82040003035218,
+    "p95_ms": 89.99639993999153
+  },
+  "step_wall_seconds": 23.26249790028669,
+  "steps": 300,
+  "synchronous_mode": true,
+  "tm_seed": 9102,
+  "traffic_cleanup": {
+    "cleanup_ok": true,
+    "destroyed_vehicles": 0,
+    "errors": [],
+    "remaining_actor_ids": [],
+    "verification_ticks": 0
+  }
+}
