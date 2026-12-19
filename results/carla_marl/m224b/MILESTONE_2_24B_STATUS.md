@@ -1,6 +1,6 @@
 # M2.24b status — strengthened baseline evidence
 
-**Status: INCOMPLETE / NO-GO for pilot and main benchmark.** CARLA was not responsive on `localhost:2000` during the one-second readiness check on 2026-11-30. No M2.24b episode, training run, evaluation, checkpoint, or performance result was produced.
+**Status (corrected 2026-12-13): pilots COMPLETED; main benchmark NOT RUN.** On 2026-11-30, CARLA was not responsive on `localhost:2000` during the one-second readiness check, and nothing was produced that day. The three Town03 pilots (VDN, QMIX and MAPPO, training seed 2301) were then run on 2026-12-01 and finished with status `training_validation_evaluation_complete` (`pilot/vdn_seed2301_20261130_v1/run_state.json:62`, `:2051`; `pilot/qmix_seed2301_20261130_v1/run_state.json:66`, `:2006`; `pilot/mappo_seed2301_20261130_v1/run_state.json:65`, `:2152`). They ran no held-out evaluation (`heldout_evaluation` is empty: `vdn …:911`, `qmix …:886`, `mappo …:972`). No main-benchmark run exists (there is no `main/` folder here). The pilots are reviewed in `docs/DECISIONS.md` (D0, D1).
 
 ## M2.24 — original bounded reproduction results
 
@@ -40,9 +40,11 @@ The intended main evaluation uses the same evaluation seeds across algorithms an
 
 ### Remaining blockers and next action
 
-- Live CARLA pilot is blocked because the server was not ready at `localhost:2000`.
+- *(Resolved; corrected 2026-12-13.)* The live CARLA pilot was blocked on 2026-11-30 because the server was not ready at `localhost:2000`. The pilots completed on 2026-12-01 (see Status).
 - Protocol is not frozen; the 6,000-step pilot budget requires live evidence and may need adjustment.
 - The 3–5 seed training repetitions, 20 matched scenarios per town and checkpoint, held-out Town04/Town05 analysis, confidence intervals, paired differences, and eight publication figures have not been produced.
 - Collision severity is not recorded by the current environment and must be reported as unavailable unless a future protocol adds a valid existing measurement without changing reward or driving contracts.
 
 After starting CARLA 0.9.16 manually, run the three dry-run-validated pilot configs in order using `python -m scripts.train_carla_marl --config <config>`. Inspect each run's provenance, cleanup, route signature, candidate-pool histogram, selected group-size distribution, and validation results before freezing the main protocol. Do not start the main batch until that review passes.
+
+*(Corrected 2026-12-13.)* The three pilots were run on 2026-12-01 (see Status). Their review is in `docs/DECISIONS.md`. If D1 (background traffic) is implemented, these pilots become historical and new Town03 pilots are needed before the main batch (`docs/DECISIONS.md`, D1, consequence 1).

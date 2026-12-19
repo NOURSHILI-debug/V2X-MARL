@@ -1,3 +1,5 @@
+> **SUPERSEDED (review of 2026-12-13).** This audit is a snapshot of the repository as checked on 2026-11-22 and is kept unchanged for the record. It is superseded by `docs/DECISIONS.md`. Do not read its findings as the current state of the repository.
+
 # REPO_STATUS_AUDIT.md
 
 ## 1. Executive Summary

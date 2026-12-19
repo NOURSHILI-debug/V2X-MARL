@@ -242,6 +242,27 @@ This entry does **not** choose the number of vehicles or any other parameter. Th
 
 Recorded 2026-12-13. Date of the team decision: **TO CONFIRM**.
 
+### Additions (2026-12-13)
+
+These items add to D1. They do not change its decision or its status.
+
+1. **Background vehicles are non-learning agents.**
+   - They follow the CARLA Traffic Manager, are never trained, and are never part of the policy's training data.
+   - Their broadcast state makes them selectable V2X neighbours for the ego cars. The environment already builds a V2X message for every vehicle that is not a CAV, with intent fixed at 0 (`envs/carla_env.py:1538-1559`).
+   - So "teammate" means "a neighbour whose state the car reads", not "a fellow learner" (consequence 2).
+2. **Paired-run isolation.**
+   - Every arm of a pair must start from identical traffic: same spawn points, same Traffic Manager seed, synchronous mode and a fixed time step.
+   - `reset()` already sets synchronous mode with a fixed step of `SIM_DT` = 0.05 s and seeds the Traffic Manager from the episode seed (`envs/carla_env.py:62`, `:225-229`, `:955-959`).
+   - Once the arms drive differently, the background cars react differently. Pairing therefore holds at the scenario level (same start), not trajectory by trajectory. The analysis report already says this (`scripts/milestone9/analyze_grouping.py:714`).
+3. **Reproducibility check before the pilots count.** Run the same seed twice and compare the traces. Result: **TO FILL IN**.
+4. **Measurements required before choosing the density.**
+   - Decisions per second and seconds per episode at 0, 5, 10 and 20 background vehicles.
+   - Candidate-pool size distribution.
+   - Collisions with background cars.
+   - Spawn and cleanup failures.
+
+   Owner: CARLA partner. Results: **TO FILL IN**.
+
 ---
 
 ## D2. Primary metric and checkpoint rule
@@ -603,6 +624,7 @@ The freeze is approved by **the partner who did not run the training**. Training
 8. **CARLA is not fully repeatable:** trajectories can differ after the same starting scenario (`scripts/milestone9/analyze_grouping.py:714`).
 9. **Collision severity is not recorded:** `collision_severity_recorded` is `False` in the pilot rows (for example `results/carla_marl/m224b/pilot/mappo_seed2301_20261130_v1/town03_evaluation.csv:2`).
 10. **The GPU loading path is untested** (`docs/research/IMPLEMENTATION_CHANGELOG.md:50`).
+11. **Background traffic reacts to the ego cars,** so paired arms share the starting scenario but not the traffic's later behaviour (D1, additions, item 2).
 
 ---
 
@@ -613,6 +635,7 @@ The freeze is approved by **the partner who did not run the training**. Training
 | Heuristic left/right bug (D9 in the changelog) | Deliberately not fixed. Affects only heuristic runs, such as the smoke run and the milestone 9 infrastructure pilots. Study runs refuse the heuristic controller. `controllers/observation_heuristic.py` is not a frozen source, so a fix would not affect the freeze. | `docs/research/IMPLEMENTATION_CHANGELOG.md:56-59`; `scripts/milestone9/protocol.py:50-63`, `:426-427` | Decide whether to fix it or leave it. Never cite heuristic runs as evidence about selection. | S | Fix: no CARLA needed. Re-running the smoke test: needs CARLA. |
 | Checkpoints (`*.pt`) are not in Git | They exist only on the machine that trained them, and the freeze needs them in the run folder. | `.gitignore:8`; `docs/research/FRIEND_EXECUTION_GUIDE.md:55-56`; `scripts/milestone9/protocol.py:309-314` | After training, copy `results/carla_marl/m224b/main/mappo_v1` with its `.pt` files to a second drive. After the freeze, back up `frozen_protocol.json` with them (guide `:228-229`). | S | Copying is done on the CARLA machine. |
 | The guide's commands still list three algorithms | Training, comparison and freeze commands. | `docs/research/FRIEND_EXECUTION_GUIDE.md:169-171`, `:193`, `:224` | Update the guide once D0 is confirmed (not done here). | S | No CARLA needed |
+| Seed count (2 or 3) | Open until the runtime is measured and the supervisor answers. `configs/m224b_main_mappo.json` currently trains 3 seeds. | `configs/m224b_main_mappo.json:11-16`; D0, consequence 3 | Decide once the D1 runtime measurements (D1, additions, item 4) and the supervisor's answer on D0 are in. | S | Measuring the runtime needs CARLA; the decision does not. |
 
 ---
 

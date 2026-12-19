@@ -57,13 +57,22 @@ CARLA smoke test, and no CARLA server or experiment was started.
 
 ## Not yet implemented
 
-- A scientific training objective for `learned_k` is not specified. The new
-  selector accepts explicit training utilities but does not invent labels,
-  rewards, or an end-to-end policy objective.
-- There is no learned checkpoint trained from a declared development-town split,
-  and M9 still deliberately configures only `nearest_k` and `random_k`.
-- A three-way paired CARLA experiment, learned-checkpoint provenance manifest,
-  and CARLA validation of a fitted learned selector remain pending.
+*Review 2026-12-13: the three items below were corrected where the current code
+contradicts them; corrections are marked [corrected 2026-12-13].*
+
+- *[corrected 2026-12-13]* A training objective now exists.
+  `scripts/milestone9/train_learned_selector.py` trains `learned_k` by evolution
+  strategies, with the team return of whole Town03 episodes driven by a frozen
+  policy as the training signal (`:1-4`).
+- There is no learned checkpoint trained from a declared development-town split;
+  no learned-selector file is in `results/`. *[corrected 2026-12-13]* M9 now
+  also accepts `learned_k` and `fixed_radius_k`
+  (`scripts/milestone9/config.py:29`, `:297-301`); its default is still
+  `nearest_k` and `random_k` (`:28`).
+- A three-way paired CARLA experiment and CARLA validation of a fitted learned
+  selector remain pending. *[corrected 2026-12-13]* The selector trainer now
+  writes a provenance file (`scripts/milestone9/train_learned_selector.py:61`,
+  `:324-326`); none has been produced yet.
 
 ## CARLA validation requirements
 

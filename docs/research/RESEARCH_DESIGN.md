@@ -2,7 +2,8 @@
 
 **Status:** Draft research-design document (documentation only).  
 **Date:** 2026-11-29  
-**Scope:** Phase 2 research design for the V2X-MARL teammate-selection study. No source code changed, no CARLA runs, no training executed.
+**Scope:** Phase 2 research design for the V2X-MARL teammate-selection study. No source code changed, no CARLA runs, no training executed.  
+**Review 2026-12-13:** statements about the repository that the current code contradicts were corrected in place; each correction is marked *[corrected 2026-12-13]*. The design proposals (PROPOSED, RECOMMENDED) are left as written on 2026-11-29 and may be out of date. The current study design is in `configs/m225_study_protocol.json` (a draft) and `docs/DECISIONS.md`. For example, the draft protocol tests `learned_k`, `fixed_radius_k` and `random_k`, not `nearest_k` (`scripts/milestone9/protocol.py:33`).
 
 ## Label legend
 
@@ -21,8 +22,8 @@
 
 **Repository grounding** [VERIFIED]:
 - The repo already frames teammate selection as a research treatment over an eligible candidate pool (`grouping/base.py`, `grouping/radius.py`, `grouping/random_sel.py`, `grouping/learned_sel.py`).
-- `nearest_k` and `random_k` exist; `learned_k` is a placeholder that raises `NotImplementedError` (`grouping/learned_sel.py`).
-- M9 infrastructure currently enforces paired `nearest_k` vs `random_k` only (`scripts/milestone9/config.py` validates strategies exactly `("nearest_k","random_k")`).
+- *[corrected 2026-12-13]* `nearest_k`, `fixed_radius_k`, `random_k` and `learned_k` exist (`grouping/radius.py:24`, `:105`; `grouping/random_sel.py:21`; `grouping/learned_sel.py:38`). `learned_k` is a linear scorer over seven ego-frame candidate features (`grouping/learned_sel.py:27-50`), trained by evolution strategies on the team return of whole Town03 episodes (`scripts/milestone9/train_learned_selector.py:1-4`).
+- *[corrected 2026-12-13]* M9 infrastructure accepts any two or more distinct strategies among `nearest_k`, `random_k`, `learned_k` and `fixed_radius_k`. The default is still `("nearest_k","random_k")` (`scripts/milestone9/config.py:28-29`, `:297-301`).
 - V2X candidates are delivered through `envs/v2x_channel.py` and adapted by `envs/v2x_adapter.py`; CARLA env can use `candidate_source="v2x"` (`envs/carla_env.py`).
 - Prior audit concluded the project is **not ready** for a scientifically defensible 3-variant M9C comparison (`docs/REPO_STATUS_AUDIT.md`, `docs/BRANCH_HANDOFF_FEAT_TEAMMATE_SELECTION.md`).
 
@@ -43,7 +44,7 @@
 |---|---|---|---|
 | `nearest_k` | Select `k` closest eligible candidates by Euclidean world (x,y) distance from ego; deterministic tie-break distance then actor id; pad to fixed `k` with invalid slots. | Implemented. | VERIFIED |
 | `random_k` | Select `k` distinct eligible candidates uniformly without replacement using an explicit `numpy.random.Generator`; pad to fixed `k`. | Implemented. | VERIFIED |
-| `learned_k` | Learned scoring/selection policy that selects `k` eligible candidates from the same candidate pool under the same interface/constraints. | Placeholder only; `NotImplementedError`. | VERIFIED gap / PROPOSED implementation |
+| `learned_k` | Learned scoring/selection policy that selects `k` eligible candidates from the same candidate pool under the same interface/constraints. | *[corrected 2026-12-13]* Implemented: a linear scorer over ego-frame candidate features, trained by evolution strategies (`grouping/learned_sel.py:27-50`; `scripts/milestone9/train_learned_selector.py:1-4`). | VERIFIED |
 
 **Treatment-control requirement** [SUPERVISOR REQUIREMENT]: The selector must genuinely influence the information consumed by the driving policy. A selector that only logs IDs or computes scores without changing policy input/behavior is invalid for this RQ.
 
@@ -108,7 +109,7 @@ A selection is valid only if all are true [RECOMMENDED; grounded in `grouping/ba
 
 ## 6. Learned-selector design alternatives
 
-> All learned-selector designs below are **PROPOSED/RECOMMENDED**, not implemented. `grouping/learned_sel.py` is currently a placeholder. [VERIFIED]
+> The learned-selector designs below were **PROPOSED/RECOMMENDED** on 2026-11-29. *[corrected 2026-12-13]* `grouping/learned_sel.py` is no longer a placeholder. The implemented selector is a linear scorer over seven ego-frame candidate features that returns the top `k` (`grouping/learned_sel.py:1-8`, `:27-50`). It is trained by evolution strategies, with the team return of whole Town03 episodes driven by a frozen policy as the training signal (`scripts/milestone9/train_learned_selector.py:1-4`). [VERIFIED]
 
 ### 6.1 Alternatives
 
@@ -138,7 +139,7 @@ A selection is valid only if all are true [RECOMMENDED; grounded in `grouping/ba
 - May learn proxy heuristics unless evaluation is carefully controlled.
 
 **Implementation feasibility**:
-- Moderate. `grouping/learned_sel.py` and `make_selector` already reserve `learned_k`; needs model, checkpoint loading, deterministic inference, tests, and training pipeline.
+- *[corrected 2026-12-13]* Implemented since this draft: `learned_k` has a deterministic model, checkpoint save and load (`grouping/learned_sel.py:1`, `:227-236`), tests (`tests/test_learned_selector_training.py`, `tests/test_selection_validity.py`) and a training pipeline (`scripts/milestone9/train_learned_selector.py`).
 
 **REQUIRES APPROVAL**: training signal/objective, data source (Highway vs CARLA), checkpoint selection rule, and whether selector is trained jointly or separately from driving policy.
 
@@ -185,7 +186,7 @@ This is a central validity decision. The selector must affect what the driving p
 | Independently trained policy per selector | Train separate driving policy for nearest/random/learned. | Captures co-adaptation. | Confounds selector with policy training; expensive. | Low-medium. | PROPOSED secondary ablation only |
 | Jointly learned selector+policy | End-to-end training. | Potential best performance. | Hardest attribution; highest compute/risk. | Low. | PROPOSED, not for first defensible comparison |
 
-**Repo grounding** [VERIFIED]: M8A/M9 use `ObservationHeuristicController` (`controllers/observation_heuristic.py`), deterministic and candidate-aware. No learned CARLA driving policy checkpoint is established as the M9C policy.
+**Repo grounding** [VERIFIED]: M8A and the M9 infrastructure runs used `ObservationHeuristicController` (`controllers/observation_heuristic.py`), deterministic and candidate-aware. *[corrected 2026-12-13]* The M9 config now also accepts a frozen MARL policy as controller (`controllers/marl_team.py`; `scripts/milestone9/config.py:36-37`, `:182-189`), and study runs refuse the heuristic controller (`scripts/milestone9/protocol.py:426-427`). No learned CARLA driving policy has been frozen yet as the study policy (`configs/m225_study_protocol.json:3`).
 
 **Recommendation** [RECOMMENDED]: Use heuristic controller for **pilot/integration validation only**; for the primary scientific claim, prefer a **fixed learned or fixed validated driving policy** that demonstrably consumes selected candidate slots. If heuristic is used for main, explicitly scope the claim to heuristic-driving regime.
 
@@ -200,7 +201,7 @@ This is a central validity decision. The selector must affect what the driving p
 | VDN | Value-decomposition MARL baseline | Simple CTDE baseline; already implemented in repo. | VERIFIED in repo (`marl/vdn.py`); paper Sunehag et al. 2017 cited in `docs/sota_B.md`. | High for Highway; CARLA reproduction UNKNOWN. | RECOMMENDED baseline |
 | QMIX | Value-decomposition with mixer | Strong cooperative baseline; implemented in repo. | VERIFIED in repo (`marl/qmix.py`); Rashid et al. 2018 cited in `docs/sota_B.md`. | High for Highway; CARLA reproduction UNKNOWN. | RECOMMENDED baseline |
 | MAPPO | On-policy actor-critic MARL | Different learning paradigm; implemented in repo. | VERIFIED in repo (`marl/mappo.py`); Yu et al. 2022 cited in `docs/sota_B.md`. | High for Highway; CARLA reproduction UNKNOWN. | RECOMMENDED baseline |
-| GoMARL | Cited in planning as method to consider | Planning mentions it, but name must be verified. | **Not a verified canonical method name in repo SOTA review**. `docs/sota_B.md` refers to "Goal-Oriented Multi-Agent Reinforcement Learning for Decentralized Agent Teams" (Du et al., IEEE CCNC 2026, DOI 10.1109/CCNC65079.2026.11366321) and explicitly says 'GoMARL' is not the paper's title or a verified canonical method name. | Low-medium; not implemented. | REQUIRES APPROVAL before citing as GoMARL |
+| GoMARL | Cited in planning as method to consider | Planning mentions it, but name must be verified. | *[corrected 2026-12-13]* `docs/sota_A.md` lists GoMARL as the method of Zang et al., "Automatic Grouping for Efficient Cooperative Multi-Agent Reinforcement Learning", NeurIPS 2023. "Goal-Oriented Multi-Agent Reinforcement Learning for Decentralized Agent Teams" (Du et al., IEEE CCNC 2026, DOI 10.1109/CCNC65079.2026.11366321), in `docs/sota_B.md` row [4], is a different paper. Which paper the brief means is to be confirmed by the supervisor. | Low-medium; not implemented. | REQUIRES APPROVAL before citing as GoMARL |
 | Trust-MARL | Trust-aware cooperative merging MARL | Relevant to trust/coordination; not the same as teammate selection. | VERIFIED as cited name in `docs/sota_B.md`: Pan et al., arXiv:2506.12600, 2025, preprint. | Low; not implemented. | PROPOSED context, not primary reproduction |
 | IntNet / When2com / Who2com / ATOC | Communication/selection-related literature | Relevant mechanisms for discussion/ablation inspiration. | VERIFIED citations in `docs/sota_B.md` (with abstract-level evidence limits noted). | Variable; mostly inspiration. | PROPOSED context |
 
@@ -218,13 +219,13 @@ This is a central validity decision. The selector must affect what the driving p
 | Validation | Model selection, hyperparameter tuning, checkpoint selection. | Disjoint val seeds/towns or held-out scenario set. | No test use for tuning. |
 | Test | Final reported comparison. | Held-out seeds and ideally unseen town/scenario set, pre-registered. | Run once/finally; no tuning after observing results. |
 
-**Repo gap** [VERIFIED]: M9 config is Town03-only; no unseen-town split implemented; learned_k training/validation split undefined.
+**Repo gap** [VERIFIED]: *[corrected 2026-12-13]* no longer a gap in the code. The M9 config accepts Town03, Town04 and Town05 (`scripts/milestone9/config.py:105-106`). The draft protocol trains in Town03 and holds out Town04 and Town05 (`scripts/milestone9/protocol.py:31-32`; `configs/m225_study_protocol.json:66-105`). It sets separate seeds for selector training and validation (`configs/m225_study_protocol.json:44-56`), and the protocol check rejects seed lists that overlap (`scripts/milestone9/protocol.py:188-196`).
 
 **REQUIRES APPROVAL**: exact seed ranges and town split. Recommended default: reserve test seeds/towns before any learned_k tuning.
 
 ## 12. Scenario and town selection
 
-**Current state** [VERIFIED]: M9 hardcodes Town03, cluster spawn, 4 CAVs, 20Hz sim, 5Hz decision, 300 steps. `envs/scenarios/__init__.py` and `configs/scenarios.yaml` are empty. Original plan included intersection/merge/lane-change scenarios and unseen-town evaluation.
+**Current state** [VERIFIED]: *[corrected 2026-12-13]* the M9 config defaults to Town03 and also accepts Town04 and Town05 (`scripts/milestone9/config.py:87`, `:105-106`). The other settings in this sentence (cluster spawn, 4 CAVs, 20Hz sim, 5Hz decision, 300 steps) were not re-checked in this review. `envs/scenarios/__init__.py` and `configs/scenarios.yaml` are no longer empty, but they define scenarios for another simulator and are not used by the CARLA code (`envs/scenarios/__init__.py:1`). Original plan included intersection/merge/lane-change scenarios and unseen-town evaluation.
 
 **Options** [PROPOSED]:
 
@@ -285,8 +286,8 @@ This is a central validity decision. The selector must affect what the driving p
 
 | Risk | Impact | Evidence | Label |
 |---|---|---|---|
-| `learned_k` absent | Cannot run 3-variant RQ. | VERIFIED (`grouping/learned_sel.py`) | High |
-| M9 runner 2-variant only | Blocks M9C execution. | VERIFIED (`scripts/milestone9/config.py`) | High |
+| `learned_k` absent *[resolved; corrected 2026-12-13]* | Was: cannot run the 3-variant RQ. `learned_k` is now implemented. | VERIFIED (`grouping/learned_sel.py:38-50`) | Resolved |
+| M9 runner 2-variant only *[resolved; corrected 2026-12-13]* | Was: blocks M9C execution. The runner now accepts two or more strategies. | VERIFIED (`scripts/milestone9/config.py:297-301`) | Resolved |
 | No frozen protocol | Invalid/confounded experiments. | VERIFIED (`docs/protocol.md` missing) | High |
 | V2X cold-start first step | First action teammate-blind. | VERIFIED (audit) | Medium |
 | CARLA nondeterminism/TM readback limits | Scenario equivalence uncertainty. | VERIFIED (M9B/M9 readiness) | High |
