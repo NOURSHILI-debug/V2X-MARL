@@ -11,9 +11,12 @@
   "training_seeds": [
     2311,
     2321,
-    2331
+    2331,
+    2341,
+    2351
   ],
-  "minimum_training_seeds": 3,
+  "minimum_training_seeds": 2,
+  "obs_profile": "baseline",
   "validation_seeds": [
     2411,
     2412,
@@ -68,7 +71,7 @@
   "max_steps": 300,
   "selection_mode": "nearest_k",
   "selection_k": 2,
-  "total_steps": 20000,
+  "total_steps": 60000,
   "rollout_steps": 256,
   "ppo_epochs": 4,
   "minibatch_size": 128,
