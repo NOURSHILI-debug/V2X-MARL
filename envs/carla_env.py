@@ -29,6 +29,7 @@ from envs.obs_builder import (
     CANDIDATE_RANGE,
     MAX_LANES,
     OBS_DIM as OBSERVATION_DIM,
+    OBS_DIM_ROAD,
     V_MAX,
     build_observation,
     make_action_mask,
@@ -96,14 +97,19 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
                  learned_selector=None,
                  spawn_mode="default", spawn_cluster_max_distance=45.0,
                  max_steps=None, group_size_control="natural",
-                 traffic_density=0, traffic_exclusion_radius_m=15.0):
+                 traffic_density=0, traffic_exclusion_radius_m=15.0, obs_profile="baseline"):
         self.town = self._validate_town(town)
         self.n_agents = n_agents
         self.agents = [f"cav_{i}" for i in range(n_agents)]
         self.seed = seed
         self.tm_port = tm_port
         self.port = int(port)
-        self.obs_dim = OBS_DIM
+        if obs_profile not in ("baseline", "road"):
+            raise ValueError(
+                f"obs_profile must be 'baseline' or 'road', got {obs_profile!r}"
+            )
+        self.obs_profile = obs_profile
+        self.obs_dim = OBS_DIM_ROAD if obs_profile == "road" else OBS_DIM
         self.n_actions = N_ACTIONS
         # Backward compatible: default preserves existing MAX_STEPS behavior.
         if max_steps is None:
@@ -121,6 +127,7 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
         # ---- traffic configuration (D1, D6) ------------------------------------
         self.traffic_density = int(traffic_density)
         self.traffic_exclusion_radius_m = float(traffic_exclusion_radius_m)
+        self.background_vehicle_bp = "vehicle.audi.a2"
 
         # ---- teammate selection configuration -----------------------------
         self._configure_selection(
@@ -1211,12 +1218,16 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
         # ---- background vehicle collision detection (D1, D6) ----
         # Check if any background vehicle was involved in a collision with a CAV.
         # The monitor records collision events with other_actor_id; if that ID matches
-        # a background vehicle, it counts as a background collision.
+        # a background vehicle, it counts as a background collision. Defensive
+        # getattr keeps test doubles (and pre-reset states) working: a monitor
+        # without event tracking simply reports no background collisions.
         bg_collision_any = False
-        for agent_id, events in self.monitor.collision_events.items():
+        collision_events = getattr(self.monitor, "collision_events", None) or {}
+        background_ids = getattr(self, "background_actor_ids", None) or set()
+        for agent_id, events in collision_events.items():
             for ev in events:
                 other_id = ev.get("other_actor_id")
-                if other_id is not None and int(other_id) in self.background_actor_ids:
+                if other_id is not None and int(other_id) in background_ids:
                     bg_collision_any = True
                     break
             if bg_collision_any:
@@ -1936,7 +1947,8 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
             cache = getattr(self, cache_name, None)
             if cache is not None:
                 cache.pop(agent_id, None)
-        return np.zeros(OBS_DIM, dtype=np.float32)
+        # getattr keeps partial test fixtures (no full __init__) working.
+        return np.zeros(getattr(self, "obs_dim", OBS_DIM), dtype=np.float32)
 
     def _get_obs(self, advance_v2x=True):
         observations = {}
@@ -1953,6 +1965,7 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
             senders = self._build_v2x_senders()
             received, self._v2x_stats = self._v2x_channel.step(senders)
             self._last_received = received
+        road_enabled = getattr(self, "obs_profile", "baseline") == "road"
         for agent_id in self.agents:
             if self.finished.get(agent_id, False):
                 observations[agent_id] = self._finished_agent_observation(agent_id)
@@ -1963,7 +1976,8 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
                 data["route"],
                 data["candidates"],
                 data["action_mask"],
-                road=data["road"],
+                road=data["road"] if road_enabled else (0.0, 0.0, 0, 0),
+                include_road=road_enabled,
             )
         return observations
 

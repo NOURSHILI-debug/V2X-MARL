@@ -9,7 +9,8 @@
     "training_town": "Town03",
     "training_seeds": [
       2311,
-      2321
+      2321,
+      2331
     ],
     "selection_mode": "nearest_k",
     "training_configs": {

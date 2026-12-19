@@ -137,6 +137,7 @@ def build_observation(
     action_mask: Sequence[bool],
     *,
     road: tuple[float, float, int, int] = (0.0, 0.0, 0, 0),
+    include_road: bool = False,
 ) -> np.ndarray:
     """Build one normalized observation from CARLA-independent numeric records.
 
@@ -145,10 +146,11 @@ def build_observation(
     lane_count, distance_to_goal, and progress_fraction. Route points and candidate
     positions/velocities/headings are in world coordinates.
 
-    If ``road`` is supplied (a 4-tuple from ``_road_features``) the observation
-    dimensionality becomes 60 (OBS_DIM_ROAD); otherwise it is 56 (OBS_DIM_BASELINE).
-    The baseline path (road == (0.0, 0.0, 0, 0)) is byte-identical to the original
-    observation when all other inputs are unchanged.
+    If ``include_road`` is True the 4 road features from ``road`` are appended and
+    the observation dimensionality is 60 (OBS_DIM_ROAD) — appended even when the
+    road values happen to be all-zero, so the road profile always yields 60-D.
+    Otherwise it is 56 (OBS_DIM_BASELINE). The baseline path is byte-identical to
+    the original observation when all other inputs are unchanged.
     """
     mask = np.asarray(action_mask, dtype=bool)
     if mask.shape != (MASK,):
@@ -230,16 +232,16 @@ def build_observation(
         -1.0, 1.0
     ).astype(np.float32, copy=False)
 
-    # Append road features if requested (road profile).
-    # The road tuple is (curvature_norm, dist_to_next_junction, left_lane_change, right_lane_change).
-    # When road is the zero tuple the baseline path is byte-identical because the
-    # extra 4 floats are zeros appended at the end, and the final clip/rounding is
-    # the same as the baseline path.
-    if road is not None and any(v != 0 for v in road):
+    # Append road features for the road profile (include_road=True). The road
+    # tuple is (curvature_norm, dist_to_next_junction, left_lane_change,
+    # right_lane_change). With include_road=True the 4 floats are always
+    # appended (even all-zero) so the road profile is a constant 60-D. With
+    # include_road=False nothing is appended and the baseline path stays
+    # byte-identical at 56-D. The legacy value-based rule (non-zero tuple
+    # appends) is kept for direct callers that pass road= without the flag.
+    if include_road or (road is not None and any(v != 0 for v in road)):
         road_arr = np.array(road, dtype=np.float32)
         obs = np.concatenate((obs, road_arr))
-    # If road is all-zero the observation stays at OBS_DIM_BASELINE (56) —
-    # callers that always pass the zero tuple keep the 56-D contract.
 
     return obs
 

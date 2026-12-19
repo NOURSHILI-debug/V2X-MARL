@@ -105,6 +105,10 @@ class EnvironmentConfig:
     obs_dim: int = OBS_DIM_BASELINE
     n_actions: int = 6
     max_candidates: int = 6
+    # Background traffic (D6): number of non-learning vehicles spawned per
+    # episode and the exclusion radius around CAV starts.
+    traffic_density: int = 0
+    traffic_exclusion_radius_m: float = 15.0
 
     def validate(self) -> "EnvironmentConfig":
         if self.town not in ("Town03", "Town04", "Town05"):
@@ -148,6 +152,9 @@ class EnvironmentConfig:
             raise ValueError("obs_dim must be 56 when obs_profile is 'baseline'")
         if self.n_actions != 6 or self.max_candidates != 6:
             raise ValueError("action/candidate contract must remain 6/6")
+        _validate_positive_int("environment.traffic_density", self.traffic_density, minimum=0)
+        if float(self.traffic_exclusion_radius_m) <= 0.0:
+            raise ValueError("environment.traffic_exclusion_radius_m must be > 0")
         return self
 
 

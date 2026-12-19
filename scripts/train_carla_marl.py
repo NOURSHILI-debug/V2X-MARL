@@ -465,7 +465,11 @@ class _TrainingRun:
         self.config, self.output, self.record = config, output, record
         self.env, self.device = env, device
         self.algorithm = config["algorithm"]
-        self.adapter = CarlaMARLAdapter(list(env.agents))
+        self.adapter = CarlaMARLAdapter(
+            list(env.agents),
+            obs_dim=int(getattr(env, "obs_dim", 56)),
+            n_actions=int(getattr(env, "n_actions", 6)),
+        )
 
     # -- saving ------------------------------------------------------------
     def save(self) -> None:
@@ -538,7 +542,9 @@ class _TrainingRun:
             return ReplayBuffer(config["replay_capacity"], 4, obs_dim, n_actions)
         if self.algorithm == "qmix":
             from marl.qmix import QMIXReplayBuffer
-            return QMIXReplayBuffer(config["replay_capacity"], 4, state_dim, n_actions)
+            return QMIXReplayBuffer(
+                config["replay_capacity"], n_agents, obs_dim, state_dim, n_actions
+            )
         from marl.mappo import RolloutBuffer
         return RolloutBuffer(config["rollout_steps"] * 4, n_agents, obs_dim, state_dim, n_actions)
 
