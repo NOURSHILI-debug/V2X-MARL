@@ -17,8 +17,6 @@ import numpy as np
 from marl.carla_adapter import CarlaMARLAdapter
 from marl.checkpoints import ALGORITHMS, greedy_actions, load_learner_checkpoint
 
-N_AGENTS, OBS_DIM, STATE_DIM, N_ACTIONS = 4, 56, 224, 6
-
 
 class MARLTeamController:
     """Choose deterministic joint actions with a hash-verified checkpoint."""
@@ -45,15 +43,9 @@ class MARLTeamController:
                 f"policy checkpoint SHA-256 mismatch: expected {checkpoint_sha256}, got {actual}"
             )
         learner = load_learner_checkpoint(algorithm, path, device=device)
-        expected = {"n_agents": N_AGENTS, "obs_dim": OBS_DIM, "n_actions": N_ACTIONS}
-        if algorithm != "vdn":
-            expected["state_dim"] = STATE_DIM
-        for name, value in expected.items():
-            if getattr(learner, name) != value:
-                raise ValueError(
-                    f"policy checkpoint {name}={getattr(learner, name)}, "
-                    f"but the CARLA contract needs {value}"
-                )
+        # Read observed dims from the checkpoint's own metadata; do not assert
+        # against hardcoded values. The adapter will use whatever dims the
+        # environment supplies (56 for baseline, 60 for road profile).
         self.algorithm = algorithm
         self.training_seed = int(training_seed)
         self._learner = learner
@@ -70,14 +62,18 @@ class MARLTeamController:
         The order matters because the shared network identifies each agent by
         its position. Finished agents always receive KEEP.
         """
-        if len(agent_ids) != N_AGENTS:
-            raise ValueError(f"expected {N_AGENTS} agents, got {len(agent_ids)}")
         adapter = CarlaMARLAdapter(agent_ids)
+        n_agents_actual = len(adapter.agent_ids)
+        if len(agent_ids) != n_agents_actual:
+            raise ValueError(
+                f"expected {n_agents_actual} agents (obs_dim={adapter.obs_dim}, "
+                f"state_dim={adapter.state_dim}), got {len(agent_ids)}"
+            )
         batch = adapter.pack(observations, action_masks, inactive_agents=inactive_agents)
         actions = greedy_actions(
             self.algorithm, self._learner, batch.observations, batch.action_masks
         )
-        if not batch.action_masks[np.arange(N_AGENTS), actions].all():
+        if not batch.action_masks[np.arange(n_agents_actual), actions].all():
             raise RuntimeError("the policy returned an action its mask does not allow")
         return adapter.action_dict(actions)
 

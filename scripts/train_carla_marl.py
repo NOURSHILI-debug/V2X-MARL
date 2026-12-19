@@ -51,10 +51,14 @@ def validate_training_config(
     validate_town(config.get("town"))
     if config["town"] != "Town03":
         raise ValueError("training/checkpoint-selection town is fixed to Town03")
-    if config.get("n_agents") != 4 or config.get("obs_dim") != 56 or config.get("n_actions") != 6:
-        raise ValueError("CARLA MARL contract must remain 4 agents, 56 observations, 6 actions")
-    if algorithm in {"qmix", "mappo"} and config.get("state_dim") != 224:
-        raise ValueError("centralized learner state_dim must be 224")
+    # Observation dims are profile-dependent: 56 (baseline) or 60 (road profile).
+    # Do not assert fixed dims here; let the adapter/env enforce contracts.
+    if config.get("n_agents") != 4 or config.get("n_actions") != 6:
+        raise ValueError("CARLA MARL contract must remain 4 agents, 6 actions")
+    # state_dim is derived from n_agents * obs_dim; enforce minimum that it > 0.
+    raw_state_dim = config.get("state_dim")
+    if raw_state_dim is not None and int(raw_state_dim) < 1:
+        raise ValueError("state_dim must be positive when specified")
     train = config.get("training_seeds", [])
     validation = config.get("validation_seeds", [])
     evaluation = config.get("evaluation_seeds", [])
@@ -121,17 +125,22 @@ def validate_training_config(
             f"output_dir must not already exist: {output}. "
             "Use --resume to continue an interrupted run."
         )
+    obs_dim = int(config.get("obs_dim", 56))
+    n_actions = int(config.get("n_actions", 6))
+    n_agents = int(config.get("n_agents", 4))
+    state_dim = int(config.get("state_dim", n_agents * obs_dim))
     return {"algorithm": algorithm, "town": config["town"], "training_seeds": train,
             "validation_seeds": validation, "evaluation_towns": config["evaluation_towns"],
-            "observation_dim": 56, "action_count": 6,
-            "central_state_dim": 224 if algorithm in {"qmix", "mappo"} else None,
+            "observation_dim": obs_dim, "action_count": n_actions,
+            "central_state_dim": state_dim if algorithm in {"qmix", "mappo"} else None,
             "town03_evaluation_seeds": town03_evaluation,
             "heldout_towns_evaluated_by_training": False,
             "selection_mode": selection_mode,
             "evaluation_scenarios_per_town": len(evaluation),
             "total_steps_per_training_seed": total_steps,
             "checkpoint_selection_rule": config["checkpoint_selection_rule"],
-            "output_dir": str(output), "carla_launched": False}
+            "output_dir": str(output), "carla_launched": False,
+            "obs_profile": config.get("obs_profile", "baseline")}
 
 
 def _hash(path: Path) -> str:
@@ -301,17 +310,24 @@ def _make_learner(config, device):
     from marl.vdn import VDN
     from marl.qmix import QMIX
     from marl.mappo import MAPPO
-    common = dict(n_agents=4, obs_dim=56, n_actions=6)
+    obs_dim = int(config.get("obs_dim", 56))
+    n_actions = int(config.get("n_actions", 6))
+    state_dim = int(config.get("state_dim", 0))  # 0 means "derived: n_agents * obs_dim"
+    n_agents = int(config.get("n_agents", 4))
+    common = dict(n_agents=n_agents, obs_dim=obs_dim, n_actions=n_actions)
     if config["algorithm"] == "vdn":
         learner = VDN(**common, lr=config["learning_rate"], gamma=config["gamma"],
                       tau=config["tau"], hidden=config["hidden_dim"], seed=config["seed"], device=device)
     elif config["algorithm"] == "qmix":
-        learner = QMIX(**common, state_dim=224, learning_rate=config["learning_rate"],
+        # QMIX needs explicit state_dim; fall back to n_agents * obs_dim if not set.
+        qs = state_dim if state_dim > 0 else n_agents * obs_dim
+        learner = QMIX(**common, state_dim=qs, learning_rate=config["learning_rate"],
                        gamma=config["gamma"], tau=config["tau"], hidden_dim=config["hidden_dim"],
-                       mixing_dim=config["mixing_dim"], hypernet_dim=config["hypernet_dim"],
-                       seed=config["seed"], device=device)
+                       mixing_dim=config["mixing_dim"], hypernet_dim=config["hypernet_dim"], seed=config["seed"], device=device)
     else:
-        learner = MAPPO(**common, state_dim=224, learning_rate=config["learning_rate"],
+        # MAPPO and other algorithms: derive state_dim from dims if not explicitly set.
+        qs = state_dim if state_dim > 0 else n_agents * obs_dim
+        learner = MAPPO(**common, state_dim=qs, learning_rate=config["learning_rate"],
                         gamma=config["gamma"], gae_lambda=config["gae_lambda"],
                         clip_ratio=config["clip_ratio"], entropy_coef=config["entropy_coef"],
                         value_coef=config["value_coef"], hidden_dim=config["hidden_dim"],
@@ -344,6 +360,9 @@ def _environment_kwargs(config, v2x_cfg):
         "max_steps": int(config["max_steps"]),
         "spawn_mode": config.get("spawn_mode", "cluster"),
         "spawn_cluster_max_distance": float(config.get("spawn_cluster_max_distance_m", 45.0)),
+        "traffic_density": int(config.get("traffic_density", 0)),
+        "traffic_exclusion_radius_m": float(config.get("traffic_exclusion_radius_m", 15.0)),
+        "obs_profile": config.get("obs_profile", "baseline"),
     }
 
 
@@ -510,14 +529,18 @@ class _TrainingRun:
     # -- training ------------------------------------------------------------
     def _make_buffer(self):
         config = self.config
+        obs_dim = int(config.get("obs_dim", 56))
+        n_actions = int(config.get("n_actions", 6))
+        n_agents = int(config.get("n_agents", 4))
+        state_dim = int(config.get("state_dim", n_agents * obs_dim))
         if self.algorithm == "vdn":
             from marl.buffers import ReplayBuffer
-            return ReplayBuffer(config["replay_capacity"], 4, 56, 6)
+            return ReplayBuffer(config["replay_capacity"], 4, obs_dim, n_actions)
         if self.algorithm == "qmix":
             from marl.qmix import QMIXReplayBuffer
-            return QMIXReplayBuffer(config["replay_capacity"], 4, 56, 224, 6)
+            return QMIXReplayBuffer(config["replay_capacity"], 4, state_dim, n_actions)
         from marl.mappo import RolloutBuffer
-        return RolloutBuffer(config["rollout_steps"] * 4, 4, 56, 224, 6)
+        return RolloutBuffer(config["rollout_steps"] * 4, n_agents, obs_dim, state_dim, n_actions)
 
     def _act(self, learner, current, total_steps):
         """Return exploratory training actions and MAPPO's log-probs and value."""
@@ -791,6 +814,7 @@ def _make_carla_env(config):
     if config["selection_mode"] == "learned_k":
         kwargs["learned_selector"], _ = load_verified_selector(
             LearnedSelectorConfig(**config["learned_selector"]))
+    # Pass obs_profile and traffic params through; env default preserves backward compat.
     return CarlaMultiAgentEnv(**kwargs)
 
 
