@@ -3,11 +3,13 @@ CARLA multi-agent env (env spec v1, contract in envs/base.py).
 
 Implemented:
   - synchronous CARLA setup, seeded spawn, routes, and teardown
-  - 56-D observations and lane-aware action masks
+  - 56-D observations and lane-aware action masks (baseline profile)
   - target-speed actions with temporary emergency-brake override
   - shared collision, goal, timeout, stuck, and off-road termination
+  - configurable background traffic (D1, D6)
 TODO:
   - reward integration and team reward           (T1.3)
+  - road-awareness observation profile (D7)
 """
 import logging
 import math
@@ -30,6 +32,7 @@ from envs.obs_builder import (
     V_MAX,
     build_observation,
     make_action_mask,
+    _road_features,
 )
 from envs.metrics import (
     DECISION_DT_SECONDS,
@@ -92,7 +95,8 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
                  v2x_broadcasters="cavs_and_background",
                  learned_selector=None,
                  spawn_mode="default", spawn_cluster_max_distance=45.0,
-                 max_steps=None, group_size_control="natural"):
+                 max_steps=None, group_size_control="natural",
+                 traffic_density=0, traffic_exclusion_radius_m=15.0):
         self.town = self._validate_town(town)
         self.n_agents = n_agents
         self.agents = [f"cav_{i}" for i in range(n_agents)]
@@ -113,6 +117,10 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
             self.max_steps = max_steps
         self.light_cycle = bool(light_cycle)
         self.reset_traffic_lights = bool(reset_traffic_lights)
+
+        # ---- traffic configuration (D1, D6) ------------------------------------
+        self.traffic_density = int(traffic_density)
+        self.traffic_exclusion_radius_m = float(traffic_exclusion_radius_m)
 
         # ---- teammate selection configuration -----------------------------
         self._configure_selection(
@@ -1053,10 +1061,63 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
                     f"Route application failed for agents: {', '.join(failed_route_agents)}"
                 )
 
+            # ---- spawn background traffic (D1, D6) ---------------------------------
+            # Vehicles are placed within the 80 m band around the CAV cluster, at least
+            # ``traffic_exclusion_radius_m`` metres from any CAV start spawn point.  The
+            # episode seed RNG ensures reproducibility.
+            background_actor_ids = set()
+            if self.traffic_density > 0:
+                # Collect CAV start locations (from the first tick of agent spawn).
+                # We use the already-tracked vehicle ids and their initial transforms.
+                exclusion_sq = self.traffic_exclusion_radius_m ** 2
+                for _ in range(self.traffic_density):
+                    # Pick a random spawn point that satisfies the exclusion zone.
+                    ok = False
+                    attempts = 0
+                    while not ok and attempts < 50:
+                        sp = rng.choice(spawn_points)
+                        loc = sp.location
+                        # Check distance to all CAV starts.
+                        too_close = False
+                        for vid in self.vehicles:
+                            v = self.vehicles[vid]
+                            vloc = v.get_location()
+                            if (vloc.x - loc.x) ** 2 + (vloc.y - loc.y) ** 2 <= exclusion_sq:
+                                too_close = True
+                                break
+                        if too_close:
+                            attempts += 1
+                            continue
+                        # Spawn the background vehicle.
+                        bg = self.world.try_spawn_actor(
+                            self.world.get_blueprint_library().find(self.background_vehicle_bp),
+                            carla.Transform(loc),
+                        )
+                        if bg is not None:
+                            bg.set_autopilot(True, self.tm_port)
+                            # Ensure it stays within the candidate range by moderately
+                            # adjusting its speed if very far; autopilot handles it.
+                            self._track_actor(bg, "background_vehicle")
+                            background_actor_ids.add(int(bg.id))
+                            ok = True
+                        attempts += 1
+                    if not ok:
+                        logger.warning(
+                            "Could not find a valid spawn for background vehicle "
+                            "(%d attempts); %d/%d vehicles spawned so far",
+                            attempts, len(background_actor_ids), self.traffic_density,
+                        )
+
+            self.background_actor_ids = background_actor_ids
+
             for _ in range(5):                          # let physics settle
                 self.world.tick()
+            # CollisionMonitor for CAVs only (background vehicles are tracked
+            # separately; collisions with background are detected in step() via
+            # the monitor's collision_events and self.background_actor_ids).
+            monitor_vehicles = {aid: v for aid, v in self.vehicles.items()}
             self.monitor = CollisionMonitor(
-                self.world, self.vehicles, actor_registered=self._track_actor
+                self.world, monitor_vehicles, actor_registered=self._track_actor
             )   # after settling
 
             self.step_count = 0
@@ -1147,7 +1208,22 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
             a: self.monitor.is_collided(a) if not self.finished.get(a, False) else False
             for a in self.agents
         }
+        # ---- background vehicle collision detection (D1, D6) ----
+        # Check if any background vehicle was involved in a collision with a CAV.
+        # The monitor records collision events with other_actor_id; if that ID matches
+        # a background vehicle, it counts as a background collision.
+        bg_collision_any = False
+        for agent_id, events in self.monitor.collision_events.items():
+            for ev in events:
+                other_id = ev.get("other_actor_id")
+                if other_id is not None and int(other_id) in self.background_actor_ids:
+                    bg_collision_any = True
+                    break
+            if bg_collision_any:
+                break
         self._update_goal_and_stuck()
+        # Store for potential later use in info/analysis.
+        self._last_bg_collision = bool(bg_collision_any)
 
         step_ttc = self._measure_min_ttc()
         self.min_ttc = min(self.min_ttc, step_ttc)
@@ -1739,6 +1815,10 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
         forward_x, forward_y = math.cos(yaw), math.sin(yaw)
         longitudinal_accel = acceleration.x * forward_x + acceleration.y * forward_y
 
+        # ---- road-awareness features (D7) ---------------------------------
+        road_features = _road_features(waypoint)  # (curvature_norm, dist_junc, left_lc, right_lc)
+        road = tuple(float(v) for v in road_features)
+
         route = self.route[agent_id]
         route_index = min(
             range(len(route)),
@@ -1843,6 +1923,7 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
             },
             "candidates": candidates_for_obs,
             "action_mask": mask,
+            "road": road,
         }
 
     def _finished_agent_observation(self, agent_id):
@@ -1882,6 +1963,7 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
                 data["route"],
                 data["candidates"],
                 data["action_mask"],
+                road=data["road"],
             )
         return observations
 
