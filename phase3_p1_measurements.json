@@ -1,0 +1,480 @@
+{
+  "p1_1_speed": {
+    "episodes": [
+      {
+        "episode": 0,
+        "steps": 300,
+        "wall_seconds": 18.9,
+        "decisions_per_second": 15.87,
+        "outcome": "ended",
+        "collision_steps": 0
+      },
+      {
+        "episode": 1,
+        "steps": 79,
+        "wall_seconds": 5.25,
+        "decisions_per_second": 15.05,
+        "outcome": "ended",
+        "collision_steps": 1
+      },
+      {
+        "episode": 2,
+        "steps": 300,
+        "wall_seconds": 18.91,
+        "decisions_per_second": 15.87,
+        "outcome": "ended",
+        "collision_steps": 0
+      },
+      {
+        "episode": 3,
+        "steps": 300,
+        "wall_seconds": 19.55,
+        "decisions_per_second": 15.35,
+        "outcome": "ended",
+        "collision_steps": 0
+      },
+      {
+        "episode": 4,
+        "steps": 300,
+        "wall_seconds": 19.06,
+        "decisions_per_second": 15.74,
+        "outcome": "ended",
+        "collision_steps": 0
+      }
+    ],
+    "mean_decisions_per_second": 15.66,
+    "mean_steps_per_episode": 255.8,
+    "mean_seconds_per_episode": 16.33
+  },
+  "p1_2_density": {
+    "0": {
+      "episodes": [
+        {
+          "episode": 0,
+          "steps": 300,
+          "wall_seconds": 18.9,
+          "decisions_per_second": 15.87,
+          "outcome": "ended",
+          "collision_steps": 0
+        },
+        {
+          "episode": 1,
+          "steps": 300,
+          "wall_seconds": 18.98,
+          "decisions_per_second": 15.81,
+          "outcome": "ended",
+          "collision_steps": 0
+        },
+        {
+          "episode": 2,
+          "steps": 300,
+          "wall_seconds": 18.86,
+          "decisions_per_second": 15.91,
+          "outcome": "ended",
+          "collision_steps": 0
+        }
+      ],
+      "mean_decisions_per_second": 15.86,
+      "mean_steps_per_episode": 300.0,
+      "mean_seconds_per_episode": 18.91,
+      "background_actors": 0,
+      "background_transforms": []
+    },
+    "5": {
+      "episodes": [
+        {
+          "episode": 0,
+          "steps": 300,
+          "wall_seconds": 19.82,
+          "decisions_per_second": 15.13,
+          "outcome": "ended",
+          "collision_steps": 0
+        },
+        {
+          "episode": 1,
+          "steps": 179,
+          "wall_seconds": 12.37,
+          "decisions_per_second": 14.47,
+          "outcome": "ended",
+          "collision_steps": 1
+        },
+        {
+          "episode": 2,
+          "steps": 138,
+          "wall_seconds": 9.02,
+          "decisions_per_second": 15.29,
+          "outcome": "ended",
+          "collision_steps": 1
+        }
+      ],
+      "mean_decisions_per_second": 14.97,
+      "mean_steps_per_episode": 205.7,
+      "mean_seconds_per_episode": 13.74,
+      "background_actors": 5,
+      "background_transforms": [
+        [
+          -149.05,
+          76.14,
+          -0.0
+        ],
+        [
+          -42.35,
+          -2.84,
+          -0.0
+        ],
+        [
+          53.19,
+          -203.11,
+          -0.0
+        ],
+        [
+          93.76,
+          -132.76,
+          8.01
+        ],
+        [
+          144.76,
+          -135.17,
+          8.01
+        ]
+      ]
+    },
+    "10": {
+      "episodes": [
+        {
+          "episode": 0,
+          "steps": 300,
+          "wall_seconds": 21.23,
+          "decisions_per_second": 14.13,
+          "outcome": "ended",
+          "collision_steps": 0
+        },
+        {
+          "episode": 1,
+          "steps": 300,
+          "wall_seconds": 21.58,
+          "decisions_per_second": 13.9,
+          "outcome": "ended",
+          "collision_steps": 0
+        },
+        {
+          "episode": 2,
+          "steps": 163,
+          "wall_seconds": 12.02,
+          "decisions_per_second": 13.56,
+          "outcome": "success",
+          "collision_steps": 0
+        }
+      ],
+      "mean_decisions_per_second": 13.91,
+      "mean_steps_per_episode": 254.3,
+      "mean_seconds_per_episode": 18.28,
+      "background_actors": 10,
+      "background_transforms": [
+        [
+          -149.06,
+          91.17,
+          -0.0
+        ],
+        [
+          -149.05,
+          76.14,
+          -0.0
+        ],
+        [
+          -77.89,
+          87.73,
+          0.68
+        ],
+        [
+          -42.35,
+          -2.84,
+          -0.0
+        ],
+        [
+          53.19,
+          -203.11,
+          -0.0
+        ],
+        [
+          93.76,
+          -132.76,
+          8.01
+        ],
+        [
+          144.76,
+          -135.17,
+          8.01
+        ],
+        [
+          192.4,
+          9.81,
+          -0.0
+        ],
+        [
+          209.99,
+          9.81,
+          -0.0
+        ],
+        [
+          229.37,
+          93.4,
+          0.33
+        ]
+      ]
+    },
+    "20": {
+      "episodes": [
+        {
+          "episode": 0,
+          "steps": 300,
+          "wall_seconds": 26.75,
+          "decisions_per_second": 11.21,
+          "outcome": "ended",
+          "collision_steps": 0
+        },
+        {
+          "episode": 1,
+          "steps": 300,
+          "wall_seconds": 21.37,
+          "decisions_per_second": 14.04,
+          "outcome": "ended",
+          "collision_steps": 0
+        },
+        {
+          "episode": 2,
+          "steps": 223,
+          "wall_seconds": 17.37,
+          "decisions_per_second": 12.84,
+          "outcome": "success",
+          "collision_steps": 0
+        }
+      ],
+      "mean_decisions_per_second": 12.57,
+      "mean_steps_per_episode": 274.3,
+      "mean_seconds_per_episode": 21.83,
+      "background_actors": 20,
+      "background_transforms": [
+        [
+          -149.06,
+          91.17,
+          -0.0
+        ],
+        [
+          -149.05,
+          76.14,
+          -0.0
+        ],
+        [
+          -77.89,
+          87.73,
+          0.68
+        ],
+        [
+          -42.35,
+          -2.84,
+          -0.0
+        ],
+        [
+          -23.58,
+          197.06,
+          -0.0
+        ],
+        [
+          -10.07,
+          51.43,
+          -0.0
+        ],
+        [
+          -2.42,
+          204.01,
+          -0.0
+        ],
+        [
+          -1.85,
+          -87.23,
+          -0.0
+        ],
+        [
+          1.43,
+          47.21,
+          -0.0
+        ],
+        [
+          53.19,
+          -203.11,
+          -0.0
+        ],
+        [
+          81.36,
+          -124.48,
+          8.01
+        ],
+        [
+          93.76,
+          -132.76,
+          8.01
+        ],
+        [
+          124.7,
+          59.01,
+          -0.0
+        ],
+        [
+          144.76,
+          -135.17,
+          8.01
+        ],
+        [
+          166.38,
+          5.37,
+          -0.0
+        ],
+        [
+          192.4,
+          9.81,
+          -0.0
+        ],
+        [
+          209.99,
+          9.81,
+          -0.0
+        ],
+        [
+          229.37,
+          93.4,
+          0.33
+        ],
+        [
+          230.82,
+          35.71,
+          -0.0
+        ],
+        [
+          244.32,
+          64.27,
+          0.01
+        ]
+      ]
+    },
+    "reproducibility": {
+      "seed": 4242,
+      "run1": [
+        [
+          -85.15,
+          -92.98,
+          -0.04
+        ],
+        [
+          -23.58,
+          197.06,
+          -0.0
+        ],
+        [
+          -11.1,
+          -138.51,
+          -0.0
+        ],
+        [
+          4.1,
+          -46.12,
+          -0.0
+        ],
+        [
+          6.64,
+          -156.77,
+          -0.0
+        ],
+        [
+          13.72,
+          18.82,
+          -0.0
+        ],
+        [
+          23.75,
+          -193.61,
+          -0.0
+        ],
+        [
+          117.06,
+          -194.4,
+          -0.0
+        ],
+        [
+          131.04,
+          62.49,
+          -0.0
+        ],
+        [
+          149.59,
+          5.37,
+          -0.0
+        ]
+      ],
+      "run2": [
+        [
+          -85.15,
+          -92.98,
+          -0.04
+        ],
+        [
+          -23.58,
+          197.06,
+          -0.0
+        ],
+        [
+          -11.1,
+          -138.51,
+          -0.0
+        ],
+        [
+          4.1,
+          -46.12,
+          -0.0
+        ],
+        [
+          6.64,
+          -156.77,
+          -0.0
+        ],
+        [
+          13.72,
+          18.82,
+          -0.0
+        ],
+        [
+          23.75,
+          -193.61,
+          -0.0
+        ],
+        [
+          117.06,
+          -194.4,
+          -0.0
+        ],
+        [
+          131.04,
+          62.49,
+          -0.0
+        ],
+        [
+          149.59,
+          5.37,
+          -0.0
+        ]
+      ],
+      "identical": true,
+      "n_vehicles": 10
+    }
+  },
+  "p1_3_road_features": {
+    "map.get_waypoint": 105.56,
+    "waypoint.lane_id": 0.11,
+    "waypoint.is_junction": 0.1,
+    "waypoint.lane_width": 0.13,
+    "waypoint.lane_type": 0.59,
+    "waypoint.lane_change": 0.55,
+    "waypoint.next(5m)": 0.8,
+    "d7_feature_group(get_waypoint+3attrs)": 90.27
+  }
+}
