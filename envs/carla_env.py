@@ -1337,6 +1337,17 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
                 self.vehicles[agent_id].is_at_traffic_light()
                 and self.vehicles[agent_id].get_traffic_light_state() == carla.TrafficLightState.Red
             )
+            off_road_terminal = (
+                result.reason == "off_road"
+                and result.terminated
+                and bool(result.stuck_by_agent.get(agent_id)) is False
+                and off_road_by_agent[agent_id]
+            )
+            stuck_terminal = (
+                result.reason == "stuck"
+                and result.terminated
+                and bool(result.stuck_by_agent.get(agent_id))
+            )
             rewards[agent_id], terms = compute_agent_step_reward(
                 self.reward_calculator,
                 agent_id,
@@ -1348,6 +1359,8 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
                 jerk=jerk,
                 speed=speed,
                 at_red_light=at_red_light,
+                off_road_terminal=off_road_terminal,
+                stuck_terminal=stuck_terminal,
             )
             reward_terms[agent_id] = terms
             assert math.isfinite(rewards[agent_id]), f"non-finite reward for {agent_id}"

@@ -72,6 +72,9 @@ def test_checked_in_protocol_draft_is_valid():
     (lambda p: p["grouping"].update(primary_control="natural"), "primary_control"),
     (lambda p: p["v2x"].update(packet_loss=0.1), "baseline channel"),
     (lambda p: p["analysis"].update(primary_metric="happiness"), "primary_metric"),
+    (lambda p: p["analysis"].update(secondary_metric="happiness"), "secondary_metric"),
+    (lambda p: p["analysis"].update(secondary_metric=p["analysis"]["primary_metric"]),
+     "secondary_metric"),
     (lambda p: p["analysis"].update(minimum_replicates_confirmatory=2), "minimum_replicates"),
     (lambda p: p.pop("analysis"), "'analysis' is missing"),
 ])
@@ -149,7 +152,7 @@ def test_frozen_protocol_detects_edits_and_code_changes(short_tmp, monkeypatch):
     monkeypatch.setattr(protocol_module, "_hash_sources", real)
 
     edited = _read(path)
-    edited["payload"]["protocol"]["analysis"]["primary_metric"] = "route_progress"
+    edited["payload"]["protocol"]["analysis"]["primary_metric"] = "team_success"
     path.write_text(json.dumps(edited), encoding="utf-8")
     with pytest.raises(ProtocolError, match="modified after it was frozen"):
         protocol_module.load_frozen_protocol(path)

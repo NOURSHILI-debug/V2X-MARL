@@ -3,7 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from scripts.train_carla_marl import _environment_kwargs, validate_training_config
+from scripts.train_carla_marl import (
+    ROUTE_PROGRESS_CHECKPOINT_RULE, _environment_kwargs, validate_training_config,
+)
 
 
 @pytest.mark.parametrize("algorithm", ["vdn", "qmix", "mappo"])
@@ -77,3 +79,14 @@ def test_m224b_pilot_configs_are_disjoint_clustered_and_non_overwriting(algorith
     assert config["spawn_mode"] == "cluster"
     assert config["spawn_cluster_max_distance_m"] == 45.0
     assert config["output_dir"].startswith("results/carla_marl/m224b/")
+
+
+@pytest.mark.parametrize("algorithm", ["vdn", "qmix", "mappo"])
+def test_m224b_main_configs_use_five_seeds_and_the_d2_checkpoint_rule(algorithm, tmp_path):
+    path = Path("configs") / f"m224b_main_{algorithm}.json"
+    config = json.loads(path.read_text(encoding="utf-8"))
+    result = validate_training_config(config, repo_root=tmp_path)
+    assert result["training_seeds"] == [2311, 2321, 2331, 2341, 2351]
+    expected_steps = 60000 if algorithm == "mappo" else int(config["total_steps"])
+    assert result["total_steps_per_training_seed"] == expected_steps
+    assert result["checkpoint_selection_rule"] == ROUTE_PROGRESS_CHECKPOINT_RULE

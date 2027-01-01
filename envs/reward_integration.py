@@ -7,6 +7,9 @@ import math
 from envs.metrics import MAX_LONGITUDINAL_ACCELERATION, MAX_LONGITUDINAL_JERK
 
 
+TERMINAL_FAILURE_PENALTY = -10.0
+
+
 def compute_agent_step_reward(
     calculator,
     agent_id,
@@ -20,13 +23,17 @@ def compute_agent_step_reward(
     speed=0.0,
     at_red_light=False,
     finished=False,
+    off_road_terminal=False,
+    stuck_terminal=False,
+    terminal_failure_penalty=TERMINAL_FAILURE_PENALTY,
     v_max=30.0,
     dt=0.2,
 ):
     """Return scalar and terms; clamp comfort inputs to 8 m/s^2 and 20 m/s^3."""
     if finished:
         terms = {name: 0.0 for name in
-                 ("progress", "collision", "safety", "comfort", "goal", "idle")}
+                 ("progress", "collision", "safety", "comfort", "goal", "idle",
+                  "off_road_terminal", "stuck_terminal")}
         return 0.0, terms
     distance = float(distance_travelled)
     v_max, dt = float(v_max), float(dt)
@@ -58,6 +65,12 @@ def compute_agent_step_reward(
         jerk=jerk,
         idle=float(speed) < 1.0 and not at_red_light,
     )
+    terms["off_road_terminal"] = float(
+        calculator.weights.get("off_road_terminal", terminal_failure_penalty)
+    ) if off_road_terminal else 0.0
+    terms["stuck_terminal"] = float(
+        calculator.weights.get("stuck_terminal", terminal_failure_penalty)
+    ) if stuck_terminal else 0.0
     reward = float(sum(terms.values()))
     if not math.isfinite(reward):
         raise ValueError("Reward calculation produced a non-finite value")

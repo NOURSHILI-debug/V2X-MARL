@@ -23,7 +23,7 @@ ALGORITHM_ORDER = ("VDN", "QMIX", "MAPPO")
 ALGORITHM_COLORS = {"VDN": "#3973ac", "QMIX": "#e07a21", "MAPPO": "#3b8f5a"}
 FIGURE_DESCRIPTIONS = {
     "figure1_training_learning_curve": "Raw training episode returns and rolling mean across training seeds.",
-    "figure2_validation_performance": "Selected checkpoint validation success, share of agents that reached their goal, and team return, averaged over every training seed's selected checkpoint.",
+    "figure2_validation_performance": "Selected checkpoint validation route progress (primary), team success (secondary), and share of agents that reached their goal, averaged over every training seed's selected checkpoint.",
     "figure3_safety_reliability": "Town03 evaluation collision/timeout rates among completed episodes plus valid and excluded counts.",
     "figure4_realized_group_size": "Agent-decision group-size proportions for selected_count 0, 1, and 2 and candidate-pool availability.",
     "figure5_episode_outcomes": "Town03 evaluation outcomes from recorded terminal fields, including excluded episodes.",
@@ -221,10 +221,10 @@ def _render_figures(runs: list[dict[str, Any]], figure_dir: Path) -> dict[str, l
     # Figure 2: validation metrics have distinct panels/units.
     fig, axes = plt.subplots(1, 3, figsize=(10.2, 4.4))
     metric_specs = [
-        ("team_success", "Team success rate", (0, 1)),
+        ("route_progress", "Mean route progress (primary)", (0, 1)),
+        ("team_success", "Team success rate (secondary)", (0, 1)),
         # This historical column is the share of agents that reached their goal.
         ("route_completion_fraction", "Share of agents at goal", (0, 1)),
-        ("team_reward_total", "Mean team return", None),
     ]
     for ax, (field, title, ylim) in zip(axes, metric_specs):
         means = []

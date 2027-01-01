@@ -10,7 +10,9 @@
     "training_seeds": [
       2311,
       2321,
-      2331
+      2331,
+      2341,
+      2351
     ],
     "selection_mode": "nearest_k",
     "training_configs": {
@@ -108,7 +110,8 @@
     "episodes_per_seed": 1
   },
   "analysis": {
-    "primary_metric": "team_success",
+    "primary_metric": "route_progress",
+    "secondary_metric": "team_success",
     "alpha": 0.05,
     "multiple_comparison_correction": "holm",
     "bootstrap_resamples": 10000,
