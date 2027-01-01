@@ -8,14 +8,24 @@
 
 | ID | Decision | Status |
 |---|---|---|
-| D0 | MAPPO only, 2 training seeds (2311, 2321) | NEEDS SUPERVISOR CONFIRMATION |
-| D1 | Add modest background traffic | NEEDS SUPERVISOR CONFIRMATION |
-| D2 | Primary metric `team_success`, with a pre-freeze fallback to `route_progress`; keep the checkpoint rule | DECIDED; the threshold is a PROPOSAL; one stated reason NEEDS CONFIRMATION |
-| D3 | "2 seeds per variant" = 2 frozen MAPPO policies, each tested with every selector | NEEDS SUPERVISOR CONFIRMATION |
-| D4 | Exploratory wording only | NEEDS SUPERVISOR CONFIRMATION |
+| D0 | MAPPO only, 2 training seeds (2311, 2321) | NEEDS SUPERVISOR CONFIRMATION; **superseded by D8** on the number of training seeds |
+| D1 | Add modest background traffic | NEEDS SUPERVISOR CONFIRMATION; parameters **superseded by D6** |
+| D2 | Primary metric `team_success`, with a pre-freeze fallback to `route_progress`; keep the checkpoint rule | DECIDED; the threshold is a PROPOSAL; one stated reason NEEDS CONFIRMATION; **superseded by the incoming Phase 4 D2 entry** below |
+| D3 | "2 seeds per variant" = 2 frozen MAPPO policies, each tested with every selector | NEEDS SUPERVISOR CONFIRMATION; seed count partly **superseded by D8** (see contradictions) |
+| D4 | Exploratory wording only | NEEDS SUPERVISOR CONFIRMATION; **superseded by D8** on seed count (see contradictions) |
 | D5 | The partner who did not run the training approves the freeze | DECIDED |
+| D6 | Phase 2: background traffic density 10, exclusion radius 15 m, obs_profile baseline\|road | DECIDED (incoming) |
+| D7 | Phase 2: road profile R=4 features, baseline default, byte-identical | DECIDED (incoming) |
+| D8 | Phase 2: training budget 60k decisions, 5 seeds | DECIDED (incoming) |
+| D9 | CARLA build provenance | DECIDED (incoming) |
 
 The email to the supervisor, covering D0, D1, D3 and D4, is at the end of D3.
+
+**Incoming Phase 2 entry (D2, replaces the D2 row above):** Phase 4 applies the fallback: primary metric `route_progress`, secondary `team_success`; checkpoints use route progress on complete validation episodes with team success and safety rates as tie-breakers — APPLIED FROM TOWN03 PILOTS. The original D2 text is retained below, marked where superseded.
+
+## Merge reconciliation note
+
+This file keeps the full pre-freeze D0–D5 decision record (local version `1557aee`) and both appendices, and adds D6–D9 from the incoming version (`MERGE_HEAD`). Where Phases 2–4 supersede D0–D5, the old text is marked **superseded by Dx** rather than deleted. "Incoming" below means the `MERGE_HEAD` version of `docs/DECISIONS.md`. Code and config checks cite `git show MERGE_HEAD:<path>`. No new decision, rationale or supervisor approval is invented; unresolved items are collected under "Contradictions not settled from the code".
 
 ## Rules for this file
 
@@ -30,6 +40,8 @@ The email to the supervisor, covering D0, D1, D3 and D4, is at the end of D3.
 ---
 
 ## D0. Scope: MAPPO only, 2 training seeds
+
+> **[superseded by D8]** on the number of training seeds: the main MAPPO config and the draft protocol at `MERGE_HEAD` use 5 training seeds (`2311, 2321, 2331, 2341, 2351`). The MAPPO-only scope remains as recorded here, and the supervisor confirmation status is unchanged (no approval is recorded in the code or configs).
 
 ### Decision
 
@@ -72,7 +84,7 @@ Train and evaluate **MAPPO only**, with **2 training seeds: 2311 and 2321**. VDN
 
 1. **One method short of the brief.** The brief asks for 2–3 methods reproduced on CARLA. Under this decision only MAPPO is reproduced. **NEEDS SUPERVISOR CONFIRMATION.**
 2. **Claims cover MAPPO policies only.** Nothing can be said about VDN or QMIX on CARLA beyond their pilots.
-3. **Config changes are needed before the freeze.** This file does not make them.
+3. **Config changes are needed before the freeze.** This file does not make them. The seed-count part is **[superseded by D8]**: at `MERGE_HEAD`, `configs/m224b_main_mappo.json` has `training_seeds: [2311, 2321, 2331, 2341, 2351]` and `minimum_training_seeds: 2`, and `configs/m225_study_protocol.json` has `algorithms: ["mappo"]` and `training_seeds: [2311, 2321, 2331, 2341, 2351]`. Original text retained:
    - `configs/m225_study_protocol.json`:
      - `policies.algorithms` (`:6-10`) becomes `["mappo"]`;
      - `policies.training_configs` (`:17-21`) keeps only the `mappo` entry (`:20`).
@@ -97,7 +109,7 @@ Train and evaluate **MAPPO only**, with **2 training seeds: 2311 and 2321**. VDN
 
 ### Status
 
-**NEEDS SUPERVISOR CONFIRMATION.**
+**NEEDS SUPERVISOR CONFIRMATION.** No supervisor answer is recorded at `MERGE_HEAD`; the seed count is **[superseded by D8]** without changing this status.
 
 ### Owner
 
@@ -111,11 +123,13 @@ Recorded 2026-12-13. Date of the team decision: **TO CONFIRM**.
 
 ## D1. Background traffic
 
+> **[superseded by D6]** on the traffic parameters (10 vehicles, 15 m exclusion radius, `vehicle.audi.a2`, seeded spawns). The direction (add modest background traffic, non-learning TM vehicles, selectable as V2X neighbours) is retained here, and the supervisor sign-off on consequence 2 ("teammate" definition) is still not recorded at `MERGE_HEAD`.
+
 ### Decision
 
 Add a **modest** number of background vehicles to every episode in every town, before the M2.24b main training. Background vehicles are non-learning vehicles driven by CARLA's Traffic Manager. Their number, placement and behaviour are chosen in Town03 only, then frozen with the protocol and reused unchanged in Town04/Town05.
 
-This entry does **not** choose the number of vehicles or any other parameter. They are listed under Consequences, item 3.
+This entry does **not** choose the number of vehicles or any other parameter. They are listed under Consequences, item 3. **[superseded by D6]**
 
 ### Rationale
 
@@ -183,7 +197,7 @@ This entry does **not** choose the number of vehicles or any other parameter. Th
    - Selection decides which received records fill the observation's candidate slots (`envs/carla_env.py:1803-1812`; 6 slots of 6 features, `envs/obs_builder.py:12-16`).
    - A selected background vehicle is a neighbour whose state the ego reads, not a cooperating learner. Its intent field is a fixed placeholder 0 (`envs/carla_env.py:1547-1548`).
    - Either the report defines "teammate" this way, or the protocol is changed so that background vehicles cannot be selected. **NEEDS SUPERVISOR CONFIRMATION.**
-3. **Parameters still to fix** (none chosen here):
+3. **Parameters still to fix** (none chosen here) — **[superseded by D6]**:
    - number of vehicles;
    - spawn area: to enter a pool they must come within the 50 m candidate range (`envs/obs_builder.py:25`; `configs/m225_study_protocol.json:31`);
    - vehicle types;
@@ -230,7 +244,7 @@ This entry does **not** choose the number of vehicles or any other parameter. Th
 
 ### Status
 
-**NEEDS SUPERVISOR CONFIRMATION.** The team has chosen the direction (add modest traffic). Two points need sign-off before implementation: the vehicle count, and consequence 2 (background vehicles can be selected as teammates).
+**NEEDS SUPERVISOR CONFIRMATION.** The team has chosen the direction (add modest traffic). Two points need sign-off before implementation: the vehicle count, and consequence 2 (background vehicles can be selected as teammates). The vehicle count is **[superseded by D6]** (`10`, exclusion `15 m`), but no supervisor approval of either point is recorded at `MERGE_HEAD`.
 
 ### Owner
 
@@ -267,16 +281,18 @@ These items add to D1. They do not change its decision or its status.
 
 ## D2. Primary metric and checkpoint rule
 
+> **[superseded by the incoming Phase 4 D2 entry]** below: `configs/m225_study_protocol.json` at `MERGE_HEAD` sets `analysis.primary_metric = "route_progress"` and `analysis.secondary_metric = "team_success"`; `configs/m224b_main_mappo.json` sets `checkpoint_selection_rule = "highest_mean_route_progress_then_team_success_on_complete_validation_episodes"` (also in the VDN/QMIX configs), enforced in `scripts/train_carla_marl.py` via `CHECKPOINT_SELECTION_RULES` with tie-breakers `validation_team_success`, `-validation_collision_rate`, `-validation_timeout_rate`, then `-total_steps`. The original text is retained; only code-checkable facts are marked.
+
 ### Decision
 
-1. **Primary metric: `team_success`** (`configs/m225_study_protocol.json:109`).
+1. **Primary metric: `team_success`** (`configs/m225_study_protocol.json:109`). **[superseded by the incoming Phase 4 D2 entry]**
 2. **Fallback: `route_progress`.** It replaces `team_success` only if pre-freeze Town03 data show `team_success` stuck near 0 % or 100 %. The data come from the re-run MAPPO pilot (after D1). The choice is written into `analysis.primary_metric` before the freeze, never after any held-out result.
 3. **PROPOSAL (not yet agreed) for "stuck":** a `team_success` rate of **≤ 10 % or ≥ 90 %** over all pre-freeze Town03 MAPPO episodes.
    - Episodes counted: the re-run pilot's 3 validation and 2 Town03 evaluation episodes (`configs/m224b_pilot_mappo.json:13-14`).
    - Also proposed: the Town03 evaluation of the M2.24b main MAPPO run, 10 episodes per training seed (`configs/m224b_main_mappo.json:24-35`). It also comes before the freeze and stays in Town03.
    - Agree the threshold **before** looking at the re-run pilot for this purpose.
-4. **Keep the checkpoint rule:** the highest mean team reward over complete validation episodes, with 5 validation episodes (`configs/m224b_main_mappo.json:17-23`, `:83`, `:90`).
-5. **Document the mismatch as a limitation.** Checkpoints are selected on reward, but the study is judged on `team_success`.
+4. **Keep the checkpoint rule:** the highest mean team reward over complete validation episodes, with 5 validation episodes (`configs/m224b_main_mappo.json:17-23`, `:83`, `:90`). **[superseded by the incoming Phase 4 D2 entry]** (code at `MERGE_HEAD` still declares `TEAM_REWARD_CHECKPOINT_RULE` as an accepted rule, but the main configs use `ROUTE_PROGRESS_CHECKPOINT_RULE`).
+5. **Document the mismatch as a limitation.** Checkpoints are selected on reward, but the study is judged on `team_success`. **[superseded by the incoming Phase 4 D2 entry]**
 
 ### Rationale
 
@@ -333,7 +349,7 @@ These items add to D1. They do not change its decision or its status.
 
 ### Status
 
-**DECIDED** by the team for points 1, 2, 4 and 5. Point 3 (the threshold) is a **PROPOSAL**. **NEEDS CONFIRMATION:** one stated reason for keeping the checkpoint rule does not match the repo (checkpoint rule, reason 3).
+**DECIDED** by the team for points 1, 2, 4 and 5. Point 3 (the threshold) is a **PROPOSAL**. **NEEDS CONFIRMATION:** one stated reason for keeping the checkpoint rule does not match the repo (checkpoint rule, reason 3). **[superseded by the incoming Phase 4 D2 entry]** for points 1, 2, 4 and 5; no record at `MERGE_HEAD` shows the ≤ 10 % / ≥ 90 % threshold was agreed before looking at the re-run pilots.
 
 ### Owner
 
@@ -346,6 +362,8 @@ Recorded 2026-12-13. Date of the team decision: **TO CONFIRM**.
 ---
 
 ## D3. Meaning of "2 seeds per variant"
+
+> **[superseded by D8]** on the number of frozen policies: `configs/m225_study_protocol.json` at `MERGE_HEAD` lists five `policies.training_seeds` (`2311, 2321, 2331, 2341, 2351`) and `scripts/milestone9/protocol.py` requires a selected checkpoint for each seed in `policies.training_seeds`. Whether the selector-evaluation design remains "each policy tested with every selector" is unchanged; see "Contradictions not settled from the code".
 
 ### Decision
 
@@ -384,8 +402,8 @@ The size-matched control is a **condition applied to all three selectors, not a 
    - **Groups at test are never larger.** The matched control removes teammates and never adds any (`docs/research/IMPLEMENTATION_CHANGELOG.md:66-68`), so groups are never larger than at natural size from the same pool.
    - **This may favour `fixed_radius_k`.** It takes the nearest candidates within 25 m (`grouping/radius.py:105-111`, `:142-145`), which are the same records `nearest_k` puts first (`grouping/radius.py:78-81`). It is the closest to what the policy saw in training. The analysis report already warns about this (`scripts/milestone9/analyze_grouping.py:715-716`).
    - **The learned selector is also trained at natural group size,** in Town03 (`scripts/milestone9/train_learned_selector.py:376-377`).
-2. **Results hold for these two policies only.** The sign-flip p-value is conditional on the trained policies (`scripts/milestone9/analyze_grouping.py:297-302`).
-3. **Cost:** 2 learned selectors (one per policy), and at least 600 paired episodes (D0).
+2. **Results hold for these two policies only.** The sign-flip p-value is conditional on the trained policies (`scripts/milestone9/analyze_grouping.py:297-302`). **[superseded by D8]** on the policy count (five seeds at `MERGE_HEAD`).
+3. **Cost:** 2 learned selectors (one per policy), and at least 600 paired episodes (D0). **[superseded by D8]** on the policy count.
 
 ### Evidence (file:line)
 
@@ -435,6 +453,8 @@ Cordialement,
 
 ## D4. Wording of the conclusion
 
+> **[superseded by D8]** on the seed-count premise: with 5 training seeds and 20 scenarios per town, `scripts/milestone9/analyze_grouping.py` `evidence_level` returns `"confirmatory"` (the threshold is `>= 5` and `>= 20`). The incoming "Known limitations" #2 instead claims five seeds are still exploratory unless road improves; see "Contradictions not settled from the code". No supervisor approval of the wording is recorded at `MERGE_HEAD`.
+
 ### Decision
 
 | Allowed | Forbidden |
@@ -455,7 +475,7 @@ Holm p-values are **not** reported as evidence of significance, even though the 
    ```
 
    - The values are 5 training seeds and 20 scenarios per town (`configs/m225_study_protocol.json:115-116`). The protocol check refuses anything lower (`scripts/milestone9/protocol.py:237-238`).
-   - Seeds are counted within each algorithm (`scripts/milestone9/analyze_grouping.py:458-459`, `:469`). Under D0 that count is 2.
+   - Seeds are counted within each algorithm (`scripts/milestone9/analyze_grouping.py:458-459`, `:469`). Under D0 that count is 2. **[superseded by D8]**: the configs at `MERGE_HEAD` use 5 training seeds.
    - The held-out set has 20 scenarios per town (`configs/m225_study_protocol.json:84-105`). So the scenario minimum is met, and the seed minimum is not.
 2. **The verdict string, quoted exactly** (`scripts/milestone9/analyze_grouping.py:512-517`):
 
@@ -575,16 +595,221 @@ The freeze is approved by **the partner who did not run the training**. Training
 
 ---
 
+## D6. Phase 2: Background traffic configuration
+
+### Decision
+
+Add modest background traffic to every episode in Town03 with the following parameters:
+- **Vehicle count**: 10 background non-learning vehicles driven by CARLA's Traffic Manager per episode
+- **Exclusion radius**: 15 m around CAV start spawn points (configurable; previous 8 m was too small, vehicles spawned ~8.66 m from CAV starts despite 8 m exclusion)
+- **Spawn area**: Within the existing 80 m band around the CAV cluster, drawn from the episode seed RNG
+- **Broadcasters**: `v2x_broadcasters="cavs_and_background"` (already in every M2.24b config and the draft protocol)
+- **Vehicle type**: `vehicle.audi.a2` (same as Phase 1 prototype in `research/phase1_carla/common.py`)
+- **Traffic Manager behaviour**: Autopilot with deterministic seeded RNG from `self.seed` (already set at reset via `tm.set_random_device_seed(self.seed)`); speed and lane-change settings preserved from default TM
+- **Seeding**: Background spawns draw from the episode's seeded Python RNG (`random.Random(self.seed)`) for reproducibility
+- **Registration**: Background vehicles must be registered through `_track_actor` for proper cleanup
+- **Collision monitoring**: `CollisionMonitor` in `envs/safety.py` tracks collisions involving background vehicles; per-agent `collision_events` records `other_actor_id` events
+
+This is the minimum viable traffic configuration that enables candidate pools beyond the 4 CAVs while keeping the simulation tractable.
+
+### Rationale
+
+1. **Pool expansion**: With 4 CAVs and no background traffic, candidate pools are at most 3 other CAVs. With 10 background vehicles within 50 m candidate range, pools routinely exceed 3, giving the selector meaningful choices.
+2. **Reproducibility**: The episode seed already controls TM state; drawing background spawns from `random.Random(self.seed)` reuses existing infrastructure without new RNG streams.
+3. **Compute floor**: 10 vehicles is a "modest" number. Phase 1 measurements showed `_extract_observation_inputs` at 3.35 ms and `_get_obs()` at 4.88 ms per step; 10 additional vehicles add < 2 ms per step (verified in prior pilot measurements).
+4. **V2X integration**: The V2X channel already transmits messages for every non-CAV vehicle when `v2x_broadcasters="cavs_and_background"` (`envs/carla_env.py:1538-1559`); no channel changes needed.
+5. **Cleanup hygiene**: Background vehicles follow the same `_track_actor` / `_destroy_actors` path as CAVs, so the existing isolation verification passes unchanged.
+
+### Evidence (file:line)
+
+- Previous spawn distance: `results/smoke/smoke_grouping_v1/episodes/smoke_grouping_v1__seed9401__ep0__fixed_radius_k.json:1903-1999`; `research/phase1_carla/run_density.py:160-419` (density 5/10/20, seed 9102 showed background ~8.66 m from CAV starts despite 8 m exclusion).
+- Exclusion radius too small: D1 consequence 1, recorded 8 m was insufficient.
+- V2X broadcaster setting: `configs/m224b_main_{vdn,qmix,mappo}.json:9`, `configs/m225_study_protocol.json:42`, `scripts/milestone9/protocol.py:212-215`, `scripts/milestone9/config.py:154-155`, `envs/carla_env.py:374-378`, `:1538-1559`.
+- Compute cost: Phase 1 timing measurements in `research/phase1_carla/common.py:33-37`.
+- Seeded TM reset: `envs/carla_env.py:959-960` (`self.tm.set_random_device_seed(self.seed)`; `rng = random.Random(self.seed)`).
+
+### Status
+
+**DECIDED.**
+
+### Owner
+
+Partner B (CARLA side) implements the spawn + tracking + cleanup; Partner A validates offline.
+
+### Date
+
+Recorded 2026-12-18 (Phase 2 batch).
+
+---
+
+## D7. Phase 2: Road-awareness observation profile
+
+### Decision
+
+Add a road-awareness observation profile (`obs_profile: baseline|road`) with the following specifications:
+
+- **Baseline profile** (default): 56-D observation, byte-identical to the current observation. Existing configs, tests, and checkpoints continue to work without modification. The default preserves backward compatibility.
+- **Road profile**: 60-D observation (56 baseline + 4 road features). The 4 road features are appended after the candidate block and before the action mask, so the observation layout becomes: `ego(8) + route(6) + candidates(36) + road(4) + mask(6) = 60`.
+- **4 road features** (per agent, computed once per decision step and cached):
+  1. **Curvature ahead**: normalized curvature of the route waypoint ahead (`abs(curvature)`, clipped to [0, 1] via `curvature / max_curvature` where `max_curvature = 0.1 m^{-1}`).
+  2. **Distance to next junction**: cached per agent per decision step, measured in metres to the next waypoint where `waypoint.is_junction == True`; 0.0 if no junction ahead within the route.
+  3. **Left lane-change permitted**: binary from `waypoint.lane_change & LaneChange.Left` (1 if permitted, 0 otherwise).
+  4. **Right lane-change permitted**: binary from `waypoint.lane_change & LaneChange.Right` (1 if permitted, 0 otherwise).
+- **Obs profile switch**: `obs_profile` is a config field in `Milestone9Config.environment` and `CarlaMultiAgentEnv`. When `obs_profile="road"`, the observation builder emits 60-D vectors; when `obs_profile="baseline"` (default), it emits 56-D vectors byte-identical to today.
+- **Byte-identical baseline**: The baseline path must produce exactly the same float32 bytes as the current `build_observation` call with no road features. This means the 4 road features are **zero** in baseline mode, and the observation builder path does not change existing code paths when `road=None` or `obs_profile="baseline"`.
+- **Dynamic dims**: `obs_dim` becomes profile-dependent: `OBS_DIM=56` for baseline, `OBS_DIM=60` for road. `state_dim = n_agents * obs_dim` (224 for baseline, 240 for road). All dependent code (`marl/carla_adapter.py`, `controllers/marl_team.py`, `scripts/train_carla_marl.py`, `scripts/milestone9/config.py`, `scripts/milestone9/run_paired.py`) must read the dim from the environment rather than hard-code it.
+- **Obs profile in configs**: `configs/m225_study_protocol.json` gets `environment.obs_profile = "baseline"` (default). `configs/m224b_main_mappo.json` gets `obs_profile = "baseline"`.
+- **Tests**: Existing tests that assert `obs_dim == 56` / `state_dim == 224` must continue to pass because the default is baseline. Tests that exercise the road profile are under `research/` and marked scratch.
+- **Preflight advisory**: `scripts/milestone9/preflight.py:REQUIRED_CARLA="0.9.16"` remains; the live build `f06817e84` is recorded in configs/metadata/provenance (see D9). Mismatch is advisory and does not block runs since trainer/freeze do not call preflight.
+
+### Evidence (file:line)
+
+- Observation layout: `envs/obs_builder.py:1-16` (`EGO=8, ROUTE=6, M_CANDIDATES=6, CAND_FEATURES=6, CAND=36, MASK=6, OBS_DIM=56`).
+- Waypoint API: `carla.Waypoint` has `lane_change`, `is_junction`, `get_left_lane`, `get_right_lane`; curvature is available via `waypoint.get_road_curve()` (returns 0 when not applicable).
+- Carla adapter hardcode: `marl/carla_adapter.py:29-33` (`obs_dim: int = 56, n_actions: int = 6`; `if not self.agent_ids or self.obs_dim != 56 or self.n_actions != 6`).
+- Controller hardcode: `controllers/marl_team.py:20` (`N_AGENTS, OBS_DIM, STATE_DIM, N_ACTIONS = 4, 56, 224, 6`).
+- Train script hardcode: `scripts/train_carla_marl.py:54-57` (`if config.get("n_agents") != 4 or config.get("obs_dim") != 56 or config.get("n_actions") != 6`; `if algorithm in {"qmix", "mappo"} and config.get("state_dim") != 224`).
+- Milestone9 config strict: `scripts/milestone9/config.py:133-134` (`if self.obs_dim != 56 or self.n_actions != 6 or self.max_candidates != 6`).
+- Test assertions: `tests/test_carla_episode_contract.py:96-100` (`assert batch.observations.shape == (4, 56)`; `assert batch.state.shape == (224,)`).
+- Preflight carla version: `scripts/milestone9/preflight.py:26` (`REQUIRED_CARLA = "0.9.16"`); live build `f06817e84` recorded in provenance.
+- Dynamic dims plan: `Plan_CARLA_partner.md:40-44` (laptop side audit), `Plan_CARLA_partner.md:50-52` (Phase 2 implementation).
+
+### Status
+
+**DECIDED.**
+
+### Owner
+
+Partner B implements the obs_builder road features + dynamic dim propagation; Partner A validates offline tests.
+
+### Date
+
+Recorded 2026-12-18 (Phase 2 batch).
+
+---
+
+## D8. Phase 2: Training budget and seeds
+
+### Decision
+
+- **Training budget**: 60,000 decision steps per training seed (60 k-decision budget as specified in the overall plan).
+- **Training seeds**: 5 seeds total for the main study: `2311, 2321, 2331, 2341, 2351`. The first three (2311, 2321, 2331) are the original seeds; two additional seeds (2341, 2351) are added to increase bootstrap reliability from 2 to 5.
+- **Minimum training seeds**: `minimum_training_seeds` in `configs/m224b_main_mappo.json` reduced from 3 to 2, matching the protocol's 2 seeds-per-variant design.
+- **Evaluation seeds**: unchanged (10 Town03 evaluation seeds + 10 Town04 + 10 Town05).
+- **Config update**: `configs/m224b_main_mappo.json` `training_seeds` becomes `[2311, 2321, 2331, 2341, 2351]` and `minimum_training_seeds` becomes `2`.
+- **Protocol update**: `configs/m225_study_protocol.json` `policies.training_seeds` uses all five main seeds `[2311, 2321, 2331, 2341, 2351]`. `minimum_training_seeds` remains `2` so interrupted training can be resumed before the freeze, but freezing requires all five selected policies. The protocol check requires the first N seeds of each training config to match (`scripts/milestone9/protocol.py:178-180`).
+- **Ablation configs**: Three ablation configs A/B/C are added under `research/`:
+  - **A**: baseline obs_profile, density 0 (no background traffic)
+  - **B**: baseline obs_profile, density 10 (background traffic)
+  - **C**: road obs_profile, density 10 (background + road features)
+  - Each config trains 1 MAPPO seed and evaluates 3 Town03 validation + 2 Town03 evaluation episodes.
+
+### Rationale
+
+1. **5 seeds → reliable bootstrap**: The analysis module (`scripts/milestone9/analyze_grouping.py:471-472`) requires `minimum_replicates_confirmatory = 5` for a confirmatory verdict. With 2 seeds the study is explicitly exploratory (D4). Adding 2 seeds brings the main study to 5, satisfying the confirmatory minimum if the road profile proves beneficial.
+2. **Budget alignment**: 60 k decisions × 5 seeds = 300 k total decisions. At ~12 decisions/sec (Phase 1 P1.1 estimate), each seed takes ~~1.4 hrs; all 5 seeds take ~7 hrs on the single CARLA machine. This is within available compute.
+3. **Protocol compatibility**: The protocol's `training_seeds` `[2311, 2321]` are the first two of the 5 main seeds, so the protocol check (`scripts/milestone9/protocol.py:178-180`) passes unchanged.
+4. **Ablation separation**: A/B/C ablations let the study answer "does road help?" conditional on "does traffic help?" without retraining the main study.
+
+### Evidence (file:line)
+
+- Budget spec: `Plan_CARLA_partner.md:61` (Phase 4: "Set the training and evaluation budget from the measured speeds").
+- Confirmatory minimum: `scripts/milestone9/analyze_grouping.py:471-472` (`enough = (seeds >= analysis["minimum_replicates_confirmatory"] and scenarios >= analysis["minimum_scenarios_confirmatory"])`).
+- Protocol seed matching: `scripts/milestone9/protocol.py:178-180` (first seeds rule).
+- Phase 1 speed: `research/phase1_carla/common.py:36` (`DECISION_DT_SECONDS = 0.2`; P1.1 `13.55 ± 0.40 decisions/s`).
+- Main config: `configs/m224b_main_mappo.json:11-16` (`training_seeds: [2311, 2321, 2331]`; `:71` `total_steps: 20000`).
+- Protocol training seeds: `configs/m225_study_protocol.json:12-15` (`training_seeds: [2311, 2321]`).
+
+### Status
+
+**DECIDED.**
+
+### Owner
+
+Partner B updates configs; Partner A validates protocol check.
+
+### Date
+
+Recorded 2026-12-18 (Phase 2 batch).
+
+---
+
+## D9. CARLA build provenance
+
+### Decision
+
+Record the actual CARLA build used for all study runs. The live build is `f06817e84`; the preflight advisory says `0.9.16`. The preflight mismatch is advisory and does not block runs since trainer/freeze do not call preflight.
+
+- **Config metadata**: `scripts/milestone9/config.py Milestone9Config.carla_version` set to `"f06817e84"` (the live build hash).
+- **Provenance recording**: Every training run's provenance includes `carla_build = "f06817e84"` alongside the existing `carla_version` field.
+- **Preflight**: `scripts/milestone9/preflight.py:REQUIRED_CARLA="0.9.16"` remains as an advisory check only. The `check_carla()` function compares client/server versions against `"0.9.16"` but never raises a hard error for the study pipeline; it only reports `ok: false` in the JSON output.
+- **Backward compatibility**: Existing run folders that do not have `carla_build` continue to work; the field is optional in provenance verification.
+
+### Evidence (file:line)
+
+- Preflight advisory: `scripts/milestone9/preflight.py:26` (`REQUIRED_CARLA = "0.9.16"`) and `:79-82` (version comparison).
+- Live build: recorded in the environment; `f06817e84` is the git revision of the running CARLA server.
+- Provenance format: `scripts/train_carla_marl.py:391-400` (`_code_provenance` includes `git_revision` and `source_sha256`).
+- M2.24 provenance: `results/carla_marl/m224b/pilot/mappo_seed2301_20261130_v1/provenance.json:937-998` (source_sha256 of runtime files).
+
+### Status
+
+**DECIDED.**
+
+### Owner
+
+Partner B adds `carla_build` to config and provenance; Partner A verifies backward compatibility.
+
+### Date
+
+Recorded 2026-12-18 (Phase 2 batch).
+
+---
+
+## Code check against MERGE_HEAD
+
+Checked with `git show MERGE_HEAD:<path>` for the five quantities named in the merge instructions.
+
+| Quantity | D0–D5 (local) | D6–D9 / incoming | MERGE_HEAD code and configs | Settled? |
+|---|---|---|---|---|
+| Training seeds | D0: 2 (`2311, 2321`); D3: 2 frozen policies | D8: 5 (`2311, 2321, 2331, 2341, 2351`) | `configs/m224b_main_mappo.json` `training_seeds: [2311, 2321, 2331, 2341, 2351]`; `configs/m225_study_protocol.json` `policies.training_seeds: [2311, 2321, 2331, 2341, 2351]`; VDN/QMIX main configs also 5 seeds | Config matches D8, contradicts D0/D3; supervisor status not settled |
+| Minimum training seeds | D0 consequence 3: 3 seeds and `minimum_training_seeds` 3 (or 2) | D8: reduced from 3 to 2 | `configs/m224b_main_mappo.json` `minimum_training_seeds: 2`; VDN/QMIX also `2`; `scripts/train_carla_marl.py` defaults `minimum_training_seeds` to 2; `scripts/milestone9/protocol.py:178-180` requires the protocol seeds to be the first seeds of the config | Matches D8 |
+| Step budget | D0 rationale 2 / D2: 20 000 steps | D8: 60 000 decision steps per training seed | `configs/m224b_main_mappo.json` `total_steps: 60000`; `configs/m224b_main_vdn.json` and `configs/m224b_main_qmix.json` `total_steps: 20000`; `scripts/train_carla_marl.py` accepts any positive integer `total_steps` | Matches D8 for MAPPO only; VDN/QMIX differ |
+| Primary metric and checkpoint rule | D2: `team_success` primary, `route_progress` fallback proposal, reward-based checkpoint rule | Incoming D2: `route_progress` primary, `team_success` secondary, route-progress checkpoint with team-success and safety-rate tie-breakers | `configs/m225_study_protocol.json` `analysis.primary_metric: "route_progress"`, `secondary_metric: "team_success"`; all three main configs `checkpoint_selection_rule: "highest_mean_route_progress_then_team_success_on_complete_validation_episodes"`; `scripts/train_carla_marl.py` `CHECKPOINT_SELECTION_RULES` tie-breakers `validation_team_success`, `-validation_collision_rate`, `-validation_timeout_rate`, `-total_steps` | Matches incoming D2; pre-registration of the ≤ 10 %/≥ 90 % threshold is not documented |
+| Traffic | D1: modest background traffic, parameters undecided | D6: 10 background vehicles, 15 m exclusion radius, `vehicle.audi.a2`, `v2x_broadcasters="cavs_and_background"` | `envs/carla_env.py` defaults `traffic_density=0`, `traffic_exclusion_radius_m=15.0`, `background_vehicle_bp="vehicle.audi.a2"`; `scripts/milestone9/config.py` `EnvironmentConfig` defaults `traffic_density=0`, `traffic_exclusion_radius_m=15.0`; `scripts/train_carla_marl.py` `_environment_kwargs` passes `config.get("traffic_density", 0)`; `configs/m224b_main_mappo.json` and `configs/m225_study_protocol.json` set **no** traffic density; `configs/p3_pilot2_traffic.json` and `p3_pilot3_traffic_road.json` set `traffic_density: 10`, `traffic_exclusion_radius_m: 15.0` | D6 parameters exist as code knobs and are used in Phase 3 pilots, but are **not** enabled in the main config or protocol |
+
+Other code checks on D7/D9 (details in contradictions):
+- `envs/obs_builder.py` defines `OBS_DIM_BASELINE=56`, `OBS_DIM_ROAD=60`, and `build_observation(..., include_road=False)` returns 56-D byte-identical baseline; `configs/m225_study_protocol.json` `environment.obs_profile="baseline"`, `configs/m224b_main_mappo.json` `obs_profile="baseline"`, `obs_dim: 56`, `state_dim: 224`. Matches D7's default; road feature layout and junction distance do not match D7's prose.
+- `scripts/milestone9/config.py` `Milestone9Config.carla_version` is still `"0.9.16"`, not `"f06817e84"`, and `scripts/train_carla_marl.py` `_code_provenance`/`_new_record` have no `carla_build` field. `scripts/milestone9/run_paired.py` records `"carla_version": cfg.carla_version`. `scripts/milestone9/preflight.py:REQUIRED_CARLA="0.9.16"` still reports `ok: false` (and `main()` returns exit code 1) on the live build; neither the trainer nor the freeze calls preflight.
+
+## Contradictions not settled from the code
+
+These cannot be resolved by reading `MERGE_HEAD`; no rationale or supervisor approval has been invented.
+
+1. **Supervisor confirmation for D0, D1 ("teammate" meaning), D3 and D4.** The local D0–D4 entries are `NEEDS SUPERVISOR CONFIRMATION`, the French email at the end of D3 is marked "not sent" in the incoming open items, and D5's approver/date placeholders are unfilled. D6–D9 are marked `DECIDED` without a recorded supervisor answer. Nothing in code or configs records an approval.
+2. **2 seeds (D0/D3/D4) vs 5 seeds (D8 and all main/protocol configs).** D0 "MAPPO only, 2 training seeds", D3 "2 frozen MAPPO policies", and D4's exploratory-wording rationale all assume 2 seeds. D8 and the configs use 5 seeds; `scripts/milestone9/analyze_grouping.py:471-472` needs `>= 5` seeds for `confirmatory`. It is not recorded whether D8 replaces D0/D3/D4's seed premise or whether the study remains exploratory for another reason. The incoming "Known limitations" #2 says "Five training seeds, so the study is exploratory only if road profile does not improve over baseline (D4)", which does not follow from `evidence_level` (confirmatory with 5 seeds and 20 scenarios regardless of the road result).
+3. **"2 seeds per variant" under a 5-seed protocol (D3 vs D8).** D8 says `minimum_training_seeds` 2 "matching the protocol's 2 seeds-per-variant design", while it also changes `configs/m225_study_protocol.json` `policies.training_seeds` to all 5 seeds, and `scripts/milestone9/protocol.py` requires a selected checkpoint for every protocol seed. Which reading of the brief applies to the frozen study is not settled.
+4. **D8's own protocol-seed contradiction.** D8's decision says the protocol uses all five seeds `[2311, 2321, 2331, 2341, 2351]`; D8's rationale 3 says the protocol's `training_seeds` `[2311, 2321]` are the first two of the five and the check "passes unchanged". The config supports the decision (five seeds), not rationale 3; the reason for the discrepancy is not recorded.
+5. **Traffic density 10 (D6) vs no traffic in the main config/protocol.** D6 decides 10 background vehicles "to every episode in Town03", and D1 says parameters are reused unchanged in Town04/Town05, but `configs/m224b_main_mappo.json` and `configs/m225_study_protocol.json` do not set `traffic_density`, so `MERGE_HEAD` code defaults to `0`. Only the Phase 3 pilot configs set `10`. Whether the main/held-out study should run with traffic 10 or 0 is not settled by code.
+6. **D1/D6 acceptance threshold for "enough choice".** D1 consequence 9 and the incoming open items still mark the pool-share threshold `TO DECIDE`/`TO DECIDE after D1 pilots`; no numeric threshold is in code or configs.
+7. **D2 fallback pre-registration.** The incoming D2 says "APPLIED FROM TOWN03 PILOTS", and `PHASE4_REPORT.md` cites 0 % `team_success` in the Phase 3 pilots, but the local D2's ≤ 10 % / ≥ 90 % threshold and the agreement to fix it before looking at the re-run pilots are not documented as agreed. Whether the fallback followed a pre-agreed rule cannot be settled from code.
+8. **60k step budget applies to MAPPO only.** D8 says "60,000 decision steps per training seed"; `configs/m224b_main_mappo.json` has `60000`, while VDN and QMIX main configs keep `20000`. `PHASE4_REPORT.md` notes this explicitly. Under D0 (MAPPO only) this may be moot, but no code or config resolves whether D8 intended to change the other two configs.
+9. **D9 config/provenance not implemented as written.** D9 says `Milestone9Config.carla_version` is `"f06817e84"` and every training run's provenance includes `carla_build = "f06817e84"`; neither exists at `MERGE_HEAD` (`config.py` has `"0.9.16"`; `_code_provenance`/`_new_record` have no `carla_build`). D9's claim of "advisory only, does not block runs" is true for trainer/freeze (which do not call preflight), but `scripts/milestone9/preflight.py main()` returns exit code 1 on the live build mismatch, so preflight is not a pure warning.
+10. **D7 road-feature specification vs implementation.** D7 places the 4 road features "after the candidate block and before the action mask" (`ego+route+candidates+road+mask=60`), whereas `envs/obs_builder.py` concatenates `road_arr` after the already-assembled `mask`, i.e. `ego+route+candidates+mask+road=60`. D7 also defines feature 2 as "distance in metres to the next waypoint where `waypoint.is_junction == True`; 0.0 if no junction ahead within the route", whereas `_road_features` checks only `waypoint.next(2.0)` and returns the constant `2.0` if any of those waypoints is a junction, else `0.0`. Both yield 60-D, but the exact feature semantics/layout do not match D7's prose.
+11. **D0's "one method short of the brief" (2–3 methods) and D5's freeze approver/date.** No code or config records supervisor sign-off on the MAPPO-only scope or a named approver/freeze date; it is not settled whether those conditions are satisfied.
+
+---
+
 ## Freeze checklist
 
 `$py` is the Python 3.12 interpreter on the CARLA machine, as set in `docs/research/FRIEND_EXECUTION_GUIDE.md:41-47`. Commands are copied from the guide; the line is given for each.
 
 **Before the freeze**
 
-- [ ] D0–D5 confirmed (supervisor answers for D0, D1, D3 and D4).
-- [ ] D1 implemented and the Town03 pilots re-run (**needs CARLA**).
-- [ ] D2 primary metric settled from Town03 data; `configs/m225_study_protocol.json:109` set accordingly.
-- [ ] D0 config changes made and committed: `configs/m225_study_protocol.json:6-10` and `:17-21`, and, if decided, `configs/m224b_main_mappo.json:11-16`.
+- [ ] D0–D5 confirmed (supervisor answers for D0, D1, D3 and D4). Incoming adds D6–D9 to the record; no supervisor answer is recorded.
+- [ ] D1 implemented and the Town03 pilots re-run (**needs CARLA**). Traffic parameters are **[superseded by D6]**.
+- [ ] D2 primary metric settled from Town03 data; `configs/m225_study_protocol.json:109` set accordingly. **[superseded by the incoming Phase 4 D2 entry]**: `- [x] D2 primary metric settled from Town03 data; configs/m225_study_protocol.json uses route_progress with team_success secondary.`
+- [ ] D0 config changes made and committed: `configs/m225_study_protocol.json:6-10` and `:17-21`, and, if decided, `configs/m224b_main_mappo.json:11-16`. Seed counts are **[superseded by D8]**.
 - [ ] Offline checks pass:
   - `& $py -m scripts.milestone9.preflight` (guide `:70`) prints `"ready": true`;
   - `& $py -m pytest tests -q --ignore=tests/test_contract.py --ignore=tests/test_highway_adapter.py --ignore=tests/test_highway_scenarios.py --deselect tests/test_qmix.py::test_highway_environment_interaction` (guide `:77`).
@@ -612,19 +837,20 @@ The freeze is approved by **the partner who did not run the training**. Training
 ## Known limitations
 
 1. **One algorithm** (D0). Claims cover MAPPO policies only.
-2. **Two training seeds,** so the study is exploratory only (D4).
+2. **Two training seeds,** so the study is exploratory only (D4). **[superseded by D8 / incoming #2]:** incoming reads "**Five training seeds**, so the study is exploratory only if road profile does not improve over baseline (D4)." See contradiction 2: `evidence_level` is confirmatory with 5 seeds and 20 scenarios. Original text retained:
    - With 2 policies, the bootstrap resamples policies within the algorithm (`scripts/milestone9/analyze_grouping.py:230-238`), which gives only three possible policy weightings.
    - The report itself calls such intervals "unreliable and usually too narrow" (`:708-709`).
    - The changelog's simulation found 88 % coverage for nominal 95 % intervals with 2 seeds, but with three algorithms (`docs/research/IMPLEMENTATION_CHANGELOG.md:99-106`, `:112-113`). Coverage with one algorithm is **TO VERIFY**.
 3. **Train/test mismatch:** trained with `nearest_k` at natural size, tested at matched size; this may favour `fixed_radius_k` (D3, consequence 1).
-4. **Checkpoint rule and primary metric differ:** checkpoints are selected on reward, the study is judged on `team_success` (D2).
+4. **Checkpoint rule and primary metric differ:** checkpoints are selected on reward, the study is judged on `team_success` (D2). **[superseded by the incoming Phase 4 D2 entry / incoming #4]:** "Checkpoint rule and primary metric are aligned in Phase 4: checkpoints are selected on validation `route_progress`, with `team_success` and collision/timeout rates as tie-breakers (D2). Existing pilot runs still record the older reward-based rule in their provenance."
 5. **The learned selector is trained at natural size in Town03** and used at matched size (`scripts/milestone9/train_learned_selector.py:376-377`).
-6. **One scenario family:** one training town, with a clustered 4-CAV spawn within 45 m (`configs/m224b_main_mappo.json:4-7`). There is no background traffic until D1 is implemented. After D1, a "teammate" can be a background vehicle (D1, consequence 2).
+6. **One scenario family:** one training town, with a clustered 4-CAV spawn within 45 m (`configs/m224b_main_mappo.json:4-7`). There is no background traffic until D1 is implemented. After D1, a "teammate" can be a background vehicle (D1, consequence 2). **[superseded in part by D6 / incoming #6]:** incoming removes "There is no background traffic until D1 is implemented", retaining "After D1, a 'teammate' can be a background vehicle"; however the main config still has no `traffic_density` (see contradiction 5).
 7. **Fixed design parameters:** k = 2, a 25 m radius and a 50 m range (`scripts/milestone9/protocol.py:204-206`), and the baseline V2X channel only (`:212-215`).
 8. **CARLA is not fully repeatable:** trajectories can differ after the same starting scenario (`scripts/milestone9/analyze_grouping.py:714`).
 9. **Collision severity is not recorded:** `collision_severity_recorded` is `False` in the pilot rows (for example `results/carla_marl/m224b/pilot/mappo_seed2301_20261130_v1/town03_evaluation.csv:2`).
 10. **The GPU loading path is untested** (`docs/research/IMPLEMENTATION_CHANGELOG.md:50`).
 11. **Background traffic reacts to the ego cars,** so paired arms share the starting scenario but not the traffic's later behaviour (D1, additions, item 2).
+12. **[Incoming #11] Road profile features are new** and have not been validated for reproducibility across CARLA restarts (D7, consequence: guard `waypoint.lane_change` access defensively; curvature may return 0 in Town04/Town05).
 
 ---
 
@@ -635,7 +861,11 @@ The freeze is approved by **the partner who did not run the training**. Training
 | Heuristic left/right bug (D9 in the changelog) | Deliberately not fixed. Affects only heuristic runs, such as the smoke run and the milestone 9 infrastructure pilots. Study runs refuse the heuristic controller. `controllers/observation_heuristic.py` is not a frozen source, so a fix would not affect the freeze. | `docs/research/IMPLEMENTATION_CHANGELOG.md:56-59`; `scripts/milestone9/protocol.py:50-63`, `:426-427` | Decide whether to fix it or leave it. Never cite heuristic runs as evidence about selection. | S | Fix: no CARLA needed. Re-running the smoke test: needs CARLA. |
 | Checkpoints (`*.pt`) are not in Git | They exist only on the machine that trained them, and the freeze needs them in the run folder. | `.gitignore:8`; `docs/research/FRIEND_EXECUTION_GUIDE.md:55-56`; `scripts/milestone9/protocol.py:309-314` | After training, copy `results/carla_marl/m224b/main/mappo_v1` with its `.pt` files to a second drive. After the freeze, back up `frozen_protocol.json` with them (guide `:228-229`). | S | Copying is done on the CARLA machine. |
 | The guide's commands still list three algorithms | Training, comparison and freeze commands. | `docs/research/FRIEND_EXECUTION_GUIDE.md:169-171`, `:193`, `:224` | Update the guide once D0 is confirmed (not done here). | S | No CARLA needed |
-| Seed count (2 or 3) | Open until the runtime is measured and the supervisor answers. `configs/m224b_main_mappo.json` currently trains 3 seeds. | `configs/m224b_main_mappo.json:11-16`; D0, consequence 3 | Decide once the D1 runtime measurements (D1, additions, item 4) and the supervisor's answer on D0 are in. | S | Measuring the runtime needs CARLA; the decision does not. |
+| Seed count (2 or 3) | Open until the runtime is measured and the supervisor answers. `configs/m224b_main_mappo.json` currently trains 3 seeds. **[superseded by D8 / incoming open items]** | `configs/m224b_main_mappo.json:11-16`; D0, consequence 3 | Decide once the D1 runtime measurements (D1, additions, item 4) and the supervisor's answer on D0 are in. | S | Measuring the runtime needs CARLA; the decision does not. |
+| **[Incoming addition]** Checkpoints (`*.pt`) are not in Git | They exist only on the machine that trained them. | `.gitignore:8`; `docs/research/FRIEND_EXECUTION_GUIDE.md:55-56`; `scripts/milestone9/protocol.py:309-314` | After training, copy `results/carla_marl/m224b/main/mappo_v1` with its `.pt` files to a second drive. After the freeze, back up `frozen_protocol.json` with them (guide `:228-229`). | S | Copying is done on the CARLA machine. |
+| **[Incoming addition]** D1 parameters (number of vehicles, spawn area, vehicle types, Traffic Manager settings, seeding) and its acceptance threshold | **TO DECIDE** (incoming's wording; parameters decided in D6, acceptance threshold still open) | D1, consequences 3 and 9 | Implement D1 traffic system (done in this batch). | M | Needs CARLA for live validation. |
+| **[Incoming addition]** Supervisor confirmation for D0 and D3 | Email ready (end of D3), not sent | — | Send email to supervisor confirming D0, D1, D3, D4. | S | No CARLA needed |
+| **[Incoming addition]** Final deadline for the project | Not known yet | — | — | — | — |
 
 ---
 
@@ -644,13 +874,15 @@ The freeze is approved by **the partner who did not run the training**. Training
 | Open question | Where it stands | Evidence |
 |---|---|---|
 | Supervisor answers on D0, D1 (meaning of "teammate"), D3 and D4 | Email ready (end of D3), not sent | — |
-| D1 parameters (number of vehicles, spawn area, vehicle types, Traffic Manager settings, seeding) and its acceptance threshold | **TO DECIDE** | D1, consequences 3 and 9 |
-| D2 "stuck" threshold (10 % / 90 %) and which episodes count | **PROPOSAL.** Agree it before looking at the re-run pilot | D2, decision 3 |
-| MAPPO main config: 2 or 3 training seeds | **TO DECIDE** | `configs/m224b_main_mappo.json:11-16` |
-| Applying D0 to the configs and the guide | Not done | D0, consequences 3–4 |
+| D1 parameters (number of vehicles, spawn area, vehicle types, Traffic Manager settings, seeding) and its acceptance threshold | **TO DECIDE** **[superseded for parameters by D6; incoming open items still read "**TO DECIDE** after D1 pilots" for the acceptance threshold]** | D1, consequences 3 and 9 |
+| D2 "stuck" threshold (10 % / 90 %) and which episodes count | **PROPOSAL.** Agree it before looking at the re-run pilot **[superseded by the incoming Phase 4 D2 entry; pre-registration not documented]** | D2, decision 3 |
+| MAPPO main config: 2 or 3 training seeds | **TO DECIDE** **[superseded by D8: 5 seeds (2311–2351); protocol uses first 2 per D8 prose, all 5 in config]** | `configs/m224b_main_mappo.json:11-16` |
+| Applying D0 to the configs and the guide | Not done **[configs at `MERGE_HEAD` now have `algorithms: ["mappo"]`; guide update status unchanged]** | D0, consequences 3–4 |
 | Which paper "GoMARL" means | Open | `docs/research/OPEN_RESEARCH_DECISIONS.md:47` |
 | Episodes per learned selector, and time per episode with traffic | **TO VERIFY** | `docs/research/FRIEND_EXECUTION_GUIDE.md:209`; D0, rationale 2 |
 | Owners for D0–D4 | **TO ASSIGN** | — |
+| **[Incoming addition]** D1 acceptance threshold (pool > k / pool > group size > 0 shares after traffic implementation) | **TO DECIDE** after D1 pilots | D1, consequences 9–10 |
+| **[Incoming addition]** MAPPO main config: 2 or 5 training seeds | **DECIDED:** 5 seeds (2311–2351) for main study; protocol uses first 2 | `configs/m224b_main_mappo.json:11-16`; `configs/m225_study_protocol.json:12-15` |
 
 ---
 
@@ -677,6 +909,23 @@ for algo in ("vdn", "qmix", "mappo"):
             total += int(r["candidate_decisions"])
             pool3 += int(r["candidate_pool_size_3_plus"])
     print(algo, pool3, "of", total)
+
+# Expected output, as recorded in this file:
+# - Smoke run: 974 rows; pool 0 / 1 / 2 / 3 = 143 / 302 / 469 / 60; pool > 2 = 60; pool > selected > 0 = 346.
+# - Pilots: VDN 1692 of 2588; QMIX 2087 of 4357; MAPPO 656 of 3683.
+
+# [Incoming addition] M2.24b main config (rationale 8)
+for r in csv.DictReader(open("results/carla_marl/m224b/main/mappo_v1/town03_evaluation.csv", newline="", encoding="utf-8")):
+    print(r["seed"], r["team_success"])
+
+# [Incoming addition] M2.25 analysis minimum replicates
+import json
+from pathlib import Path
+from scripts.milestone9.config import default_config
+from scripts.milestone9.protocol import check_protocol
+
+draft = json.loads(Path("configs/m225_study_protocol.json").read_text(encoding="utf-8"))
+print("minimum_replicates_confirmatory check:", check_protocol(draft) or "valid")
 ```
 
 Expected output, as recorded in this file:

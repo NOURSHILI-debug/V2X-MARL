@@ -82,6 +82,10 @@ def stable_seed(*parts: Any, modulo: int = 2**31 - 1) -> int:
     return int(digest[:16], 16) % int(modulo)
 
 
+OBS_DIM_BASELINE = 56
+OBS_DIM_ROAD = 60
+
+
 @dataclass(frozen=True)
 class EnvironmentConfig:
     town: str = "Town03"
@@ -97,9 +101,14 @@ class EnvironmentConfig:
     max_steps: int = 300  # decision steps (5 Hz), 60 s baseline
     sim_hz: int = 20
     decision_hz: int = 5
-    obs_dim: int = 56
+    obs_profile: str = "baseline"
+    obs_dim: int = OBS_DIM_BASELINE
     n_actions: int = 6
     max_candidates: int = 6
+    # Background traffic (D6): number of non-learning vehicles spawned per
+    # episode and the exclusion radius around CAV starts.
+    traffic_density: int = 0
+    traffic_exclusion_radius_m: float = 15.0
 
     def validate(self) -> "EnvironmentConfig":
         if self.town not in ("Town03", "Town04", "Town05"):
@@ -130,8 +139,22 @@ class EnvironmentConfig:
             raise ValueError("environment.max_steps must be 300 for baseline protocol")
         if self.sim_hz != 20 or self.decision_hz != 5:
             raise ValueError("environment.sim_hz/decision_hz must be 20/5")
-        if self.obs_dim != 56 or self.n_actions != 6 or self.max_candidates != 6:
-            raise ValueError("observation/action/candidate contract must remain 56/6/6")
+        # obs_dim profile-dependent: 56 for baseline, 60 for road.
+        if self.obs_dim not in (OBS_DIM_BASELINE, OBS_DIM_ROAD):
+            raise ValueError(f"environment.obs_dim must be {OBS_DIM_BASELINE} (baseline) or {OBS_DIM_ROAD} (road), got {self.obs_dim}")
+        if self.obs_profile not in ("baseline", "road"):
+            raise ValueError(f"environment.obs_profile must be 'baseline' or 'road', got {self.obs_profile}")
+        # When road profile is selected, obs_dim must be 60.
+        if self.obs_profile == "road" and self.obs_dim != OBS_DIM_ROAD:
+            raise ValueError("obs_dim must be 60 when obs_profile is 'road'")
+        # When baseline profile is selected, obs_dim must be 56.
+        if self.obs_profile == "baseline" and self.obs_dim != OBS_DIM_BASELINE:
+            raise ValueError("obs_dim must be 56 when obs_profile is 'baseline'")
+        if self.n_actions != 6 or self.max_candidates != 6:
+            raise ValueError("action/candidate contract must remain 6/6")
+        _validate_positive_int("environment.traffic_density", self.traffic_density, minimum=0)
+        if float(self.traffic_exclusion_radius_m) <= 0.0:
+            raise ValueError("environment.traffic_exclusion_radius_m must be > 0")
         return self
 
 
@@ -342,7 +365,10 @@ class Milestone9Config:
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "Milestone9Config":
-        env = EnvironmentConfig(**dict(data.get("environment", {})))
+        env_data = dict(data.get("environment", {}))
+        env_data.setdefault("obs_profile", "baseline")
+        env_data.setdefault("obs_dim", OBS_DIM_BASELINE)
+        env = EnvironmentConfig(**env_data)
         v2x = V2XExperimentConfig(**dict(data.get("v2x", {})))
         ctrl_data = dict(data.get("controller", {}))
         controller = ControllerConfig(

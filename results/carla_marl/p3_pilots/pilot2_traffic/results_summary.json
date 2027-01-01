@@ -1,0 +1,130 @@
+{
+  "experiment_id": "p3_pilot2_traffic",
+  "algorithm": "MAPPO",
+  "training_seeds": [
+    2311
+  ],
+  "validation_seeds": [
+    2411,
+    2412
+  ],
+  "scenario": "clustered_4cav_v2x50_seeded_v2",
+  "town": "Town03",
+  "config_reference": "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\p3_pilots\\pilot2_traffic\\config.json",
+  "provenance_reference": "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\p3_pilots\\pilot2_traffic\\provenance.json",
+  "training_metrics_reference": "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\p3_pilots\\pilot2_traffic\\training_metrics.csv",
+  "validation_metrics_reference": "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\p3_pilots\\pilot2_traffic\\validation_metrics.csv",
+  "evaluation_metrics_reference": "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\p3_pilots\\pilot2_traffic\\town03_evaluation.csv",
+  "selected_checkpoint": "results\\carla_marl\\p3_pilots\\pilot2_traffic\\selected_mappo.pt",
+  "evaluation_metrics": {
+    "attempted_episodes": 10,
+    "valid_episodes": 10,
+    "failed_or_incomplete_episodes": 0,
+    "team_success_rate": 0.0,
+    "team_success_denominator": 10,
+    "mean_route_completion_fraction": 0.0,
+    "mean_route_progress": 0.010125829944150705,
+    "route_progress_denominator": 10,
+    "route_completion_denominator": 10,
+    "collision_rate_among_valid_episodes": 0.0,
+    "collision_rate_denominator": 10,
+    "timeout_rate_among_valid_episodes": 0.0,
+    "timeout_rate_denominator": 10,
+    "mean_team_reward_total": -11.371185459523893,
+    "team_reward_denominator": 10,
+    "candidate_decisions": 2244,
+    "candidate_pool_available_agent_decisions": 2204,
+    "candidate_pool_availability_rate": 0.982174688057041,
+    "group_size_agent_decisions": {
+      "0": 40,
+      "1": 0,
+      "2": 2204
+    },
+    "group_size_proportions": {
+      "0": 0.017825311942959002,
+      "1": 0.0,
+      "2": 0.982174688057041
+    },
+    "exclusion_reasons": []
+  },
+  "evaluation_metrics_by_training_seed": {
+    "2311": {
+      "attempted_episodes": 10,
+      "valid_episodes": 10,
+      "failed_or_incomplete_episodes": 0,
+      "team_success_rate": 0.0,
+      "team_success_denominator": 10,
+      "mean_route_completion_fraction": 0.0,
+      "mean_route_progress": 0.010125829944150705,
+      "route_progress_denominator": 10,
+      "route_completion_denominator": 10,
+      "collision_rate_among_valid_episodes": 0.0,
+      "collision_rate_denominator": 10,
+      "timeout_rate_among_valid_episodes": 0.0,
+      "timeout_rate_denominator": 10,
+      "mean_team_reward_total": -11.371185459523893,
+      "team_reward_denominator": 10,
+      "candidate_decisions": 2244,
+      "candidate_pool_available_agent_decisions": 2204,
+      "candidate_pool_availability_rate": 0.982174688057041,
+      "group_size_agent_decisions": {
+        "0": 40,
+        "1": 0,
+        "2": 2204
+      },
+      "group_size_proportions": {
+        "0": 0.017825311942959002,
+        "1": 0.0,
+        "2": 0.982174688057041
+      },
+      "exclusion_reasons": []
+    }
+  },
+  "training_episode_count": 23,
+  "training_failed_or_excluded_count": 0,
+  "validation_episode_count": 4,
+  "validation_failed_or_excluded_count": 0,
+  "generated_figures": [
+    {
+      "key": "figure1_training_learning_curve",
+      "description": "Raw training episode returns and rolling mean across training seeds.",
+      "files": [
+        "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\p3_pilots\\pilot2_traffic\\figures\\figure1_training_learning_curve.png",
+        "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\p3_pilots\\pilot2_traffic\\figures\\figure1_training_learning_curve.pdf"
+      ]
+    },
+    {
+      "key": "figure2_validation_performance",
+      "description": "Selected checkpoint validation success, share of agents that reached their goal, and team return, averaged over every training seed's selected checkpoint.",
+      "files": [
+        "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\p3_pilots\\pilot2_traffic\\figures\\figure2_validation_performance.png",
+        "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\p3_pilots\\pilot2_traffic\\figures\\figure2_validation_performance.pdf"
+      ]
+    },
+    {
+      "key": "figure3_safety_reliability",
+      "description": "Town03 evaluation collision/timeout rates among completed episodes plus valid and excluded counts.",
+      "files": [
+        "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\p3_pilots\\pilot2_traffic\\figures\\figure3_safety_reliability.png",
+        "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\p3_pilots\\pilot2_traffic\\figures\\figure3_safety_reliability.pdf"
+      ]
+    },
+    {
+      "key": "figure4_realized_group_size",
+      "description": "Agent-decision group-size proportions for selected_count 0, 1, and 2 and candidate-pool availability.",
+      "files": [
+        "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\p3_pilots\\pilot2_traffic\\figures\\figure4_realized_group_size.png",
+        "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\p3_pilots\\pilot2_traffic\\figures\\figure4_realized_group_size.pdf"
+      ]
+    },
+    {
+      "key": "figure5_episode_outcomes",
+      "description": "Town03 evaluation outcomes from recorded terminal fields, including excluded episodes.",
+      "files": [
+        "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\p3_pilots\\pilot2_traffic\\figures\\figure5_episode_outcomes.png",
+        "C:\\Users\\souro\\Desktop\\V2X-MARL\\results\\carla_marl\\p3_pilots\\pilot2_traffic\\figures\\figure5_episode_outcomes.pdf"
+      ]
+    }
+  ],
+  "limitations": []
+}

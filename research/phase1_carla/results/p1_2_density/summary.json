@@ -1,0 +1,784 @@
+{
+  "density_table": [
+    {
+      "all_three_cavs_pct_mean": 10.083366999769455,
+      "background_collisions_total": 0,
+      "cav_background_collisions_total": 0,
+      "cleanup_ok_all": true,
+      "decisions_per_second_mean": 13.568199889091948,
+      "decisions_per_second_stdev": 0.6741598160312443,
+      "density": 0,
+      "episode_wall_seconds_mean": 14.762524833669886,
+      "max_pool_max": 3,
+      "pool_3_plus_pct_mean": 10.083366999769455,
+      "requested_total": 0,
+      "reset_seconds_mean": 1.777388499933295,
+      "runs": 3,
+      "spawn_failures_total": 0,
+      "spawn_seconds_mean": 2.8666884948809943e-06,
+      "spawned_total": 0,
+      "with_background_candidate_pct_mean": 0.0
+    },
+    {
+      "all_three_cavs_pct_mean": 28.565268065268068,
+      "background_collisions_total": 2,
+      "cav_background_collisions_total": 2,
+      "cleanup_ok_all": true,
+      "decisions_per_second_mean": 11.887579860699518,
+      "decisions_per_second_stdev": 0.8705908296017153,
+      "density": 5,
+      "episode_wall_seconds_mean": 8.195312666745545,
+      "max_pool_max": 8,
+      "pool_3_plus_pct_mean": 74.54994515288634,
+      "requested_total": 15,
+      "reset_seconds_mean": 1.857647033330674,
+      "runs": 3,
+      "spawn_failures_total": 0,
+      "spawn_seconds_mean": 0.04084499999104688,
+      "spawned_total": 15,
+      "with_background_candidate_pct_mean": 97.43589743589745
+    },
+    {
+      "all_three_cavs_pct_mean": 31.216047437289166,
+      "background_collisions_total": 1,
+      "cav_background_collisions_total": 1,
+      "cleanup_ok_all": true,
+      "decisions_per_second_mean": 11.596649109701033,
+      "decisions_per_second_stdev": 1.046111639111859,
+      "density": 10,
+      "episode_wall_seconds_mean": 8.003440666090077,
+      "max_pool_max": 13,
+      "pool_3_plus_pct_mean": 87.87622124172708,
+      "requested_total": 30,
+      "reset_seconds_mean": 2.0195223999908194,
+      "runs": 3,
+      "spawn_failures_total": 0,
+      "spawn_seconds_mean": 0.04932743334211409,
+      "spawned_total": 30,
+      "with_background_candidate_pct_mean": 97.60479041916169
+    },
+    {
+      "all_three_cavs_pct_mean": 27.325341845512995,
+      "background_collisions_total": 1,
+      "cav_background_collisions_total": 1,
+      "cleanup_ok_all": true,
+      "decisions_per_second_mean": 10.370131027608982,
+      "decisions_per_second_stdev": 1.4495683767663636,
+      "density": 20,
+      "episode_wall_seconds_mean": 11.80832960018112,
+      "max_pool_max": 19,
+      "pool_3_plus_pct_mean": 94.16768541157295,
+      "requested_total": 60,
+      "reset_seconds_mean": 1.825012533343397,
+      "runs": 3,
+      "spawn_failures_total": 0,
+      "spawn_seconds_mean": 0.0918743332925563,
+      "spawned_total": 60,
+      "with_background_candidate_pct_mean": 100.0
+    }
+  ],
+  "metadata": {
+    "background_blueprint": "vehicle.audi.a2",
+    "background_control": "CARLA Traffic Manager autopilot",
+    "candidate_range_m": 50.0,
+    "carla": {
+      "client_version": "f06817e84",
+      "exe": "C:\\Users\\souro\\Downloads\\CARLA_Latest\\CarlaUE4.exe",
+      "map": "Carla/Maps/Town03",
+      "server_version": "f06817e84"
+    },
+    "controller": "controllers.observation_heuristic.ObservationHeuristicController",
+    "controller_scope": "env runtime measurement only; not a policy-performance claim",
+    "created_utc": "2026-12-13T20:23:01.797781+00:00",
+    "decision_dt_s": 0.2,
+    "densities": [
+      0,
+      5,
+      10,
+      20
+    ],
+    "git_branch": "main",
+    "git_commit": "ff28a017d89800ddcefd373a0e91e6ea47fc00c2",
+    "git_status_porcelain": "?? research/",
+    "max_steps": 300,
+    "n_actions": 6,
+    "n_agents": 4,
+    "obs_dim": 56,
+    "python": "C:\\Users\\souro\\venvs\\v2x-carla312\\Scripts\\python.exe",
+    "python_version": "3.12.10",
+    "repeats_per_density": 3,
+    "repro_density": 10,
+    "repro_seed": 9101,
+    "seeds": [
+      9101,
+      9102,
+      9103
+    ],
+    "selection_k": 2,
+    "selection_mode": "nearest_k",
+    "selection_radius_m": 25.0,
+    "sim_dt_s": 0.05,
+    "source_hashes": {
+      "common.py": "2ac9553ee5cb62bdd1c87282b81727f0b39a30658943db3b7b43b8d882493c3d",
+      "make_report.py": "d78039e16ac0712e60039ca96bbadfdc18e6816b953deeb5c603748ed333886c",
+      "run_baseline.py": "56654343d4742fab9df106f626718761034eb647a6420bb59b14b58947cfab9d",
+      "run_density.py": "8912eb0177448f9bcee4bc984bca4a91f21160e728deabd42d7b968c9d9e2f2f",
+      "run_road_features.py": "0e326d9cfbb8ed2adba98cfa8d29317ef0b75c1ce6bc6d49e96e1734b5e94f35"
+    },
+    "spawn_band_note": "points ordered by distance to the CAV cluster; <=80 m",
+    "spawn_initial_velocity_mps": 0.0,
+    "stage": "P1.2 background-traffic prototype",
+    "study_config": "configs\\m224b_main_mappo.json",
+    "study_config_sha256": "381c841d78bcbab3f5eaa52e3419546a23e96dec946fe872e7a2a6b7814552bb",
+    "ticks_per_step": 4,
+    "tm_port": 18000,
+    "town": "Town03"
+  },
+  "reproducibility": {
+    "comparison": {
+      "first_divergence_step_gt_5cm": null,
+      "initial_background_count": [
+        10,
+        10
+      ],
+      "initial_background_max_delta_m": 0.0,
+      "initial_cav_max_delta_m": 0.0,
+      "pool_sequences": {
+        "cav_0": {
+          "compared_decisions": 84,
+          "equal_fraction": 1.0
+        },
+        "cav_1": {
+          "compared_decisions": 82,
+          "equal_fraction": 1.0
+        },
+        "cav_2": {
+          "compared_decisions": 84,
+          "equal_fraction": 1.0
+        },
+        "cav_3": {
+          "compared_decisions": 84,
+          "equal_fraction": 1.0
+        }
+      },
+      "trajectory": {
+        "cav_0": {
+          "compared_steps": 85,
+          "first_divergence_step_gt_5cm": null,
+          "max_position_delta_m": 0.0
+        },
+        "cav_1": {
+          "compared_steps": 85,
+          "first_divergence_step_gt_5cm": null,
+          "max_position_delta_m": 0.0
+        },
+        "cav_2": {
+          "compared_steps": 85,
+          "first_divergence_step_gt_5cm": null,
+          "max_position_delta_m": 0.0
+        },
+        "cav_3": {
+          "compared_steps": 85,
+          "first_divergence_step_gt_5cm": null,
+          "max_position_delta_m": 0.0
+        }
+      },
+      "trajectory_identical": true
+    },
+    "density": 10,
+    "first_episode": {
+      "background_collision_events": [],
+      "background_collisions": {
+        "background": 0,
+        "cav": 0,
+        "other": 0
+      },
+      "cav_collision_events": [],
+      "cav_collisions": {
+        "background": 0,
+        "cav": 0,
+        "other": 0
+      },
+      "collision_any": false,
+      "controller_timing": {
+        "max_ms": 1.6120000509545207,
+        "mean_ms": 0.14953882371842422,
+        "n": 340,
+        "p50_ms": 0.12510002125054598,
+        "p95_ms": 0.2175000263378024
+      },
+      "decisions_per_second": 13.07142322675745,
+      "density": 10,
+      "ending_reason": null,
+      "episode_wall_seconds": 8.608464999240823,
+      "exit_reason": "stuck",
+      "fixed_delta_seconds": 0.05,
+      "goal_reached": false,
+      "initial_background_transforms": [
+        {
+          "actor_id": 235,
+          "blueprint": "vehicle.audi.a2",
+          "order": 0,
+          "x": 230.82467651367188,
+          "y": 35.70989227294922,
+          "yaw": 91.39320373535156,
+          "z": 0.27530714869499207
+        },
+        {
+          "actor_id": 236,
+          "blueprint": "vehicle.audi.a2",
+          "order": 1,
+          "x": 234.76988220214844,
+          "y": 3.550551652908325,
+          "yaw": 91.39320373535156,
+          "z": 0.27530714869499207
+        },
+        {
+          "actor_id": 237,
+          "blueprint": "vehicle.audi.a2",
+          "order": 2,
+          "x": 197.0673370361328,
+          "y": -2.0025179386138916,
+          "yaw": -179.1441650390625,
+          "z": 0.27530714869499207
+        },
+        {
+          "actor_id": 238,
+          "blueprint": "vehicle.audi.a2",
+          "order": 3,
+          "x": 220.14564514160156,
+          "y": 6.3087615966796875,
+          "yaw": 0.855804443359375,
+          "z": 0.27530714869499207
+        },
+        {
+          "actor_id": 239,
+          "blueprint": "vehicle.audi.a2",
+          "order": 4,
+          "x": 245.1942138671875,
+          "y": 28.095138549804688,
+          "yaw": -88.60674285888672,
+          "z": 0.27530714869499207
+        },
+        {
+          "actor_id": 240,
+          "blueprint": "vehicle.audi.a2",
+          "order": 5,
+          "x": 231.2709197998047,
+          "y": 14.26545238494873,
+          "yaw": 91.39320373535156,
+          "z": 0.27530714869499207
+        },
+        {
+          "actor_id": 241,
+          "blueprint": "vehicle.audi.a2",
+          "order": 6,
+          "x": 201.24911499023438,
+          "y": 6.3087615966796875,
+          "yaw": 0.8558040261268616,
+          "z": 0.27530714869499207
+        },
+        {
+          "actor_id": 242,
+          "blueprint": "vehicle.audi.a2",
+          "order": 7,
+          "x": 209.99334716796875,
+          "y": 9.808370590209961,
+          "yaw": 0.855804443359375,
+          "z": 0.27530714869499207
+        },
+        {
+          "actor_id": 243,
+          "blueprint": "vehicle.audi.a2",
+          "order": 8,
+          "x": 242.36614990234375,
+          "y": -10.08180046081543,
+          "yaw": -88.60674285888672,
+          "z": 0.27530714869499207
+        },
+        {
+          "actor_id": 244,
+          "blueprint": "vehicle.audi.a2",
+          "order": 9,
+          "x": 245.8651123046875,
+          "y": 0.5032958984375,
+          "yaw": -88.60674285888672,
+          "z": 0.27530714869499207
+        }
+      ],
+      "initial_cavs": [
+        {
+          "actor_id": 227,
+          "agent_id": "cav_0",
+          "x": 234.32366943359375,
+          "y": 27.49382209777832,
+          "yaw": 91.39328002929688
+        },
+        {
+          "actor_id": 228,
+          "agent_id": "cav_1",
+          "x": 241.69525146484375,
+          "y": 17.510042190551758,
+          "yaw": -88.60674285888672
+        },
+        {
+          "actor_id": 229,
+          "agent_id": "cav_2",
+          "x": 227.2574005126953,
+          "y": -1.5858988761901855,
+          "yaw": -179.1442108154297
+        },
+        {
+          "actor_id": 230,
+          "agent_id": "cav_3",
+          "x": 207.0811309814453,
+          "y": -5.189955711364746,
+          "yaw": -179.1441650390625
+        }
+      ],
+      "per_agent_stop_reason": {
+        "cav_0": "stuck",
+        "cav_1": "goal",
+        "cav_2": "goal",
+        "cav_3": "goal"
+      },
+      "pool": {
+        "agent_decisions": 334,
+        "all_three_cavs_pct": 20.95808383233533,
+        "max_pool": 13,
+        "pool_0": 18,
+        "pool_0_pct": 5.389221556886228,
+        "pool_1": 24,
+        "pool_1_pct": 7.18562874251497,
+        "pool_2": 63,
+        "pool_2_pct": 18.862275449101798,
+        "pool_3_plus": 229,
+        "pool_3_plus_pct": 68.562874251497,
+        "selected_0": 18,
+        "selected_1": 24,
+        "selected_2": 292,
+        "with_background_candidate_pct": 92.81437125748504
+      },
+      "reset_seconds": 2.0549257999518886,
+      "seed": 9101,
+      "sim_seconds": 17.0,
+      "sim_seconds_per_wall_second": 2.61428464535149,
+      "sim_ticks": 340,
+      "spawn": {
+        "initial_transforms": [
+          {
+            "actor_id": 235,
+            "blueprint": "vehicle.audi.a2",
+            "order": 0,
+            "x": 230.82467651367188,
+            "y": 35.70989227294922,
+            "yaw": 91.39320373535156,
+            "z": 0.27530714869499207
+          },
+          {
+            "actor_id": 236,
+            "blueprint": "vehicle.audi.a2",
+            "order": 1,
+            "x": 234.76988220214844,
+            "y": 3.550551652908325,
+            "yaw": 91.39320373535156,
+            "z": 0.27530714869499207
+          },
+          {
+            "actor_id": 237,
+            "blueprint": "vehicle.audi.a2",
+            "order": 2,
+            "x": 197.0673370361328,
+            "y": -2.0025179386138916,
+            "yaw": -179.1441650390625,
+            "z": 0.27530714869499207
+          },
+          {
+            "actor_id": 238,
+            "blueprint": "vehicle.audi.a2",
+            "order": 3,
+            "x": 220.14564514160156,
+            "y": 6.3087615966796875,
+            "yaw": 0.855804443359375,
+            "z": 0.27530714869499207
+          },
+          {
+            "actor_id": 239,
+            "blueprint": "vehicle.audi.a2",
+            "order": 4,
+            "x": 245.1942138671875,
+            "y": 28.095138549804688,
+            "yaw": -88.60674285888672,
+            "z": 0.27530714869499207
+          },
+          {
+            "actor_id": 240,
+            "blueprint": "vehicle.audi.a2",
+            "order": 5,
+            "x": 231.2709197998047,
+            "y": 14.26545238494873,
+            "yaw": 91.39320373535156,
+            "z": 0.27530714869499207
+          },
+          {
+            "actor_id": 241,
+            "blueprint": "vehicle.audi.a2",
+            "order": 6,
+            "x": 201.24911499023438,
+            "y": 6.3087615966796875,
+            "yaw": 0.8558040261268616,
+            "z": 0.27530714869499207
+          },
+          {
+            "actor_id": 242,
+            "blueprint": "vehicle.audi.a2",
+            "order": 7,
+            "x": 209.99334716796875,
+            "y": 9.808370590209961,
+            "yaw": 0.855804443359375,
+            "z": 0.27530714869499207
+          },
+          {
+            "actor_id": 243,
+            "blueprint": "vehicle.audi.a2",
+            "order": 8,
+            "x": 242.36614990234375,
+            "y": -10.08180046081543,
+            "yaw": -88.60674285888672,
+            "z": 0.27530714869499207
+          },
+          {
+            "actor_id": 244,
+            "blueprint": "vehicle.audi.a2",
+            "order": 9,
+            "x": 245.8651123046875,
+            "y": 0.5032958984375,
+            "yaw": -88.60674285888672,
+            "z": 0.27530714869499207
+          }
+        ],
+        "requested": 10,
+        "spawn_failure_details": [],
+        "spawn_failures": 0,
+        "spawned": 10
+      },
+      "spawn_seconds": 0.05080430000089109,
+      "step_timing": {
+        "max_ms": 89.9393999716267,
+        "mean_ms": 76.5027635210358,
+        "n": 85,
+        "p50_ms": 76.29979995545,
+        "p95_ms": 78.96159996744245
+      },
+      "step_wall_seconds": 6.502734899288043,
+      "steps": 85,
+      "synchronous_mode": true,
+      "tm_seed": 9101,
+      "traffic_cleanup": {
+        "cleanup_ok": true,
+        "destroyed_vehicles": 10,
+        "errors": [],
+        "remaining_actor_ids": [],
+        "verification_ticks": 0
+      }
+    },
+    "second_episode": {
+      "background_collision_events": [],
+      "background_collisions": {
+        "background": 0,
+        "cav": 0,
+        "other": 0
+      },
+      "cav_collision_events": [],
+      "cav_collisions": {
+        "background": 0,
+        "cav": 0,
+        "other": 0
+      },
+      "collision_any": false,
+      "controller_timing": {
+        "max_ms": 0.3100999165326357,
+        "mean_ms": 0.13854000101085095,
+        "n": 340,
+        "p50_ms": 0.12530002277344465,
+        "p95_ms": 0.20030001178383827
+      },
+      "decisions_per_second": 13.043498011809316,
+      "density": 10,
+      "ending_reason": null,
+      "episode_wall_seconds": 8.732046698918566,
+      "exit_reason": "stuck",
+      "fixed_delta_seconds": 0.05,
+      "goal_reached": false,
+      "initial_background_transforms": [
+        {
+          "actor_id": 319,
+          "blueprint": "vehicle.audi.a2",
+          "order": 0,
+          "x": 230.82467651367188,
+          "y": 35.70989227294922,
+          "yaw": 91.39320373535156,
+          "z": 0.27530714869499207
+        },
+        {
+          "actor_id": 320,
+          "blueprint": "vehicle.audi.a2",
+          "order": 1,
+          "x": 234.76988220214844,
+          "y": 3.550551652908325,
+          "yaw": 91.39320373535156,
+          "z": 0.27530714869499207
+        },
+        {
+          "actor_id": 321,
+          "blueprint": "vehicle.audi.a2",
+          "order": 2,
+          "x": 197.0673370361328,
+          "y": -2.0025179386138916,
+          "yaw": -179.1441650390625,
+          "z": 0.27530714869499207
+        },
+        {
+          "actor_id": 322,
+          "blueprint": "vehicle.audi.a2",
+          "order": 3,
+          "x": 220.14564514160156,
+          "y": 6.3087615966796875,
+          "yaw": 0.855804443359375,
+          "z": 0.27530714869499207
+        },
+        {
+          "actor_id": 323,
+          "blueprint": "vehicle.audi.a2",
+          "order": 4,
+          "x": 245.1942138671875,
+          "y": 28.095138549804688,
+          "yaw": -88.60674285888672,
+          "z": 0.27530714869499207
+        },
+        {
+          "actor_id": 324,
+          "blueprint": "vehicle.audi.a2",
+          "order": 5,
+          "x": 231.2709197998047,
+          "y": 14.26545238494873,
+          "yaw": 91.39320373535156,
+          "z": 0.27530714869499207
+        },
+        {
+          "actor_id": 325,
+          "blueprint": "vehicle.audi.a2",
+          "order": 6,
+          "x": 201.24911499023438,
+          "y": 6.3087615966796875,
+          "yaw": 0.8558040261268616,
+          "z": 0.27530714869499207
+        },
+        {
+          "actor_id": 326,
+          "blueprint": "vehicle.audi.a2",
+          "order": 7,
+          "x": 209.99334716796875,
+          "y": 9.808370590209961,
+          "yaw": 0.855804443359375,
+          "z": 0.27530714869499207
+        },
+        {
+          "actor_id": 327,
+          "blueprint": "vehicle.audi.a2",
+          "order": 8,
+          "x": 242.36614990234375,
+          "y": -10.08180046081543,
+          "yaw": -88.60674285888672,
+          "z": 0.27530714869499207
+        },
+        {
+          "actor_id": 328,
+          "blueprint": "vehicle.audi.a2",
+          "order": 9,
+          "x": 245.8651123046875,
+          "y": 0.5032958984375,
+          "yaw": -88.60674285888672,
+          "z": 0.27530714869499207
+        }
+      ],
+      "initial_cavs": [
+        {
+          "actor_id": 311,
+          "agent_id": "cav_0",
+          "x": 234.32366943359375,
+          "y": 27.49382209777832,
+          "yaw": 91.39328002929688
+        },
+        {
+          "actor_id": 312,
+          "agent_id": "cav_1",
+          "x": 241.69525146484375,
+          "y": 17.510042190551758,
+          "yaw": -88.60674285888672
+        },
+        {
+          "actor_id": 313,
+          "agent_id": "cav_2",
+          "x": 227.2574005126953,
+          "y": -1.5858988761901855,
+          "yaw": -179.1442108154297
+        },
+        {
+          "actor_id": 314,
+          "agent_id": "cav_3",
+          "x": 207.0811309814453,
+          "y": -5.189955711364746,
+          "yaw": -179.1441650390625
+        }
+      ],
+      "per_agent_stop_reason": {
+        "cav_0": "stuck",
+        "cav_1": "goal",
+        "cav_2": "goal",
+        "cav_3": "goal"
+      },
+      "pool": {
+        "agent_decisions": 334,
+        "all_three_cavs_pct": 20.95808383233533,
+        "max_pool": 13,
+        "pool_0": 18,
+        "pool_0_pct": 5.389221556886228,
+        "pool_1": 24,
+        "pool_1_pct": 7.18562874251497,
+        "pool_2": 63,
+        "pool_2_pct": 18.862275449101798,
+        "pool_3_plus": 229,
+        "pool_3_plus_pct": 68.562874251497,
+        "selected_0": 18,
+        "selected_1": 24,
+        "selected_2": 292,
+        "with_background_candidate_pct": 92.81437125748504
+      },
+      "reset_seconds": 2.1477672000182793,
+      "seed": 9101,
+      "sim_seconds": 17.0,
+      "sim_seconds_per_wall_second": 2.608699602361863,
+      "sim_ticks": 340,
+      "spawn": {
+        "initial_transforms": [
+          {
+            "actor_id": 319,
+            "blueprint": "vehicle.audi.a2",
+            "order": 0,
+            "x": 230.82467651367188,
+            "y": 35.70989227294922,
+            "yaw": 91.39320373535156,
+            "z": 0.27530714869499207
+          },
+          {
+            "actor_id": 320,
+            "blueprint": "vehicle.audi.a2",
+            "order": 1,
+            "x": 234.76988220214844,
+            "y": 3.550551652908325,
+            "yaw": 91.39320373535156,
+            "z": 0.27530714869499207
+          },
+          {
+            "actor_id": 321,
+            "blueprint": "vehicle.audi.a2",
+            "order": 2,
+            "x": 197.0673370361328,
+            "y": -2.0025179386138916,
+            "yaw": -179.1441650390625,
+            "z": 0.27530714869499207
+          },
+          {
+            "actor_id": 322,
+            "blueprint": "vehicle.audi.a2",
+            "order": 3,
+            "x": 220.14564514160156,
+            "y": 6.3087615966796875,
+            "yaw": 0.855804443359375,
+            "z": 0.27530714869499207
+          },
+          {
+            "actor_id": 323,
+            "blueprint": "vehicle.audi.a2",
+            "order": 4,
+            "x": 245.1942138671875,
+            "y": 28.095138549804688,
+            "yaw": -88.60674285888672,
+            "z": 0.27530714869499207
+          },
+          {
+            "actor_id": 324,
+            "blueprint": "vehicle.audi.a2",
+            "order": 5,
+            "x": 231.2709197998047,
+            "y": 14.26545238494873,
+            "yaw": 91.39320373535156,
+            "z": 0.27530714869499207
+          },
+          {
+            "actor_id": 325,
+            "blueprint": "vehicle.audi.a2",
+            "order": 6,
+            "x": 201.24911499023438,
+            "y": 6.3087615966796875,
+            "yaw": 0.8558040261268616,
+            "z": 0.27530714869499207
+          },
+          {
+            "actor_id": 326,
+            "blueprint": "vehicle.audi.a2",
+            "order": 7,
+            "x": 209.99334716796875,
+            "y": 9.808370590209961,
+            "yaw": 0.855804443359375,
+            "z": 0.27530714869499207
+          },
+          {
+            "actor_id": 327,
+            "blueprint": "vehicle.audi.a2",
+            "order": 8,
+            "x": 242.36614990234375,
+            "y": -10.08180046081543,
+            "yaw": -88.60674285888672,
+            "z": 0.27530714869499207
+          },
+          {
+            "actor_id": 328,
+            "blueprint": "vehicle.audi.a2",
+            "order": 9,
+            "x": 245.8651123046875,
+            "y": 0.5032958984375,
+            "yaw": -88.60674285888672,
+            "z": 0.27530714869499207
+          }
+        ],
+        "requested": 10,
+        "spawn_failure_details": [],
+        "spawn_failures": 0,
+        "spawned": 10
+      },
+      "spawn_seconds": 0.06762270000763237,
+      "step_timing": {
+        "max_ms": 84.21929995529354,
+        "mean_ms": 76.6665505752077,
+        "n": 85,
+        "p50_ms": 76.50969992391765,
+        "p95_ms": 78.46420002169907
+      },
+      "step_wall_seconds": 6.5166567988926545,
+      "steps": 85,
+      "synchronous_mode": true,
+      "tm_seed": 9101,
+      "traffic_cleanup": {
+        "cleanup_ok": true,
+        "destroyed_vehicles": 10,
+        "errors": [],
+        "remaining_actor_ids": [],
+        "verification_ticks": 0
+      }
+    },
+    "seed": 9101
+  },
+  "total_runs": 12
+}

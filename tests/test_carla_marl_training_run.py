@@ -263,6 +263,23 @@ def test_one_lucky_validation_episode_cannot_win_and_ties_go_to_the_earlier_chec
     assert selected == {1: early, 2: other}
 
 
+def test_route_progress_rule_prefers_progress_over_high_reward_and_uses_secondary_metrics():
+    def checkpoint(steps, reward, progress, success, collision=0.0, timeout=0.0):
+        return {**_checkpoint(1, steps, reward, 3),
+                "validation_route_progress": progress,
+                "validation_team_success": success,
+                "validation_collision_rate": collision,
+                "validation_timeout_rate": timeout}
+
+    stalled = checkpoint(10, -5.0, 0.02, 0.0)
+    driving = checkpoint(20, -120.0, 0.85, 0.0, collision=1.0)
+    safer = checkpoint(30, -130.0, 0.85, 1.0)
+    selected = trainer.select_checkpoints(
+        [stalled, driving, safer], required_complete=3,
+        rule=trainer.ROUTE_PROGRESS_CHECKPOINT_RULE)
+    assert selected == {1: safer}
+
+
 def test_training_refuses_heldout_evaluation_and_undeclared_selector_studies(tmp_path):
     def check(**changes):
         trainer.validate_training_config(_config("vdn", tmp_path / "run", **changes))

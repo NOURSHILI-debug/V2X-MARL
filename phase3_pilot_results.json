@@ -1,0 +1,119 @@
+{
+  "p1_measurements": {
+    "p1_1_speed_dec_per_s": 15.66,
+    "p1_1_seconds_per_episode": 16.33,
+    "p1_2_speed_by_density": {
+      "0": 15.86,
+      "5": 14.97,
+      "10": 13.91,
+      "20": 12.57
+    },
+    "p1_2_reproducible": true,
+    "p1_3_feature_cost_us": {
+      "map.get_waypoint": 105.56,
+      "waypoint.lane_id": 0.11,
+      "waypoint.is_junction": 0.1,
+      "waypoint.lane_width": 0.13,
+      "waypoint.lane_type": 0.59,
+      "waypoint.lane_change": 0.55,
+      "waypoint.next(5m)": 0.8,
+      "d7_feature_group(get_waypoint+3attrs)": 90.27
+    }
+  },
+  "pilots": {
+    "pilot1_baseline": {
+      "label": "baseline (no traffic, 56-D)",
+      "status": "training_validation_evaluation_complete",
+      "carla_reproduced": true,
+      "training_episodes": 19,
+      "training_team_success_pct": 0.0,
+      "training_collision_episodes": 3,
+      "validation_team_success_pct": 0.0,
+      "validation_n": 4,
+      "town03_eval_team_success_pct": 0.0,
+      "town03_eval_n": 10,
+      "town03_eval_mean_route_progress": 0.0,
+      "pool_distribution_training": {
+        "candidate_pool_size_0": 1809,
+        "candidate_pool_size_1": 2161,
+        "candidate_pool_size_2": 2326,
+        "candidate_pool_size_3_plus": 9189,
+        "candidate_decisions": 15485,
+        "pct_3_plus": 59.3
+      },
+      "pool_distribution_town03_eval": {
+        "candidate_pool_size_0": 40,
+        "candidate_pool_size_1": 0,
+        "candidate_pool_size_2": 0,
+        "candidate_pool_size_3_plus": 2000,
+        "candidate_decisions": 2040,
+        "pct_3_plus": 98.0
+      }
+    },
+    "pilot2_traffic": {
+      "label": "+traffic d=10 (56-D)",
+      "status": "training_validation_evaluation_complete",
+      "carla_reproduced": true,
+      "training_episodes": 23,
+      "training_team_success_pct": 0.0,
+      "training_collision_episodes": 5,
+      "validation_team_success_pct": 0.0,
+      "validation_n": 4,
+      "town03_eval_team_success_pct": 0.0,
+      "town03_eval_n": 10,
+      "town03_eval_mean_route_progress": 0.01,
+      "pool_distribution_training": {
+        "candidate_pool_size_0": 697,
+        "candidate_pool_size_1": 2130,
+        "candidate_pool_size_2": 1666,
+        "candidate_pool_size_3_plus": 11027,
+        "candidate_decisions": 15520,
+        "pct_3_plus": 71.1
+      },
+      "pool_distribution_town03_eval": {
+        "candidate_pool_size_0": 40,
+        "candidate_pool_size_1": 0,
+        "candidate_pool_size_2": 0,
+        "candidate_pool_size_3_plus": 2204,
+        "candidate_decisions": 2244,
+        "pct_3_plus": 98.2
+      }
+    },
+    "pilot3_traffic_road": {
+      "label": "+traffic d=10 +road (60-D)",
+      "status": "training_validation_evaluation_complete",
+      "carla_reproduced": true,
+      "training_episodes": 23,
+      "training_team_success_pct": 0.0,
+      "training_collision_episodes": 7,
+      "validation_team_success_pct": 0.0,
+      "validation_n": 4,
+      "town03_eval_team_success_pct": 0.0,
+      "town03_eval_n": 10,
+      "town03_eval_mean_route_progress": 0.009,
+      "pool_distribution_training": {
+        "candidate_pool_size_0": 1688,
+        "candidate_pool_size_1": 2169,
+        "candidate_pool_size_2": 3871,
+        "candidate_pool_size_3_plus": 8012,
+        "candidate_decisions": 15740,
+        "pct_3_plus": 50.9
+      },
+      "pool_distribution_town03_eval": {
+        "candidate_pool_size_0": 40,
+        "candidate_pool_size_1": 0,
+        "candidate_pool_size_2": 0,
+        "candidate_pool_size_3_plus": 2200,
+        "candidate_decisions": 2240,
+        "pct_3_plus": 98.2
+      }
+    }
+  },
+  "d2_verdict": "switch_to_route_progress_low",
+  "d2_town03_eval_success_pct": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "speed_note": "Measured: baseline 15.9 dec/s, d=10 13.9 dec/s, d=20 12.6 dec/s (P1.2). Budget setting happens in Phase 4."
+}

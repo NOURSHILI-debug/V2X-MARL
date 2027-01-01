@@ -225,8 +225,12 @@ def check_protocol(protocol: Mapping[str, Any], *, repo_root: str | Path = REPO_
     if isinstance(episodes, bool) or not isinstance(episodes, int) or episodes < 1:
         issues.append("evaluation.episodes_per_seed must be a positive integer")
 
-    if analysis.get("primary_metric") not in METRICS:
+    primary_metric = analysis.get("primary_metric")
+    if primary_metric not in METRICS:
         issues.append(f"analysis.primary_metric must be one of {sorted(METRICS)}")
+    secondary_metric = analysis.get("secondary_metric")
+    if secondary_metric not in METRICS or secondary_metric == primary_metric:
+        issues.append(f"analysis.secondary_metric must be one of {sorted(METRICS)} and differ from primary_metric")
     if analysis.get("multiple_comparison_correction") != "holm":
         issues.append("analysis.multiple_comparison_correction must be 'holm'")
     numeric = {

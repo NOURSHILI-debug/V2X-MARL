@@ -539,6 +539,9 @@ def create_env(cfg: Milestone9Config, strategy: str, scenario_seed: int, selecti
         spawn_mode=cfg.environment.spawn_mode,
         spawn_cluster_max_distance=float(cfg.environment.spawn_cluster_max_distance_m),
         max_steps=int(cfg.environment.max_steps),
+        traffic_density=int(cfg.environment.traffic_density),
+        traffic_exclusion_radius_m=float(cfg.environment.traffic_exclusion_radius_m or 15.0),
+        obs_profile=cfg.environment.obs_profile,
     )
     return env
 

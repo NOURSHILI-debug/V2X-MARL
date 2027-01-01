@@ -1,0 +1,16 @@
+{
+  "destroyed_requested": [
+    189
+  ],
+  "map": "Carla/Maps/Town03",
+  "still_present": [],
+  "vehicles": [
+    {
+      "id": 189,
+      "role_name": "autopilot",
+      "type_id": "vehicle.audi.a2",
+      "x": 219.40684509277344,
+      "y": 73.39459228515625
+    }
+  ]
+}

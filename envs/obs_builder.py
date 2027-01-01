@@ -1,4 +1,4 @@
-"""Pure-NumPy construction of the normalized 56-value CARLA observation."""
+"""Pure-NumPy construction of the normalized 56/60-value CARLA observation."""
 
 from __future__ import annotations
 
@@ -13,7 +13,9 @@ M_CANDIDATES = 6
 CAND_FEATURES = 6
 CAND = M_CANDIDATES * CAND_FEATURES
 MASK = 6
-OBS_DIM = EGO + ROUTE + CAND + MASK
+OBS_DIM_BASELINE = EGO + ROUTE + CAND + MASK          # 56
+OBS_DIM_ROAD = OBS_DIM_BASELINE + 4                   # 60
+OBS_DIM = OBS_DIM_BASELINE                              # backwards compat: 56
 
 # All observation scaling is defined here so the CARLA adapter and tests share it.
 V_MAX = 30.0  # m/s
@@ -81,11 +83,61 @@ def _traffic_light_feature(value: object) -> float:
     return float(np.clip(_finite(value), 0.0, 1.0))
 
 
+def _road_features(
+    waypoint: object,
+    *,
+    max_curvature: float = 0.1,
+) -> tuple[float, float, int, int]:
+    """Compute 4 road-awareness features from a CARLA waypoint.
+
+    Returns (curvature_norm, dist_to_next_junction, left_lane_change, right_lane_change).
+    All values are normalized/clipped to [0, 1] or {0, 1} as appropriate.
+    If the waypoint lacks the requested attribute, safe defaults are returned.
+    """
+    # 1. Curvature ahead (normalized)
+    try:
+        curvature = abs(float(getattr(waypoint, "get_road_curve", lambda: 0.0)()))
+    except Exception:
+        curvature = 0.0
+    curvature_norm = _clip(curvature / max_curvature, 0.0, 1.0)
+
+    # 2. Distance to next junction (metres; 0.0 if none ahead)
+    try:
+        nxt = waypoint.next(2.0)  # look ahead 2 m
+        dist = 0.0
+        for wp in nxt:
+            if getattr(wp, "is_junction", False):
+                # distance is approximately the waypoint spacing; use a simple estimate
+                dist = 2.0  # we looked 2 m ahead; actual distance <= 2 m
+                break
+    except Exception:
+        dist = 0.0
+
+    # 3. Left lane-change permitted
+    try:
+        lc = int(getattr(waypoint, "lane_change", 0))
+        left_ok = 1 if (lc & 1) else 0  # LaneChange.Left = 1
+    except Exception:
+        left_ok = 0
+
+    # 4. Right lane-change permitted
+    try:
+        lc = int(getattr(waypoint, "lane_change", 0))
+        right_ok = 1 if (lc & 2) else 0  # LaneChange.Right = 2
+    except Exception:
+        right_ok = 0
+
+    return curvature_norm, dist, left_ok, right_ok
+
+
 def build_observation(
     ego: Mapping[str, object],
     route: Mapping[str, object],
     candidates: Sequence[Mapping[str, object]],
     action_mask: Sequence[bool],
+    *,
+    road: tuple[float, float, int, int] = (0.0, 0.0, 0, 0),
+    include_road: bool = False,
 ) -> np.ndarray:
     """Build one normalized observation from CARLA-independent numeric records.
 
@@ -93,6 +145,12 @@ def build_observation(
     speed, longitudinal_accel, heading_error, lateral_offset, lane_index,
     lane_count, distance_to_goal, and progress_fraction. Route points and candidate
     positions/velocities/headings are in world coordinates.
+
+    If ``include_road`` is True the 4 road features from ``road`` are appended and
+    the observation dimensionality is 60 (OBS_DIM_ROAD) — appended even when the
+    road values happen to be all-zero, so the road profile always yields 60-D.
+    Otherwise it is 56 (OBS_DIM_BASELINE). The baseline path is byte-identical to
+    the original observation when all other inputs are unchanged.
     """
     mask = np.asarray(action_mask, dtype=bool)
     if mask.shape != (MASK,):
@@ -170,9 +228,22 @@ def build_observation(
             mask.astype(np.float32),
         )
     )
-    return np.nan_to_num(observation, nan=0.0, posinf=1.0, neginf=-1.0).clip(
+    obs = np.nan_to_num(observation, nan=0.0, posinf=1.0, neginf=-1.0).clip(
         -1.0, 1.0
     ).astype(np.float32, copy=False)
+
+    # Append road features for the road profile (include_road=True). The road
+    # tuple is (curvature_norm, dist_to_next_junction, left_lane_change,
+    # right_lane_change). With include_road=True the 4 floats are always
+    # appended (even all-zero) so the road profile is a constant 60-D. With
+    # include_road=False nothing is appended and the baseline path stays
+    # byte-identical at 56-D. The legacy value-based rule (non-zero tuple
+    # appends) is kept for direct callers that pass road= without the flag.
+    if include_road or (road is not None and any(v != 0 for v in road)):
+        road_arr = np.array(road, dtype=np.float32)
+        obs = np.concatenate((obs, road_arr))
+
+    return obs
 
 
 __all__ = [

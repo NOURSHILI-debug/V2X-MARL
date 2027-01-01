@@ -72,6 +72,9 @@ def test_checked_in_protocol_draft_is_valid():
     (lambda p: p["grouping"].update(primary_control="natural"), "primary_control"),
     (lambda p: p["v2x"].update(packet_loss=0.1), "baseline channel"),
     (lambda p: p["analysis"].update(primary_metric="happiness"), "primary_metric"),
+    (lambda p: p["analysis"].update(secondary_metric="happiness"), "secondary_metric"),
+    (lambda p: p["analysis"].update(secondary_metric=p["analysis"]["primary_metric"]),
+     "secondary_metric"),
     (lambda p: p["analysis"].update(minimum_replicates_confirmatory=2), "minimum_replicates"),
     (lambda p: p.pop("analysis"), "'analysis' is missing"),
 ])
@@ -115,7 +118,10 @@ def test_freezing_needs_approval_committed_code_and_clean_evidence(short_tmp, mo
         freeze("f")
     git_status["value"] = ""
     frozen = freeze("g")
-    assert [r["replicate_id"] for r in frozen["payload"]["replicates"]] == ["vdn_s2311", "vdn_s2321"]
+    # One replicate per protocol training seed (3 seeds since decision C/D8).
+    assert [r["replicate_id"] for r in frozen["payload"]["replicates"]] == [
+        f"vdn_s{seed}" for seed in seeds
+    ]
     with pytest.raises(ProtocolError, match="refusing to overwrite"):
         protocol_module.freeze_protocol(
             protocol, approved_by="Someone", policy_runs=[short_tmp / "g"],
@@ -146,7 +152,7 @@ def test_frozen_protocol_detects_edits_and_code_changes(short_tmp, monkeypatch):
     monkeypatch.setattr(protocol_module, "_hash_sources", real)
 
     edited = _read(path)
-    edited["payload"]["protocol"]["analysis"]["primary_metric"] = "route_progress"
+    edited["payload"]["protocol"]["analysis"]["primary_metric"] = "team_success"
     path.write_text(json.dumps(edited), encoding="utf-8")
     with pytest.raises(ProtocolError, match="modified after it was frozen"):
         protocol_module.load_frozen_protocol(path)
@@ -244,7 +250,8 @@ def test_complete_study_from_freeze_to_final_manifest(short_tmp, monkeypatch, fa
     assert provenance["beats_untrained_reference"] in (True, False)
     optimizer_seeds = {
         _read(path)["optimizer_seed"] for path in (short_tmp / "m226").glob("*/selector_training.json")}
-    assert len(optimizer_seeds) == 2
+    # One selector training run per frozen policy replicate (3 protocol seeds).
+    assert len(optimizer_seeds) == len(_read(frozen)["payload"]["replicates"])
 
     # M2.27 and M2.28: generate and run every paired experiment.
     results = short_tmp / "r"
@@ -253,7 +260,9 @@ def test_complete_study_from_freeze_to_final_manifest(short_tmp, monkeypatch, fa
         output = short_tmp / f"cfg_{stage}"
         made = study.write_evaluation_runs(frozen, short_tmp / "m226", stage, output, results)
         configs = sorted(output.glob("*.json"))
-        assert made["paired_experiments"] == len(configs) == 2 * len(towns) * 2
+        n_replicates = len(_read(frozen)["payload"]["replicates"])
+        # One config per (replicate, town, group_size_control); 2 controls.
+        assert made["paired_experiments"] == len(configs) == n_replicates * len(towns) * 2
         assert made["carla_episodes"] == len(configs) * 2 * 3
         script = (output / "run_all.ps1").read_text(encoding="utf-8-sig")
         for path in configs:
@@ -288,20 +297,25 @@ def test_complete_study_from_freeze_to_final_manifest(short_tmp, monkeypatch, fa
     assert len(agent["route"]) == agent["route_length_points"] == 6
     assert "training_provenance" not in episode["selector_provenance"]
 
-    # M2.29: analyse. Two training seeds can never be confirmatory.
+    # M2.29: analyse. Few training seeds can never be confirmatory.
     analysis = short_tmp / "analysis"
+    n_rep = len(_read(frozen)["payload"]["replicates"])
     capsys.readouterr()
     assert analyze_grouping.main([
         "--frozen", str(frozen), "--results-roots", str(results), "--output-dir", str(analysis)]) == 0
     printed = json.loads(capsys.readouterr().out)
     assert printed["evidence"]["level"] == "exploratory"
     assert printed["verdict"]["status"] in {"exploratory_only", "not_answerable"}
-    assert printed["coverage"]["heldout"] == {"planned": 16, "valid": 16, "excluded": 0, "missing": 0}
+    # Held-out coverage: replicates x 2 towns x 2 controls x 2 strategies.
+    heldout_planned = n_rep * 2 * 2 * 2
+    assert printed["coverage"]["heldout"] == {
+        "planned": heldout_planned, "valid": heldout_planned, "excluded": 0, "missing": 0}
     assert printed["coverage"]["development"]["missing"] == 0
     for name in ("episodes", "paired_effects", "strategy_summary", "size_conditioned",
                  "group_size_distribution", "excluded_blocks"):
         assert (analysis / f"{name}.csv").is_file()
-    assert len(_rows(analysis / "episodes.csv")) == 24 * 3
+    # Episodes: (dev 2 controls + heldout 4 controls) x replicates x 6 each.
+    assert len(_rows(analysis / "episodes.csv")) == 36 * n_rep
     assert len(list((analysis / "figures").glob("*.png"))) == 6
     matched = [row for row in _rows(analysis / "paired_effects.csv")
                if row["control"] == "matched_fixed_radius" and row["metric"] == "team_success"]

@@ -4,14 +4,15 @@
   "research_question": "Does intelligent V2X teammate selection improve cooperative driving beyond the effect of group size alone?",
   "policies": {
     "algorithms": [
-      "vdn",
-      "qmix",
       "mappo"
     ],
     "training_town": "Town03",
     "training_seeds": [
       2311,
-      2321
+      2321,
+      2331,
+      2341,
+      2351
     ],
     "selection_mode": "nearest_k",
     "training_configs": {
@@ -40,6 +41,9 @@
     "packet_loss": 0.0,
     "delay_steps": 0,
     "broadcasters": "cavs_and_background"
+  },
+  "environment": {
+    "obs_profile": "baseline"
   },
   "selector_training": {
     "training_seeds": [
@@ -106,7 +110,8 @@
     "episodes_per_seed": 1
   },
   "analysis": {
-    "primary_metric": "team_success",
+    "primary_metric": "route_progress",
+    "secondary_metric": "team_success",
     "alpha": 0.05,
     "multiple_comparison_correction": "holm",
     "bootstrap_resamples": 10000,

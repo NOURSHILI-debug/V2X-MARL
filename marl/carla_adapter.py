@@ -20,17 +20,17 @@ class CarlaStepBatch:
 class CarlaMARLAdapter:
     """Pack the current CARLA env's dict API into existing learner contracts.
 
-    Central state is the ordered concatenation of the four agents' 56-D local
-    observations (224 floats). This is a deterministic CTDE state without new
-    privileged sensors or environment/reward changes. Execution actors still
-    receive only their own observation and mask through the learner APIs.
+    Central state is the ordered concatenation of the agents' local
+    observations.  The observation dimensionality is derived from the
+    environment and may vary across obs_profile settings (56 for baseline,
+    60 for road).  The state dim is always n_agents * obs_dim (224 / 240).
     """
 
     def __init__(self, agent_ids: Sequence[str], obs_dim: int = 56, n_actions: int = 6):
         self.agent_ids = tuple(agent_ids)
         self.obs_dim = int(obs_dim)
         self.n_actions = int(n_actions)
-        if not self.agent_ids or self.obs_dim != 56 or self.n_actions != 6:
+        if not self.agent_ids:
             raise ValueError("CARLA adapter requires agents and the fixed 56-D/6-action contract")
         if len(set(self.agent_ids)) != len(self.agent_ids):
             raise ValueError("agent_ids must be unique")
