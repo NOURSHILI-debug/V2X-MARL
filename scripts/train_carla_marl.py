@@ -32,6 +32,17 @@ from scripts.milestone9.protocol import RUNTIME_SOURCES, content_sha256
 SELECTION_MODES = ("nearest_k", "fixed_radius_k", "random_k", "learned_k")
 # Failed evaluation episodes in a row after which CARLA is assumed to have stopped.
 MAX_CONSECUTIVE_FAILURES = 3
+TEAM_REWARD_CHECKPOINT_RULE = "highest_mean_team_reward_on_complete_validation_episodes"
+ROUTE_PROGRESS_CHECKPOINT_RULE = "highest_mean_route_progress_then_team_success_on_complete_validation_episodes"
+CHECKPOINT_SELECTION_RULES = {
+    TEAM_REWARD_CHECKPOINT_RULE: ("validation_mean", ()),
+    ROUTE_PROGRESS_CHECKPOINT_RULE: (
+        "validation_route_progress",
+        (("validation_team_success", 1.0),
+         ("validation_collision_rate", -1.0),
+         ("validation_timeout_rate", -1.0)),
+    ),
+}
 
 
 class RunStopped(RuntimeError):
@@ -103,7 +114,7 @@ def validate_training_config(
         raise ValueError("scenario spawn_mode must be cluster")
     if float(config.get("spawn_cluster_max_distance_m", 45.0)) != 45.0:
         raise ValueError("scenario spawn_cluster_max_distance_m must be 45.0")
-    if config.get("checkpoint_selection_rule") != "highest_mean_team_reward_on_complete_validation_episodes":
+    if config.get("checkpoint_selection_rule") not in CHECKPOINT_SELECTION_RULES:
         raise ValueError("checkpoint selection rule is not the declared complete-episode validation rule")
     total_steps = config.get("total_steps")
     if isinstance(total_steps, bool) or not isinstance(total_steps, int) or total_steps < 1:
@@ -149,6 +160,18 @@ def _hash(path: Path) -> str:
         for chunk in iter(lambda: source.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def _mean_finite(values) -> float | None:
+    finite = []
+    for value in values:
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            continue
+        if np.isfinite(number):
+            finite.append(number)
+    return float(np.mean(finite)) if finite else None
 
 
 def _scenario_signature(env, reset_info):
@@ -213,8 +236,20 @@ def _team_outcome(final_info, agent_ids, *, truncated) -> dict:
     progress = [agent.get("route_progress") for agent in agents]
     collision = bool(final_info.get("collision", False)) or any(
         bool(agent.get("collision")) for agent in agents)
+    off_road = bool(final_info.get("off_road", False)) or any(
+        bool(agent.get("off_road")) for agent in agents)
+    stuck = bool(final_info.get("stuck", False)) or any(
+        bool(agent.get("stuck")) or agent.get("stop_reason") == "stuck" for agent in agents)
     timeout = bool(truncated)
     success = bool(final_info.get("success", False))
+    outcome = (
+        "success" if success
+        else "collision" if collision
+        else "off_road" if off_road
+        else "stuck" if stuck
+        else "timeout" if timeout
+        else "other"
+    )
     return {
         "team_success": success,
         # Historical column name. It has always meant "share of agents that
@@ -224,8 +259,7 @@ def _team_outcome(final_info, agent_ids, *, truncated) -> dict:
         "route_progress": None if None in progress else float(np.mean(progress)),
         "collision": collision,
         "timeout": timeout,
-        "outcome": ("success" if success else "collision" if collision
-                    else "timeout" if timeout else "other"),
+        "outcome": outcome,
     }
 
 
@@ -440,7 +474,23 @@ EVALUATION_FIELDS = [
 ]
 
 
-def select_checkpoints(checkpoints, *, required_complete: int) -> dict:
+def _checkpoint_score(item, rule: str):
+    metric, tie_breakers = CHECKPOINT_SELECTION_RULES[rule]
+    primary = item.get(metric)
+    if primary is None:
+        return None
+    values = [float(primary)]
+    for field, direction in tie_breakers:
+        value = item.get(field)
+        values.append((0.0 if value is None else float(value)) * direction)
+    values.append(-float(item["total_steps"]))
+    return tuple(values)
+
+
+def select_checkpoints(
+    checkpoints, *, required_complete: int,
+    rule: str = TEAM_REWARD_CHECKPOINT_RULE,
+) -> dict:
     """Return the best eligible checkpoint of each training seed.
 
     Only validation results are used. A checkpoint needs enough completed
@@ -449,11 +499,13 @@ def select_checkpoints(checkpoints, *, required_complete: int) -> dict:
     """
     selected: dict = {}
     for item in checkpoints:
-        if item["validation_mean"] is None or item["validation_complete_count"] < required_complete:
+        if item["validation_complete_count"] < required_complete:
+            continue
+        candidate = _checkpoint_score(item, rule)
+        if candidate is None:
             continue
         best = selected.get(item["training_seed"])
-        if best is None or (item["validation_mean"], -item["total_steps"]) > (
-                best["validation_mean"], -best["total_steps"]):
+        if best is None or candidate > _checkpoint_score(best, rule):
             selected[item["training_seed"]] = item
     return selected
 
@@ -501,9 +553,18 @@ class _TrainingRun:
         rows = _evaluate_seeds(
             learner, self.env, self.adapter, self.config["validation_seeds"], self.algorithm,
             max_retries=self.config["max_episode_retries"], previous_rows=previous)
-        returns = [row["team_reward_total"] for row in rows if row["status"] == "complete"]
-        item["validation_mean"] = float(np.mean(returns)) if returns else None
-        item["validation_complete_count"] = len(returns)
+        complete = [row for row in rows if row["status"] == "complete"]
+        item["validation_mean"] = _mean_finite(
+            row.get("team_reward_total") for row in complete)
+        item["validation_route_progress"] = _mean_finite(
+            row.get("route_progress") for row in complete)
+        item["validation_team_success"] = _mean_finite(
+            row.get("team_success") for row in complete)
+        item["validation_collision_rate"] = _mean_finite(
+            row.get("collision") for row in complete)
+        item["validation_timeout_rate"] = _mean_finite(
+            row.get("timeout") for row in complete)
+        item["validation_complete_count"] = len(complete)
         self.record["validation_rows"] = others + [
             {**row, "algorithm": self.algorithm, "checkpoint_training_seed": key[0],
              "checkpoint_total_steps": key[1], "selected_checkpoint": False}
@@ -528,6 +589,8 @@ class _TrainingRun:
         self.record["checkpoints"].append({
             "path": str(path), "sha256": _hash(path), "training_seed": int(train_seed),
             "total_steps": int(total_steps), "final": bool(final), "validation_mean": None,
+            "validation_route_progress": None, "validation_team_success": None,
+            "validation_collision_rate": None, "validation_timeout_rate": None,
             "validation_complete_count": 0, "load_test_passed": False})
 
     # -- training ------------------------------------------------------------
@@ -695,7 +758,9 @@ class _TrainingRun:
         self.validate_pending()
         required = int(np.ceil(len(config["validation_seeds"])
                                * float(config.get("minimum_validation_complete_fraction", 1.0))))
-        selected = select_checkpoints(record["checkpoints"], required_complete=required)
+        selected = select_checkpoints(
+            record["checkpoints"], required_complete=required,
+            rule=config["checkpoint_selection_rule"])
         missing = [seed for seed in config["training_seeds"] if int(seed) not in selected]
         if missing:
             raise RunStopped(
@@ -712,7 +777,8 @@ class _TrainingRun:
             row["selected_checkpoint"] = row["checkpoint_total_steps"] == chosen["total_steps"]
         # The single best policy is kept for existing tools. It is not used to
         # estimate performance, because picking the best seed is optimistic.
-        best = max(selected.values(), key=lambda item: (item["validation_mean"], -item["training_seed"]))
+        best = max(selected.values(), key=lambda item: (
+            _checkpoint_score(item, config["checkpoint_selection_rule"]), -item["training_seed"]))
         frozen = self.output / f"selected_{self.algorithm}.pt"
         shutil.copy2(self.checkpoint_path(best), frozen)
         record.update({
@@ -722,8 +788,11 @@ class _TrainingRun:
             "checkpoint_selection_rule": config["checkpoint_selection_rule"],
             "checkpoint_selection_required_complete": required,
             "checkpoint_selection_candidates": [
-                {key: item[key] for key in ("training_seed", "total_steps", "validation_mean",
-                                            "validation_complete_count")}
+                {key: item.get(key) for key in (
+                    "training_seed", "total_steps", "validation_mean",
+                    "validation_route_progress", "validation_team_success",
+                    "validation_collision_rate", "validation_timeout_rate",
+                    "validation_complete_count")}
                 | {"selected": selected[item["training_seed"]] is item}
                 for item in record["checkpoints"]],
         })

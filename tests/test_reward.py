@@ -200,6 +200,8 @@ def test_step_reward_individual_terms_and_team_collision(calc):
         "comfort": -0.25,
         "goal": 10.0,
         "idle": -0.1,
+        "off_road_terminal": 0.0,
+        "stuck_terminal": 0.0,
     }
     _, actual = compute_agent_step_reward(
         calc, "vehicle_0", distance_travelled=6.0, collision=True, ttc=1.0,
@@ -242,3 +244,47 @@ def test_comfort_inputs_are_clipped_to_documented_limits(calc):
         acceleration=100.0, jerk=100.0, speed=5.0,
     )
     assert terms["comfort"] == pytest.approx(-0.05 * (8.0 + 20.0))
+
+
+def test_terminal_failure_penalties_do_not_make_stalling_optimal(calc):
+    stalled = [compute_agent_step_reward(calc, "vehicle_0", distance_travelled=0.0, speed=0.2)[0]
+               for _ in range(30)]
+    moving = [compute_agent_step_reward(calc, "vehicle_0", distance_travelled=2.0, speed=4.0)[0]
+              for _ in range(30)]
+    moving[-1] += compute_agent_step_reward(
+        calc, "vehicle_0", distance_travelled=0.0, stuck_terminal=True, speed=0.2)[0]
+
+    assert sum(moving) > sum(stalled)
+    assert stalled[-1] == pytest.approx(-0.1)
+
+
+def test_off_road_terminal_penalty_is_explicit_and_collision_still_dominates(calc):
+    _, terms = compute_agent_step_reward(
+        calc, "vehicle_0", distance_travelled=0.0, off_road_terminal=True, speed=0.2)
+    assert terms["off_road_terminal"] == -10.0
+    collision_reward, _ = compute_agent_step_reward(
+        calc, "vehicle_0", distance_travelled=5.0, collision=True, speed=5.0)
+    assert collision_reward < 0.0
+
+
+def test_stationary_agent_receives_idle_penalty_without_progress(calc):
+    reward, terms = compute_agent_step_reward(
+        calc, "vehicle_0", distance_travelled=0.0, speed=0.0, at_red_light=False)
+    assert terms["progress"] == 0.0
+    assert terms["idle"] == -0.1
+    assert reward == pytest.approx(-0.1)
+
+
+def test_movement_without_meaningful_progress_gets_no_progress_or_idle_bonus(calc):
+    reward, terms = compute_agent_step_reward(
+        calc, "vehicle_0", distance_travelled=0.0, speed=5.0, at_red_light=False)
+    assert terms["progress"] == 0.0
+    assert terms["idle"] == 0.0
+    assert reward == pytest.approx(0.0)
+
+
+def test_stuck_terminal_penalty_marks_failure(calc):
+    reward, terms = compute_agent_step_reward(
+        calc, "vehicle_0", distance_travelled=0.0, speed=0.2, stuck_terminal=True)
+    assert terms["stuck_terminal"] == -10.0
+    assert reward == pytest.approx(-10.1)

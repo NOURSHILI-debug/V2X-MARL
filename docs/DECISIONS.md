@@ -10,7 +10,7 @@
 |---|---|---|
 | D0 | MAPPO only, 2 training seeds (2311, 2321) | NEEDS SUPERVISOR CONFIRMATION |
 | D1 | Add modest background traffic | NEEDS SUPERVISOR CONFIRMATION |
-| D2 | Primary metric `team_success`, with a pre-freeze fallback to `route_progress`; keep the checkpoint rule | DECIDED; the threshold is a PROPOSAL; one stated reason NEEDS CONFIRMATION |
+| D2 | Phase 4 applies the fallback: primary metric `route_progress`, secondary `team_success`; checkpoints use route progress on complete validation episodes with team success and safety rates as tie-breakers | APPLIED FROM TOWN03 PILOTS |
 | D3 | "2 seeds per variant" = 2 frozen MAPPO policies, each tested with every selector | NEEDS SUPERVISOR CONFIRMATION |
 | D4 | Exploratory wording only | NEEDS SUPERVISOR CONFIRMATION |
 | D5 | The partner who did not run the training approves the freeze | DECIDED |
@@ -122,7 +122,7 @@ Recorded 2026-12-18 (Phase 2 batch).
 - **Minimum training seeds**: `minimum_training_seeds` in `configs/m224b_main_mappo.json` reduced from 3 to 2, matching the protocol's 2 seeds-per-variant design.
 - **Evaluation seeds**: unchanged (10 Town03 evaluation seeds + 10 Town04 + 10 Town05).
 - **Config update**: `configs/m224b_main_mappo.json` `training_seeds` becomes `[2311, 2321, 2331, 2341, 2351]` and `minimum_training_seeds` becomes `2`.
-- **Protocol update**: `configs/m225_study_protocol.json` `policies.training_seeds` remains `[2311, 2321]` (protocol uses first 2 of the 5 main seeds). The protocol check requires the first N seeds of each training config to match (`scripts/milestone9/protocol.py:178-180`).
+- **Protocol update**: `configs/m225_study_protocol.json` `policies.training_seeds` uses all five main seeds `[2311, 2321, 2331, 2341, 2351]`. `minimum_training_seeds` remains `2` so interrupted training can be resumed before the freeze, but freezing requires all five selected policies. The protocol check requires the first N seeds of each training config to match (`scripts/milestone9/protocol.py:178-180`).
 - **Ablation configs**: Three ablation configs A/B/C are added under `research/`:
   - **A**: baseline obs_profile, density 0 (no background traffic)
   - **B**: baseline obs_profile, density 10 (background traffic)
@@ -276,7 +276,7 @@ $py is the Python 3.12 interpreter on the CARLA machine, as set in `docs/researc
 
 - [ ] D0–D5 confirmed (supervisor answers for D0, D1, D3 and D4).
 - [ ] D1 implemented and the Town03 pilots re-run (**needs CARLA**).
-- [ ] D2 primary metric settled from Town03 data; `configs/m225_study_protocol.json:109` set accordingly.
+- [x] D2 primary metric settled from Town03 data; `configs/m225_study_protocol.json` uses `route_progress` with `team_success` secondary.
 - [ ] D0 config changes made and committed: `configs/m225_study_protocol.json:6-10` and `:17-21`, and, if decided, `configs/m224b_main_mappo.json:11-16`.
 - [ ] Offline checks pass:
   - `& $py -m scripts.milestone9.preflight` (guide `:70`) prints `"ready": true`;
@@ -307,7 +307,7 @@ $py is the Python 3.12 interpreter on the CARLA machine, as set in `docs/researc
 1. **One algorithm** (D0). Claims cover MAPPO policies only.
 2. **Five training seeds**, so the study is exploratory only if road profile does not improve over baseline (D4).
 3. **Train/test mismatch:** trained with `nearest_k` at natural size, tested at matched size; this may favour `fixed_radius_k` (D3, consequence 1).
-4. **Checkpoint rule and primary metric differ:** checkpoints are selected on reward, the study is judged on `team_success` (D2).
+4. **Checkpoint rule and primary metric are aligned in Phase 4:** checkpoints are selected on validation `route_progress`, with `team_success` and collision/timeout rates as tie-breakers (D2). Existing pilot runs still record the older reward-based rule in their provenance.
 5. **The learned selector is trained at natural size in Town03** and used at matched size (`scripts/milestone9/train_learned_selector.py:376-377`).
 6. **One scenario family:** one training town, with a clustered 4-CAV spawn within 45 m (`configs/m224b_main_mappo.json:4-7`). After D1, a "teammate" can be a background vehicle (D1, consequence 2).
 7. **Fixed design parameters:** k = 2, a 25 m radius and a 50 m range (`scripts/milestone9/protocol.py:204-206`), and the baseline V2X channel only (`:212-215`).

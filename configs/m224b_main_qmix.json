@@ -11,9 +11,11 @@
   "training_seeds": [
     2311,
     2321,
-    2331
+    2331,
+    2341,
+    2351
   ],
-  "minimum_training_seeds": 3,
+  "minimum_training_seeds": 2,
   "validation_seeds": [
     2411,
     2412,
@@ -81,7 +83,7 @@
   "epsilon_end": 0.05,
   "epsilon_fraction": 0.8,
   "seed": 29302,
-  "checkpoint_selection_rule": "highest_mean_team_reward_on_complete_validation_episodes",
+  "checkpoint_selection_rule": "highest_mean_route_progress_then_team_success_on_complete_validation_episodes",
   "max_episode_retries": 1,
   "max_excluded_episodes_per_seed": 3,
   "exclude_after_retries": true,

@@ -83,7 +83,7 @@
   "value_coef": 0.5,
   "hidden_dim": 128,
   "seed": 29303,
-  "checkpoint_selection_rule": "highest_mean_team_reward_on_complete_validation_episodes",
+  "checkpoint_selection_rule": "highest_mean_route_progress_then_team_success_on_complete_validation_episodes",
   "max_episode_retries": 1,
   "max_excluded_episodes_per_seed": 3,
   "exclude_after_retries": true,
