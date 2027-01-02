@@ -1313,12 +1313,14 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
             }
         rewards = {}
         reward_terms = {}
+        speeds = {}
         for agent_id in self.agents:
             if was_finished[agent_id]:
                 rewards[agent_id], reward_terms[agent_id] = compute_agent_step_reward(
                     self.reward_calculator, agent_id, distance_travelled=0.0,
                     finished=True,
                 )
+                speeds[agent_id] = 0.0
                 continue
             route = self.route[agent_id]
             location = self.vehicles[agent_id].get_location()
@@ -1333,6 +1335,7 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
             self.previous_route_arc[agent_id] = current_arc
             acceleration_longitudinal, jerk = step_kinematics.get(agent_id, (0.0, 0.0))
             speed = self.vehicles[agent_id].get_velocity().length()
+            speeds[agent_id] = float(speed)
             at_red_light = (
                 self.vehicles[agent_id].is_at_traffic_light()
                 and self.vehicles[agent_id].get_traffic_light_state() == carla.TrafficLightState.Red
@@ -1391,6 +1394,8 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
             ending_reason=result.reason,
         )
         info["team_reward"] = float(team_reward)
+        info["team_collision_weight"] = float(
+            self.reward_calculator.weights.get("team_collision", -10.0))
         if final_observation is not None:
             info["final_observation"] = final_observation
             info["final_inactive_agents"] = final_inactive_agents
@@ -1401,6 +1406,7 @@ class CarlaMultiAgentEnv(MultiAgentEnv):
             acceleration_longitudinal, jerk = step_kinematics.get(agent_id, (0.0, 0.0))
             info["per_agent"][agent_id]["a_long"] = float(acceleration_longitudinal)
             info["per_agent"][agent_id]["jerk"] = float(jerk)
+            info["per_agent"][agent_id]["speed"] = speeds.get(agent_id, 0.0)
             info["per_agent"][agent_id]["candidate_source"] = candidate_source
             candidate_meta = getattr(self, "_last_candidate_meta", {}).get(agent_id)
             if candidate_meta is not None:

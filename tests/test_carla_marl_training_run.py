@@ -302,3 +302,69 @@ def test_training_refuses_heldout_evaluation_and_undeclared_selector_studies(tmp
     check(selection_mode="learned_k", grouping_study=True, learned_selector={
         "checkpoint_path": "s.npz", "checkpoint_sha256": digest,
         "provenance_path": "p.json", "provenance_sha256": digest})
+
+
+def test_reward_diagnostics_are_logged_per_step_and_summed_per_episode(tmp_path):
+    output = tmp_path / "run"
+    _run(_config("vdn", output))
+
+    cases = [
+        ("training", "training_metrics.csv", "training_steps.csv",
+         ("training_seed", "scenario_seed"), ("training_seed", "scenario_seed")),
+        ("validation", "validation_metrics.csv", "validation_steps.csv",
+         ("checkpoint_training_seed", "checkpoint_total_steps", "seed"),
+         ("checkpoint_training_seed", "checkpoint_total_steps", "seed", "town")),
+        ("evaluation", "town03_evaluation.csv", "town03_evaluation_steps.csv",
+         ("checkpoint_training_seed", "seed"),
+         ("checkpoint_training_seed", "checkpoint_total_steps", "seed", "town")),
+    ]
+    for phase, episode_file, step_file, episode_keys, step_keys in cases:
+        steps = _rows(output / step_file)
+        assert steps and all(row["phase"] == phase for row in steps)
+        for row in steps:
+            assert row["agent_id"] in ("cav_0", "cav_1", "cav_2", "cav_3")
+            assert float(row["team_reward"]) == pytest.approx(float(row["team_reward"]))
+            assert set(json.loads(row["reward_terms"])) >= {"progress", "comfort"}
+            assert float(row["a_long"]) == pytest.approx(float(row["a_long"]))
+            assert float(row["jerk"]) == pytest.approx(float(row["jerk"]))
+            assert float(row["speed"]) == pytest.approx(float(row["speed"]))
+            assert row["stuck"] in ("True", "False")
+            assert row["off_road"] in ("True", "False")
+
+        summed = {}
+        team_returns = {}
+        for row in steps:
+            key = tuple(row[name] for name in step_keys)
+            terms = summed.setdefault(key, {})
+            for name, value in json.loads(row["reward_terms"]).items():
+                terms[name] = terms.get(name, 0.0) + float(value)
+            team = team_returns.setdefault(key, {"steps": set(), "total": 0.0})
+            team["steps"].add(row["step"])
+            if row["agent_id"] == "cav_0":
+                team["total"] += float(row["team_reward"])
+
+        for row in _rows(output / episode_file):
+            key = tuple(row[name] for name in episode_keys)
+            candidates = [(k, v) for k, v in summed.items()
+                          if tuple(k[step_keys.index(name)] for name in episode_keys) == key]
+            assert len(candidates) == 1
+            terms = candidates[0][1]
+            for name, value in terms.items():
+                assert float(row[f"reward_term_{name}"]) == pytest.approx(value)
+            assert json.loads(row["reward_terms_sum"]) == pytest.approx(
+                {name: value for name, value in terms.items() if value})
+            team = team_returns[candidates[0][0]]
+            assert len(team["steps"]) == int(row["steps"])
+            assert team["total"] == pytest.approx(float(row["team_reward_total"]))
+
+
+def test_resume_preserves_reward_diagnostics(tmp_path):
+    reference, _ = _run(_config("vdn", tmp_path / "reference"))
+    output = tmp_path / "run"
+    config = _config("vdn", output)
+    stopped, _ = _run(config, fail_reset=lambda env: env.seed // 100000 == 12 and env.seed % 100 >= 1)
+    assert stopped["status"] == "training_failed_exclusion_limit"
+    resumed, _ = _run(config, resume=True)
+    assert resumed["status"] == "training_validation_evaluation_complete"
+    for name in ("training_step_rows", "validation_step_rows", "town03_evaluation_step_rows"):
+        assert resumed[name] == reference[name]

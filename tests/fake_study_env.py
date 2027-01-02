@@ -118,10 +118,23 @@ class FakeStudyEnv:
         success = self.seed % 2 == 1 and self.steps >= self.max_steps - 1
         timeout = not success and self.steps >= self.max_steps
         reached = {agent: success or self.finished[agent] for agent in self.agents}
+        reward_terms, kinematics = {}, {}
+        for index, agent in enumerate(self.agents):
+            action = actions[agent]
+            a_long = 0.5 if action == 1 else 0.25
+            jerk = 0.1 * (index + 1)
+            speed = 1.0 + index
+            reward_terms[agent] = {
+                "progress": 0.4 if action == 1 else 0.0,
+                "collision": 0.0, "safety": 0.0,
+                "comfort": -0.05 * (abs(a_long) + abs(jerk)),
+                "goal": 0.0, "idle": 0.0,
+            }
+            kinematics[agent] = {"a_long": a_long, "jerk": jerk, "speed": speed}
         info = {
             "steps": self.steps, "success": success, "collision": False, "off_road": False,
             "stuck": False, "min_ttc": 10.0, "jerk": 0.0,
-            "team_reward": 0.1 * sum(action == 1 for action in actions.values()),
+            "team_reward": sum(sum(terms.values()) for terms in reward_terms.values()) / len(self.agents),
             "v2x": {"episode": {"sent": 12, "delivered": 12, "mean_age": 0.0}},
         }
         if timeout:
@@ -133,7 +146,8 @@ class FakeStudyEnv:
         info["per_agent"] = {
             agent: {"goal_reached": reached[agent], "collision": False, "off_road": False,
                     "stuck": False, "arrival_step": self.steps if reached[agent] else None,
-                    "route_progress": 1.0 if reached[agent] else 0.5}
+                    "route_progress": 1.0 if reached[agent] else 0.5,
+                    "reward_terms": reward_terms[agent], **kinematics[agent]}
             for agent in self.agents}
         return (observations, dict.fromkeys(self.agents, 0.0), reached,
                 dict.fromkeys(self.agents, timeout), info)

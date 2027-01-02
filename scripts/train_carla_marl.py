@@ -263,7 +263,8 @@ def _team_outcome(final_info, agent_ids, *, truncated) -> dict:
     }
 
 
-def _evaluate_episode(learner, env, adapter, seed, algorithm, town) -> dict:
+def _evaluate_episode(learner, env, adapter, seed, algorithm, town, *,
+                      phase="evaluation", **identifiers) -> dict:
     """Run one greedy episode. Simulator errors propagate to the caller."""
     from marl.checkpoints import greedy_actions
 
@@ -271,6 +272,7 @@ def _evaluate_episode(learner, env, adapter, seed, algorithm, town) -> dict:
         env, seed=seed, town=town, seeds=_episode_seeds("evaluation", town, int(seed)))
     signature, signature_sha256 = _scenario_signature(env, reset_info)
     current = adapter.pack(observations, env.action_masks(), inactive_agents=inactive_agents(env))
+    audit = _RewardAudit(phase, adapter.agent_ids, **identifiers, seed=int(seed), town=town)
     evidence = _count_selection_evidence(())
     total, steps = 0.0, 0
     terminated = truncated = off_road = stuck = False
@@ -281,6 +283,7 @@ def _evaluate_episode(learner, env, adapter, seed, algorithm, town) -> dict:
             evidence[key] += value
         actions = greedy_actions(algorithm, learner, current.observations, current.action_masks)
         observations, _, term, trunc, info = env.step(adapter.action_dict(actions))
+        audit.record(info, step=steps + 1)
         per_agent = [(info.get("per_agent", {}) or {}).get(agent) or {} for agent in adapter.agent_ids]
         off_road = off_road or any(bool(agent.get("off_road")) for agent in per_agent)
         stuck = stuck or any(bool(agent.get("stuck")) or agent.get("stop_reason") == "stuck"
@@ -300,12 +303,12 @@ def _evaluate_episode(learner, env, adapter, seed, algorithm, town) -> dict:
         **_team_outcome(info, adapter.agent_ids, truncated=truncated),
         "off_road": bool(off_road), "stuck": bool(stuck),
         "collision_severity": None, "collision_severity_recorded": False,
-        **evidence,
+        **audit.episode_sums(), "step_rows": audit.step_rows, **evidence,
     }
 
 
 def _evaluate_seeds(learner, env, adapter, seeds, algorithm, *, town="Town03",
-                    max_retries=0, previous_rows=()):
+                    max_retries=0, previous_rows=(), phase="evaluation", **identifiers):
     """Evaluate every seed, reusing rows that already completed.
 
     A row is only repeated when its episode could not be run, so the results
@@ -320,7 +323,9 @@ def _evaluate_seeds(learner, env, adapter, seeds, algorithm, *, town="Town03",
         row = None
         for attempt in range(int(max_retries) + 1):
             try:
-                row = _evaluate_episode(learner, env, adapter, seed, algorithm, town)
+                row = _evaluate_episode(
+                    learner, env, adapter, seed, algorithm, town,
+                    phase=phase, **identifiers)
             except Exception as exc:
                 row = {"seed": int(seed), "town": town, "status": "excluded",
                        "reason": f"{type(exc).__name__}: {exc}", "steps": 0,
@@ -376,6 +381,87 @@ def _write_csv(path, rows, fieldnames):
         writer = csv.DictWriter(stream, fieldnames=fieldnames, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(rows)
+
+
+REWARD_TERM_FIELDS = (
+    "progress", "collision", "safety", "comfort", "goal", "idle",
+    "off_road_terminal", "stuck_terminal", "team_collision",
+)
+REWARD_TERM_COLUMNS = [f"reward_term_{name}" for name in REWARD_TERM_FIELDS] + ["reward_terms_sum"]
+STEP_FIELDS = [
+    "phase", "training_seed", "checkpoint_training_seed", "checkpoint_total_steps",
+    "scenario_seed", "seed", "town", "step", "total_steps", "agent_id",
+    "team_reward", "reward_terms", "a_long", "jerk", "speed", "stuck", "off_road",
+]
+
+
+def _audit_float(value):
+    if value is None:
+        return None
+    number = float(value)
+    if not np.isfinite(number):
+        raise ValueError("reward audit value must be finite")
+    return number
+
+
+def _merge_step_rows(existing, new_rows, key_fields):
+    keys = {tuple(row.get(key) for key in key_fields) for row in new_rows}
+    return [row for row in existing if tuple(row.get(key) for key in key_fields) not in keys] + list(new_rows)
+
+
+def _split_step_rows(rows):
+    step_rows, episode_rows = [], []
+    for row in rows:
+        step_rows.extend(row.pop("step_rows", ()))
+        episode_rows.append(row)
+    return episode_rows, step_rows
+
+
+class _RewardAudit:
+    """Per-step reward diagnostics and per-term episode sums, logging only."""
+
+    def __init__(self, phase, agent_ids, **identifiers):
+        self.phase = phase
+        self.agent_ids = tuple(agent_ids)
+        self.identifiers = identifiers
+        self.step_rows = []
+        self.terms = {name: 0.0 for name in REWARD_TERM_FIELDS}
+
+    def record(self, info, *, step, total_steps=None):
+        team_reward = _audit_float(info.get("team_reward"))
+        if team_reward is None:
+            raise ValueError("step info must contain team_reward")
+        per_agent = info.get("per_agent") or {}
+        for agent_id in self.agent_ids:
+            details = per_agent.get(agent_id) or {}
+            agent_terms = details.get("reward_terms") or {}
+            for name, value in agent_terms.items():
+                self.terms[name] = self.terms.get(name, 0.0) + _audit_float(value)
+            self.step_rows.append({
+                "phase": self.phase, **self.identifiers,
+                "step": int(step), "total_steps": total_steps,
+                "agent_id": agent_id, "team_reward": team_reward,
+                "reward_terms": json.dumps(
+                    {name: _audit_float(value) for name, value in sorted(agent_terms.items())},
+                    sort_keys=True),
+                "a_long": _audit_float(details.get("a_long")),
+                "jerk": _audit_float(details.get("jerk")),
+                "speed": _audit_float(details.get("speed")),
+                "stuck": bool(details.get("stuck") or details.get("stop_reason") == "stuck"),
+                "off_road": bool(details.get("off_road")),
+            })
+        if info.get("collision"):
+            self.terms["team_collision"] += _audit_float(
+                info.get("team_collision_weight", -10.0))
+
+    def episode_sums(self):
+        return {
+            **{f"reward_term_{name}": self.terms.get(name, 0.0)
+               for name in REWARD_TERM_FIELDS},
+            "reward_terms_sum": json.dumps(
+                {name: float(value) for name, value in sorted(self.terms.items()) if value},
+                sort_keys=True),
+        }
 
 
 def _environment_kwargs(config, v2x_cfg):
@@ -457,7 +543,7 @@ TRAINING_FIELDS = [
     "algorithm", "training_seed", "episode", "scenario_seed", "total_steps",
     "steps", "status", "team_reward_total", "team_success", "route_completion_fraction",
     "agent_goal_fraction", "route_progress", "collision", "timeout", "outcome",
-    "retries", "updates", "exclusion_reason",
+    "retries", "updates", "exclusion_reason", *REWARD_TERM_COLUMNS,
     "candidate_decisions", "candidate_pool_available_steps",
     "candidate_pool_size_0", "candidate_pool_size_1", "candidate_pool_size_2",
     "candidate_pool_size_3_plus", "group_size_0", "group_size_1", "group_size_2",
@@ -468,6 +554,7 @@ EVALUATION_FIELDS = [
     "team_success", "route_completion_fraction", "agent_goal_fraction", "route_progress",
     "collision", "collision_severity", "collision_severity_recorded", "off_road", "stuck",
     "timeout", "outcome", "scenario_signature", "scenario_signature_sha256",
+    *REWARD_TERM_COLUMNS,
     "candidate_decisions", "candidate_pool_available_steps",
     "candidate_pool_size_0", "candidate_pool_size_1", "candidate_pool_size_2",
     "candidate_pool_size_3_plus", "group_size_0", "group_size_1", "group_size_2",
@@ -532,6 +619,10 @@ class _TrainingRun:
         if record["town03_evaluation"]:
             _write_csv(self.output / "town03_evaluation.csv",
                        record["town03_evaluation"], EVALUATION_FIELDS)
+        _write_csv(self.output / "training_steps.csv", record["training_step_rows"], STEP_FIELDS)
+        _write_csv(self.output / "validation_steps.csv", record["validation_step_rows"], STEP_FIELDS)
+        _write_csv(self.output / "town03_evaluation_steps.csv",
+                   record["town03_evaluation_step_rows"], STEP_FIELDS)
         atomic_write_json(self.output / "run_state.json", record)
 
     def checkpoint_path(self, item) -> Path:
@@ -552,7 +643,12 @@ class _TrainingRun:
         item["load_test_passed"] = True
         rows = _evaluate_seeds(
             learner, self.env, self.adapter, self.config["validation_seeds"], self.algorithm,
-            max_retries=self.config["max_episode_retries"], previous_rows=previous)
+            max_retries=self.config["max_episode_retries"], previous_rows=previous,
+            phase="validation", checkpoint_training_seed=key[0], checkpoint_total_steps=key[1])
+        rows, new_step_rows = _split_step_rows(rows)
+        self.record["validation_step_rows"] = _merge_step_rows(
+            self.record["validation_step_rows"], new_step_rows,
+            ("phase", "checkpoint_training_seed", "checkpoint_total_steps", "seed", "town"))
         complete = [row for row in rows if row["status"] == "complete"]
         item["validation_mean"] = _mean_finite(
             row.get("team_reward_total") for row in complete)
@@ -667,6 +763,8 @@ class _TrainingRun:
         row["exclusion_reason"] = None
 
         current = adapter.pack(observations, env.action_masks(), inactive_agents=inactive_agents(env))
+        audit = _RewardAudit("training", adapter.agent_ids, algorithm=self.algorithm,
+                             training_seed=int(train_seed), scenario_seed=scenario_seed)
         evidence = _count_selection_evidence(())
         ep_return, steps = 0.0, 0
         terminated = truncated = False
@@ -688,6 +786,7 @@ class _TrainingRun:
                 error = f"{type(exc).__name__}: {exc}"
                 break
             info, (terminated, truncated) = step_info, flags
+            audit.record(info, step=steps + 1, total_steps=total_steps + 1)
             target = adapter.transition_target(
                 following, info, masks, truncated=truncated and not terminated)
             row["updates"] += self._learn(
@@ -702,8 +801,11 @@ class _TrainingRun:
             "total_steps": total_steps, "steps": steps, "team_reward_total": ep_return,
             "status": ("failed" if error else "complete" if terminated or truncated
                        else "incomplete_budget_end"),
-            "exclusion_reason": error, **evidence,
+            "exclusion_reason": error, **audit.episode_sums(), **evidence,
         })
+        self.record["training_step_rows"] = _merge_step_rows(
+            self.record["training_step_rows"], audit.step_rows,
+            ("phase", "training_seed", "scenario_seed"))
         if info:
             row.update(_team_outcome(info, adapter.agent_ids, truncated=truncated))
         return row
@@ -813,7 +915,13 @@ class _TrainingRun:
                 self.algorithm, self.checkpoint_path(item), device=self.device)
             rows = _evaluate_seeds(
                 learner, self.env, self.adapter, seeds, self.algorithm,
-                max_retries=config["max_episode_retries"], previous_rows=previous)
+                max_retries=config["max_episode_retries"], previous_rows=previous,
+                phase="evaluation", checkpoint_training_seed=train_seed,
+                checkpoint_total_steps=item["total_steps"])
+            rows, new_step_rows = _split_step_rows(rows)
+            record["town03_evaluation_step_rows"] = _merge_step_rows(
+                record["town03_evaluation_step_rows"], new_step_rows,
+                ("phase", "checkpoint_training_seed", "checkpoint_total_steps", "seed", "town"))
             record["town03_evaluation"] = others + [
                 {**row, "algorithm": self.algorithm, "checkpoint_training_seed": train_seed,
                  "checkpoint_total_steps": item["total_steps"], "selected_checkpoint": True}
@@ -834,6 +942,8 @@ def _new_record(config, output: Path, config_path: Path, provenance: dict) -> di
         "config": config, "config_path": str(config_path), "config_sha256": _hash(config_path),
         "algorithm": config["algorithm"], "status": "running",
         "episodes": [], "validation_rows": [], "town03_evaluation": [],
+        "training_step_rows": [], "validation_step_rows": [],
+        "town03_evaluation_step_rows": [],
         # Always empty: training never runs the held-out towns.
         "heldout_evaluation": [],
         "checkpoints": [], "completed_training_seeds": [], "training_updates": 0,
@@ -867,9 +977,12 @@ def _resume_record(config, output: Path, provenance: dict) -> dict:
     for path in sorted(output.glob(f"{config['algorithm']}_seed*.pt")):
         if path.name not in kept:
             shutil.move(str(path), folder / path.name)
-    for name in ("provenance.json", "training_metrics.csv", "validation_metrics.csv"):
+    for name in ("provenance.json", "training_metrics.csv", "validation_metrics.csv",
+                 "training_steps.csv", "validation_steps.csv", "town03_evaluation_steps.csv"):
         if (output / name).is_file():
             shutil.copy2(output / name, folder / name)
+    for name in ("training_step_rows", "validation_step_rows", "town03_evaluation_step_rows"):
+        record.setdefault(name, [])
     record["resumes"].append({
         "resumed_utc": datetime.now(timezone.utc).isoformat(),
         "previous_status": record["status"],
@@ -906,6 +1019,8 @@ def _run(config, *, device="cpu", resume=False, make_env=_make_carla_env):
         config_path.write_text(json.dumps(config, indent=2), encoding="utf-8")
         record = _new_record(config, output, config_path, provenance)
         atomic_write_json(output / "run_state.json", record)
+    for name in ("training_step_rows", "validation_step_rows", "town03_evaluation_step_rows"):
+        record.setdefault(name, [])
     # If a seed is interrupted, only this state is saved as resumable. The full
     # record, including the unfinished seed, still goes to provenance.json.
     resumable = None
