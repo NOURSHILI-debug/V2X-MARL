@@ -18,6 +18,7 @@
 | D7 | Phase 2: road profile R=4 features, baseline default, byte-identical | DECIDED (incoming) |
 | D8 | Phase 2: training budget 60k decisions, 5 seeds | DECIDED (incoming) |
 | D9 | CARLA build provenance | DECIDED (incoming) |
+| D10 | Normalise comfort by the documented clipping limits (8 m/s^2, 20 m/s^3) | PROPOSED |
 
 The email to the supervisor, covering D0, D1, D3 and D4, is at the end of D3.
 
@@ -763,6 +764,36 @@ Partner B adds `carla_build` to config and provenance; Partner A verifies backwa
 ### Date
 
 Recorded 2026-12-18 (Phase 2 batch).
+
+---
+
+## D10. Comfort normalisation
+
+### Decision
+
+Change `RewardCalculator._comfort_term` in `envs/reward.py` from `-0.05*(|a_long|+|jerk|)` to `-0.05*(|a_long|/8 + |jerk|/20)`, using `MAX_LONGITUDINAL_ACCELERATION = 8.0` and `MAX_LONGITUDINAL_JERK = 20.0` from `envs/metrics.py:9-10` (the same limits that `envs/reward_integration.py` already clamps inputs to). With the unchanged `comfort` weight `-0.05` (`envs/reward.py:28`), the per-agent comfort term is bounded to `[-0.1, 0]` instead of `[-1.4, 0]`.
+
+**Comparability:** rewards produced under D10 are **no longer comparable with earlier runs**, including all Phase 1–4 results, `results/check_reward.txt`, and every `training_metrics.csv`, `validation_metrics.csv`, `town03_evaluation.csv` and `results_summary.json` recorded before this change. Earlier returns, checkpoint-selection scores and comfort shares must not be compared with D10 policies; paired runs under the new reward are required.
+
+### Evidence (file:line)
+
+- `envs/reward.py:69-80` (old `_comfort_term`); `envs/reward.py:23-32` (`DEFAULT_WEIGHTS`, `comfort: -0.05`); `envs/metrics.py:9-10` (clip constants); `envs/reward_integration.py:49-57` (input clamping to `8.0` and `20.0`).
+- MEASURED baseline (`results/check_reward.txt:1-11`, `git_sha=e044753321beabac79e8078c2050e8fa4d4ce8cc`, `seeds=0..9`, `CARLA=live-server`): KEEP mean team return `3.016209`; per-term `comfort` sum `-533.5031704040299` over 20 agent-episodes; `keep comfort share of total |reward|: 57.3%`; `keep mean |a_long| per agent-step: 0.675158 m/s^2`; `keep mean |jerk| per agent-step: 1.886067 m/s^3`. Crash mean team return `-17.500046`; `comfort` sum `-73.37675981887229`.
+- MEASURED prior runs: M2.24b MAPPO eval `mean_route_progress=0.8611909920798688`, `mean_team_reward_total=-12.780892854962335` (`results/carla_marl/m224b/pilot/mappo_seed2301_20261130_v1/results_summary.json`); Phase 3 P1 stalled `mean_team_reward_total=-5.1008921241801914`, progress `0.0` (`results/carla_marl/p3_pilots/pilot1_baseline/results_summary.json`); aggregated 6 runs with `route_progress`, `prog>=0.8` mean reward `-73.09` vs `prog<0.1` `-29.26`.
+- Route bound: 144 route signatures in `town03_evaluation.csv`, route length mean `148.69 m`, goal arc mean `133.69 m`; max progress reward to goal `22.28` plus goal `10` ⇒ `≤32.3` per agent, while 300 steps of pre-D10 comfort at measured `-0.128061`/agent-step reaches `-38.4`.
+- ESTIMATED recomputation from `results/check_reward.txt` (uniform scaling by the measured mean ratio `(0.675158/8 + 1.886067/20)/(0.675158 + 1.886067) = 0.06977056`; agent-term sums divided by `2 agents × 10 episodes` to compare with mean team return):
+  - KEEP `comfort` sum `-533.5031704040299` → `-37.22281443261579`; mean team return `3.016209` → `27.830227` (+`24.814018` per episode).
+  - Crash `comfort` sum `-73.37675981887229` → `-5.119537550894132`; mean team return `-17.500046` → `-14.087185` (+`3.412861` per episode).
+  - Current-code 51-step stall (`51×(-0.1) - 10 = -15.1`, ESTIMATED; `envs/carla_env.py` `STUCK_STEPS=50`, `STUCK_GRACE_STEPS=25`, `envs/reward_integration.py` `TERMINAL_FAILURE_PENALTY=-10.0`) is beaten by KEEP (`27.830227`, ESTIMATED) and no longer dominates driving.
+- Tests: `tests/test_reward.py` asserts the normalised formula, the bounded maximum `-0.1`, and `drive > stall`; `tests/data/highway_no_scenario_baseline.json` was regenerated for the new reward.
+
+### Status
+
+**PROPOSED.**
+
+### Date
+
+Recorded 2027-01-01 (Step 2 proposal; not a frozen protocol decision).
 
 ---
 

@@ -69,9 +69,9 @@ def test_comfort_penalties_behave_correctly(calc):
 
     assert reward < 0.0
     assert jerk_reward < 0.0
-    assert reward == pytest.approx(-0.15, rel=1e-6)
-    assert jerk_reward == pytest.approx(-0.15, rel=1e-6)
-    assert both == pytest.approx(-0.3, rel=1e-6)
+    assert reward == pytest.approx(-0.05 * 3.0 / 8.0, rel=1e-6)
+    assert jerk_reward == pytest.approx(-0.05 * 3.0 / 20.0, rel=1e-6)
+    assert both == pytest.approx(-0.05 * (3.0 / 8.0 + 3.0 / 20.0), rel=1e-6)
 
 
 def test_idle_gives_negative_penalty(calc):
@@ -197,7 +197,7 @@ def test_step_reward_individual_terms_and_team_collision(calc):
         "progress": 1.0,
         "collision": -10.0,
         "safety": pytest.approx(-0.5 * (1.0 - 1.0 / 3.0)),
-        "comfort": -0.25,
+        "comfort": -0.05 * (3.0 / 8.0 + 2.0 / 20.0),
         "goal": 10.0,
         "idle": -0.1,
         "off_road_terminal": 0.0,
@@ -234,8 +234,8 @@ def test_velocity_based_dynamics_match_comfort_units(calc):
         calc, "vehicle_0", distance_travelled=0.0,
         acceleration=next_steady[0], jerk=next_steady[1], speed=2.0,
     )
-    assert terms["comfort"] == pytest.approx(-0.05 * 2.0)
-    assert reward == pytest.approx(-0.05 * 2.0)
+    assert terms["comfort"] == pytest.approx(-0.05 * 2.0 / 8.0)
+    assert reward == pytest.approx(-0.05 * 2.0 / 8.0)
 
 
 def test_comfort_inputs_are_clipped_to_documented_limits(calc):
@@ -243,7 +243,22 @@ def test_comfort_inputs_are_clipped_to_documented_limits(calc):
         calc, "vehicle_0", distance_travelled=0.0,
         acceleration=100.0, jerk=100.0, speed=5.0,
     )
-    assert terms["comfort"] == pytest.approx(-0.05 * (8.0 + 20.0))
+    assert terms["comfort"] == pytest.approx(-0.05 * (8.0 / 8.0 + 20.0 / 20.0))
+
+
+def test_comfort_normalisation_bounds_comfort_and_favours_driving_over_stalling(calc):
+    max_terms = calc.compute_terms("vehicle_0", progress=0.0, acceleration=8.0, jerk=20.0)
+    assert max_terms["comfort"] == pytest.approx(-0.1)
+    stall = sum(
+        compute_agent_step_reward(calc, "vehicle_0", distance_travelled=0.0, speed=0.2)[0]
+        for _ in range(50)
+    ) - 10.0
+    drive = sum(
+        compute_agent_step_reward(
+            calc, "vehicle_0", distance_travelled=2.0, acceleration=8.0, jerk=20.0, speed=4.0)[0]
+        for _ in range(30)
+    )
+    assert drive > stall
 
 
 def test_terminal_failure_penalties_do_not_make_stalling_optimal(calc):

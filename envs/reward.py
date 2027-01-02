@@ -16,6 +16,8 @@ from __future__ import annotations
 import math
 from typing import Any, Dict, Iterable, Mapping, Optional
 
+from envs.metrics import MAX_LONGITUDINAL_ACCELERATION, MAX_LONGITUDINAL_JERK
+
 
 class RewardCalculator:
     """Compute deterministic scalar rewards for a controlled vehicle."""
@@ -73,9 +75,9 @@ class RewardCalculator:
     ) -> float:
         magnitude = 0.0
         if acceleration is not None:
-            magnitude += abs(self._as_float(acceleration, "acceleration"))
+            magnitude += abs(self._as_float(acceleration, "acceleration")) / MAX_LONGITUDINAL_ACCELERATION
         if jerk is not None:
-            magnitude += abs(self._as_float(jerk, "jerk"))
+            magnitude += abs(self._as_float(jerk, "jerk")) / MAX_LONGITUDINAL_JERK
         return self.weights["comfort"] * magnitude
 
     def compute_terms(
